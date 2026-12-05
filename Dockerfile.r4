@@ -1,0 +1,18 @@
+FROM python:3.13-slim AS portal
+WORKDIR /app
+COPY src/ src/
+COPY tools/build.py tools/
+RUN python3 tools/build.py
+
+FROM node:20-bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+    && rm -rf /var/lib/apt/lists/*
+COPY server/package*.json server/
+RUN npm ci --omit=dev --prefix server && apt-get purge -y --auto-remove python3 make g++
+COPY server/ server/
+COPY src/forms.js src/flows.js src/
+COPY --from=portal /app/dist/ dist/
+ENV NODE_ENV=production DATA_DIR=/data
+EXPOSE 3000
+CMD ["node", "server/index.js"]

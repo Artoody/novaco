@@ -1,0 +1,279 @@
+'use strict';
+const {check,clean,object,encode,decode,id,iso} = require('./db');
+const {required,browserId,getAccount,addAccount,passwordHash,username,audit,goodText} = require('./auth');
+const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,validId} = require('./policy');
+const {getCase,viewCase,insertCase,updateCase,same,inbox,fileIds} = require('./cases');
+const sms = require('./sms');
+
+const publicAccount = a => ({id:a.id,name:a.name,role:a.role});
+const findChat = (db,chatId) => db.prepare('SELECT * FROM chats WHERE id=?').get(chatId);
+const canChat = (a,t) => !!t && (support(a) || user(a) && t.account_id===a.id);
+function repo(db,uid) {
+  return Object.fromEntries(db.prepare('SELECT * FROM profile_values WHERE account_id=?').all(uid)
+    .map(r=>[r.key,{v:JSON.parse(r.value),from:r.source_form,at:r.updated_at}]));
+}
+function accountView(db,row,actor) {
+  const full=actor.id===row.id||admin(actor)||supervisory(actor);
+  if(!full) {
+    if(user(row)) {
+      return publicAccount(row);
+    }
+    if(specialist(row))return {id:row.id,name:row.name,ok:true};
+    return {id:row.id,name:row.name,kind:row.role,perm:decode(row.data).perm};
+  }
+  const base={...decode(row.data),...publicAccount(row),user:row.username,version:row.version};
+  if(user(row)) return {...base,repo:repo(db,row.id),terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
+  if(specialist(row))return {...base,ok:true,termsPending:!row.terms_at,terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
+  return {...base,kind:row.role};
+}
+function viewChat(db,t) {
+  return {id:t.id,uid:browserId(getAccount(db,t.account_id)),topic:t.topic,version:t.version,
+    messages:db.prepare('SELECT * FROM chat_messages WHERE chat_id=? ORDER BY rowid').all(t.id).map(m=>{
+      const a=getAccount(db,m.account_id);
+      return {id:m.id,by:a.name,support:support(a),text:m.text,at:m.at};
+    })};
+}
+function downloadable(db,a,file) {
+  if(!a||support(a))return false;
+  if(file.owner_id===a.id&&!file.case_id)return true;
+  if(!file.case_id) {
+    const owner=getAccount(db,file.owner_id);
+    return user(owner) && (admin(a)||supervisory(a));
+  }
+  const c=getCase(db,file.case_id);
+  if(!canRead(db,a,c))return false;
+  if(canSeeService(a,c.svc))return true;
+  const visible=viewCase(db,c,a);
+  return file.owner_id===a.id || fileIds([visible.d,visible.thread,visible.log,visible.meet,visible.xs,visible.callWorkbook]).has(file.id);
+}
+function displayRank(db) {
+  return db.prepare("SELECT id,name FROM accounts WHERE kind='user' AND role='sub'").all().map(row=>{
+    const score=db.prepare('SELECT id,cur FROM cases WHERE owner_id=?').all(row.id).reduce((total,c)=>{
+      const count=db.prepare('SELECT COUNT(DISTINCT step) AS n FROM case_log WHERE case_id=?').get(c.id).n;
+      return total+(count?10+count+(c.cur==='xok'?5:0):0);
+    },0);
+    return {u:{id:row.id,name:row.name},score};
+  }).sort((a,b)=>b.score-a.score||a.u.name.localeCompare(b.u.name,'fa')||a.u.id.localeCompare(b.u.id));
+}
+function projected(db,a) {
+  const empty={seq:100,users:[],staff:[],experts:[],cases:[],calls:[],subs:[],plans:[],opps:[],inbox:{},sms:[],chats:{},blobs:{}};
+  if(!a) {
+    empty.subs=db.prepare('SELECT name FROM sub_codes WHERE used_by IS NULL ORDER BY name').all();
+    return empty;
+  }
+  if(a.force_change)return empty;
+  const cases=db.prepare('SELECT * FROM cases ORDER BY created_at,id').all().filter(c=>canRead(db,a,c));
+  const threads=db.prepare('SELECT * FROM chats ORDER BY rowid').all().filter(t=>canChat(a,t));
+  const requesterIds=new Set(threads.map(t=>t.account_id));
+  const visibleUsers=new Set(cases.flatMap(c=>[c.owner_id,...db.prepare('SELECT account_id FROM case_participants WHERE case_id=?').pluck().all(c.id)]));
+  const adminOrLeader=admin(a)||supervisory(a);
+  for(const row of db.prepare('SELECT * FROM accounts ORDER BY created_at,id').all()) {
+    if(user(row)) {
+      if(row.id===a.id||adminOrLeader||visibleUsers.has(row.id)||requesterIds.has(row.id))empty.users.push(accountView(db,row,a));
+    } else if(specialist(row)) {
+      if(row.id===a.id||adminOrLeader||visibleUsers.has(row.id)||canEditService(a,'need'))empty.experts.push(accountView(db,row,a));
+    } else if(row.kind!=='admin'&&(row.id===a.id||adminOrLeader||(!support(a)&&row.kind==='staff'&&
+      cases.some(c=>canSeeService(row,c.svc)))))empty.staff.push(accountView(db,row,a));
+  }
+  if(user(a)&&ACCESS[a.role]?.includes('fb'))empty.directory=db.prepare("SELECT id,name,role FROM accounts WHERE kind='user' AND role IN ('sub','kb') AND status='active'").all();
+  empty.cases=cases.map(c=>viewCase(db,c,a));
+  if(canSeeService(a,'call')||(user(a)&&ACCESS[a.role]?.includes('call')))
+    empty.calls=db.prepare('SELECT * FROM calls').all().map(r=>({...decode(r.data),id:r.id,version:r.version}));
+  if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version FROM sub_codes').all().map(({used_by,...r})=>({...r,uid:used_by,used:!!used_by}));
+  if(canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans')))
+    empty.plans=db.prepare('SELECT * FROM plans').all().map(r=>({...decode(r.data),version:r.version}));
+  empty.inbox[browserId(a)]=db.prepare('SELECT * FROM inbox WHERE account_id=? ORDER BY rowid DESC').all(a.id)
+    .map(r=>({...decode(r.data),read:!!r.read,version:r.version}));
+  empty.chats=Object.fromEntries(threads.map(t=>[t.id,viewChat(db,t)]));
+  const allowedFiles=db.prepare('SELECT * FROM files').all().filter(f=>downloadable(db,a,f));
+  empty.blobs=Object.fromEntries(allowedFiles.map(f=>[f.id,{n:f.name,url:'/api/files/'+f.id,mime:f.mime}]));
+  if(admin(a)) {
+    empty.sms=db.prepare('SELECT data FROM sms_log').all().map(r=>decode(r.data));
+    const cfg=db.prepare("SELECT * FROM settings WHERE id='sms'").get();
+    empty.smsSettings={...sms.config(db),version:cfg?.version||0};
+  }
+  if(adminOrLeader||a.role==='sub')empty.ranking=displayRank(db);
+  return empty;
+}
+function applyAccount(db,a,record) {
+  const row=getAccount(db,record.id);
+  check(row&&row.kind===({users:'user',experts:'expert',staff:'staff'})[record.collection] || row&&record.collection==='staff'&&support(row));
+  check(!supervisory(a)&&row.version===record.version,supervisory(a)?403:409,'stale_record');
+  const current=decode(row.data), next=record.data;
+  if(row.id!==a.id) {
+    check(admin(a)&&user(row)&&Object.keys(next).every(k=>['ast','fst','anote','fnote'].includes(k)));
+    const statusKey=row.role==='fac'?'fst':'ast';
+    check(['ok','rej'].includes(next[statusKey])&&current[statusKey]==='wait');
+    Object.assign(current,next);
+    const status=next[statusKey]==='ok'?'active':'rejected';
+    db.prepare('UPDATE accounts SET status=?,data=?,version=version+1 WHERE id=?').run(status,encode(current),row.id);
+    inbox(db,row.id,{title:'نتیجه بررسی ثبت‌نام',text:status==='active'?'حساب شما تأیید شد.':'حساب شما تأیید نشد.',event:'account'});
+    return;
+  }
+  const allowed=user(a)?['name','reg','repo','s2','s2d','s2dr','prof','ast','fst']:specialist(a)?['name','terms','termsPending']:['name'];
+  check(!support(a) && Object.keys(next).every(k=>allowed.includes(k)));
+  const name=next.name??row.name;
+  check(goodText(name,200));
+  let status=row.status,termsAt=row.terms_at,termsVersion=row.terms_version;
+  if(user(a)){
+    for(const key of ['reg','s2d','s2dr','prof'])if(Object.hasOwn(next,key)){
+      check(object(next[key]));current[key]=next[key];
+    }
+    if(next.s2===1&&object(next.s2d)&&row.role!=='fac')current.s2=1;
+    if(next.ast!==undefined) {
+      check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&object(next.s2d));
+      current.ast='wait';status='pending';
+    }
+    if(next.fst!==undefined) {
+      check(row.role==='fac'&&next.fst==='wait'&&object(next.prof?.d));current.fst='wait';status='pending';
+    }
+    if(next.repo) {
+      check(object(next.repo)&&Object.keys(next.repo).length<=3000);
+      const put=db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)');
+      for(const [key,value] of Object.entries(next.repo)) {
+        check(validId(key)&&object(value)&&Object.hasOwn(value,'v')&&!/^invx_/.test(key));
+        put.run(row.id,key,encode(value.v),'پروفایل کاربر',iso());
+      }
+    }
+  } else if(specialist(a)&&next.terms) {
+    check(!row.terms_at&&next.terms.version==='r3-demo-1');
+    termsAt=iso();termsVersion='r3-demo-1';
+  }
+  db.prepare('UPDATE accounts SET data=?,name=?,status=?,terms_at=?,terms_version=?,version=version+1 WHERE id=?')
+    .run(encode(current),name,status,termsAt,termsVersion,row.id);
+}
+function applyChat(db,a,record) {
+  const {data}=record;
+  let t=findChat(db,record.id);
+  if(!t) {
+    check(user(a)&&!record.version&&(data.topic==='general'||ACCESS[a.role]?.includes(data.topic)));
+    db.prepare('INSERT INTO chats(id,account_id,topic) VALUES(?,?,?)').run(record.id,a.id,data.topic);
+    t=findChat(db,record.id);
+  } else {check(canChat(a,t));check(t.version===record.version,409,'stale_record')}
+  const before=viewChat(db,t).messages;
+  const messages=data.messages;
+  const tail=messages?.at(-1);
+  check(Array.isArray(messages)&&messages.length===before.length+1&&same(messages.slice(0,-1),before)&&validId(tail?.id)&&goodText(tail.text,10000));
+  db.prepare('INSERT INTO chat_messages VALUES(?,?,?,?,?)').run(tail.id,t.id,a.id,tail.text.trim(),iso());
+  db.prepare('UPDATE chats SET version=version+1 WHERE id=?').run(t.id);
+  const target=support(a)?[t.account_id]:db.prepare("SELECT id FROM accounts WHERE kind='support'").pluck().all();
+  target.forEach(uid=>inbox(db,uid,{title:'پیام پشتیبانی',text:a.name+'، '+tail.text.trim(),threadId:t.id}));
+}
+function updateSettings(db,a,record) {
+  check(admin(a)&&record.id==='sms');
+  const before=db.prepare("SELECT version FROM settings WHERE id='sms'").get();
+  check(record.version===(before?.version||0),409,'stale_record');
+  const value=record.data;
+  const old=sms.config(db);
+  for(const group of ['events','to']) {
+    if(!value[group])continue;
+    check(object(value[group])&&Object.entries(value[group]).every(([k,v])=>Object.hasOwn(old[group],k)&&typeof v==='boolean'));
+    Object.assign(old[group],value[group]);
+  }
+  if(value.period!==undefined) {
+    check(['monthly','quarterly','off'].includes(value.period));old.period=value.period;
+  }
+  db.prepare("INSERT INTO settings (id,data) VALUES ('sms',?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,version=version+1").run(encode(old));
+}
+function apply(db,a,record) {
+  check(object(record)&&validId(record.id)&&Number.isSafeInteger(record.version)&&record.version>=0&&object(record.data),400,'invalid_record');
+  const {collection,id:rid,version}=record;
+  const data=clean(record.data);
+  const entry={collection,id:rid,version,data};
+  check(!supervisory(a));
+  if(collection==='cases') {
+    const row=getCase(db,rid);
+    return row?updateCase(db,a,row,entry):insertCase(db,a,entry);
+  }
+  if(['users','experts','staff'].includes(collection))return applyAccount(db,a,entry);
+  if(collection==='chats')return applyChat(db,a,entry);
+  if(collection==='inbox') {
+    const row=db.prepare('SELECT * FROM inbox WHERE id=? AND account_id=?').get(rid,a.id);
+    check(row&&typeof data.read==='boolean'&&Object.keys(data).length===1);check(row.version===version,409,'stale_record');
+    db.prepare('UPDATE inbox SET read=?,version=version+1 WHERE id=?').run(data.read?1:0,rid);return;
+  }
+  if(collection==='calls') {
+    check(canEditService(a,'call')&&version===0&&goodText(data.title,300)&&goodText(data.code,150)&&
+      ['هر دو','فقط شرکت‌ها','فقط اعضای هیئت علمی'].includes(data.who));
+    check(!db.prepare('SELECT 1 FROM calls WHERE id=?').get(rid),409,'stale_record');
+    const {title,code,who,dl,desc}=data;
+    db.prepare('INSERT INTO calls(id,data) VALUES (?,?)').run(rid,encode({id:rid,title,code,who,dl,desc}));return;
+  }
+  if(collection==='plans') {
+    const row=db.prepare('SELECT * FROM plans WHERE id=?').get(rid);
+    check(row&&(row.owner_id===a.id||admin(a)));check(row.version===version,409,'stale_record');
+    if(data.deleted===true)db.prepare('DELETE FROM plans WHERE id=?').run(rid);
+    else {
+      const current=decode(row.data);
+      check(Object.keys(data).every(key=>['d','t'].includes(key)));
+      if(data.d)require('./policy').verifyForm('pl1',data.d);
+      db.prepare('UPDATE plans SET data=?,version=version+1 WHERE id=?').run(encode({...current,...data}),rid);
+    }
+    return;
+  }
+  if(collection==='settings')return updateSettings(db,a,entry);
+  check(false);
+}
+function canSeeEvent(db,a,e) {
+  if(!a||a.force_change)return false;
+  if(e.collection==='cases')return canRead(db,a,getCase(db,e.id));
+  if(e.collection==='chats')return canChat(a,findChat(db,e.id));
+  if(e.collection==='calls')return canSeeService(a,'call')||(user(a)&&ACCESS[a.role]?.includes('call'));
+  if(e.collection==='plans')return canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans'));
+  if(e.collection==='inbox')return !!db.prepare('SELECT 1 FROM inbox WHERE id=? AND account_id=?').get(e.id,a.id);
+  if(e.collection==='settings'||e.collection==='subs')return admin(a);
+  return e.id===a.id||admin(a)||supervisory(a);
+}
+function records(app,{db,broadcast}) {
+  app.get('/api/state',async r=>({state:projected(db,r.account)}));
+  app.patch('/api/records',async r=>{
+    const a=required(r);
+    const changes=r.body?.records || [r.body];
+    check(Array.isArray(changes)&&changes.length>0&&changes.length<=40,400,'invalid_batch');
+    db.transaction(()=>changes.forEach(record=>apply(db,a,record)))();
+    audit(db,r,'records.patch');
+    broadcast(changes.map(({collection,id})=>({collection,id})));
+    return {state:projected(db,a)};
+  });
+  app.get('/api/sms/settings',async r=>{
+    check(admin(required(r)));return {settings:sms.config(db)};
+  });
+  app.post('/api/sms/score',async r=>{
+    check(admin(required(r)));require('./jobs').scores(db,new Date());audit(db,r,'sms.score');return {ok:true};
+  });
+  app.patch('/api/sms/settings',async r=>{
+    const a=required(r);
+    updateSettings(db,a,{id:'sms',version:r.body?.version,data:clean(r.body?.settings)});
+    audit(db,r,'sms.settings');
+    return {settings:sms.config(db)};
+  });
+  app.post('/api/accounts',async r=>{
+    const a=required(r);check(admin(a));
+    const b=r.body||{}, name=b.name, userName=username(b.username);
+    check(validId(b.id)&&goodText(name,200)&&userName&&userName!=='admin'&&userName.length<=100&&
+      ['staff','expert','support'].includes(b.kind),400,'invalid_account');
+    const role=b.kind==='staff'?b.role:b.kind;
+    check(b.kind!=='staff'||['unit','ceo','sup'].includes(role),400,'invalid_role');
+    const hashed=await passwordHash(b.password);
+    const permissionEntries=Object.entries(b.perm||{});
+    check(permissionEntries.every(([k,v])=>Object.hasOwn(SV,k)&&['expert','manager','observer'].includes(v)),400,'invalid_permission');
+    const data=b.kind==='expert'?{d:clean(b.profile||{}),sc:[]}:{perm:role==='unit'?Object.fromEntries(permissionEntries):{}};
+    db.transaction(()=>{
+      check(!getAccount(db,b.id)&&!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(userName),409,'username_taken');
+      addAccount(db,{id:b.id,kind:b.kind,role,username:userName,passwordHash:hashed,name,data});
+    })();
+    audit(db,r,'accounts.create');
+    broadcast([{collection:'accounts',id:b.id}]);
+    return {state:projected(db,a)};
+  });
+  app.post('/api/subs',async r=>{
+    const a=required(r);check(admin(a));
+    const b=r.body||{};
+    check(goodText(b.code,80)&&goodText(b.name,200),400,'invalid_subsidiary');
+    const hashed=await passwordHash(b.password);
+    check(db.prepare('INSERT OR IGNORE INTO sub_codes(code,name,password_hash) VALUES(?,?,?)').run(b.code,b.name,hashed).changes,409,'code_exists');
+    audit(db,r,'subs.create');
+    return {state:projected(db,a)};
+  });
+}
+module.exports={records,projected,downloadable,displayRank,canSeeEvent};
