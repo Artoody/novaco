@@ -6,6 +6,7 @@ const runRound7=require('./round7');
 const runRound8=require('./round8');
 const runPlatform=require('./platform');
 const runR3=require('./round3-forms-flows');
+const runRelease=require('./release');
 (async()=>{
 const b=await chromium.launch(process.env.NOVACO_TEST_CHROMIUM ? {executablePath:process.env.NOVACO_TEST_CHROMIUM} : {});
 const ctx=await b.newContext({viewport:{width:1280,height:900}});
@@ -14,7 +15,7 @@ p.setDefaultTimeout(20000);
 const errs=[];
 p.on('pageerror',e=>{errs.push((e.stack||e.message||String(e)).slice(0,400))});
 p.on('dialog',d=>d.accept(d.type()==='prompt'?'admin':true));
-await p.goto('file://'+__dirname+'/../dist/novaco-portal.html');
+await p.goto('file://'+__dirname+'/../dist/novaco-portal-demo.html');
 const acceptTerms=async()=>{
  await p.click('[data-a=termsopen]');
  await p.click('[data-a=termsread]');
@@ -645,6 +646,7 @@ try{
  }
  await runPlatform(b,p.url().split('#')[0],res,errs);
  res.r3=await runR3(b);
+ res.release=await runRelease(b);
  res.errs=[errs[0]||null,errs.length];
  console.log(JSON.stringify(res));
  await b.close();

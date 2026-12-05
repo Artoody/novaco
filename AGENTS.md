@@ -6,7 +6,7 @@ Persian (RTL) innovation portal for the Ahdaf holding. Single-file HTML, vanilla
 All client files (PDFs, forms, voice-note text) are in `docs/`. Read `docs/README.md` first. Before changing any form or workflow, check the matching file there and cite it in your report. Do not edit `docs/`.
 
 ## How it is built
-`src/*` → `python3 tools/build.py` → `dist/novaco-portal.html` (the only deliverable; fonts are embedded).
+`src/*` → `python3 tools/build.py` → `dist/novaco-portal.html` (the release deliverable; fonts are embedded) and `dist/novaco-portal-demo.html` (same build with test shortcuts, used by `npm test`).
 Run `npm install && npx playwright install chromium` once. Then **`npm test`** (build + full e2e). It must print `"errs":[null,0]` and every case ending `xok`. **Never finish a task with a failing or unrun test.**
 
 ## Files (each has one purpose)
@@ -32,7 +32,7 @@ Run `npm install && npx playwright install chromium` once. Then **`npm test`** (
 3. No new dependencies, no network calls, no CDN. Must work from `file://`.
 4. Colors/spacing only via the CSS variables at the top of `shell.html`.
 5. Round 3: subsidiaries can start investment as soon as the account exists. Keep `invGate` permissive and enforce eligibility through `ACCESS` and the start action.
-6. Test shortcuts (OTP `1234`, admin password `admin`, sample code `1001/1234`, «پر کردن نمونه» button) stay until release; mark any new shortcut with `// TEST-ONLY`.
+6. Test shortcuts (OTP `1234`, admin password `admin`, sample code `1001/1234`, sample calls, «پر کردن نمونه», demo-data reset) exist only when `TEST_MODE` is true. `tools/build.py` writes `dist/novaco-portal.html` (release, `TEST_MODE=false`: random OTP shown in a demo-SMS box, admin sets a hashed password on first login, no sample data) and `dist/novaco-portal-demo.html` (tests and walkthroughs). Gate any new shortcut on `TEST_MODE`; `tests/release.js` checks the release file.
 7. Do not touch another agent's files (see `AGENT_TASKS.md`). If you need a change there, say so in your report.
 8. Small, additive changes. Do not rewrite working code to "clean it up".
 

@@ -9,7 +9,7 @@ module.exports = async function runR3(browser) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const stats = {};
-  const root = path.join(__dirname, '..', 'dist', 'novaco-portal.html');
+  const root = path.join(__dirname, '..', 'dist', 'novaco-portal-demo.html');
   await page.goto(pathToFileURL(root).href);
   await page.evaluate(() => {
     DB.users.push(
