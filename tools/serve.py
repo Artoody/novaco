@@ -31,12 +31,16 @@ class PortalHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    html = Path(__file__).resolve().parents[1] / "dist" / "novaco-portal.html"
-    portal = ("text/html; charset=utf-8", html.read_bytes())
+    dist = Path(__file__).resolve().parents[1] / "dist"
+    # Release build at / ; demo build (sample data and test shortcuts) at /demo for walkthroughs.
+    portal = ("text/html; charset=utf-8", (dist / "novaco-portal.html").read_bytes())
+    demo = ("text/html; charset=utf-8", (dist / "novaco-portal-demo.html").read_bytes())
     with ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", "3000"))), PortalHandler) as server:
         server.routes = {
             "/": portal,
             "/index.html": portal,
+            "/demo": demo,
+            "/demo/": demo,
             "/health": ("text/plain; charset=utf-8", b"ok\n"),
         }
         server.serve_forever()
