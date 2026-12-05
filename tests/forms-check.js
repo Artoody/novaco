@@ -20,7 +20,7 @@ function collectRefs(){
 
 (async()=>{
  const report={forms:{},static:{},runtime:{},blue:{},notes:[]};
- const htmlPath=path.join(root,'dist','novaco-portal.html');
+ const htmlPath=path.join(root,'dist','novaco-portal-demo.html');
  if(!fs.existsSync(htmlPath)){console.error('missing dist; run build first');process.exit(1)}
 
  const b=await chromium.launch();
