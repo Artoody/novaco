@@ -5,6 +5,8 @@ const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 const en=s=>String(s||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
 const now=()=>new Date().toLocaleDateString('fa-IR')+' '+new Date().toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});
 const KEY='np-db';
+// R4 API is injected only in the dedicated server build.
+const R4=location.protocol!=='file:'&&window.NOVACO_API==='/api'?window.NOVACO_API:null;
 // R1: tools/build.py writes two files. novaco-portal-demo.html keeps TEST_MODE=true (tests, sample data, «پر کردن نمونه»);
 // novaco-portal.html is the release build with TEST_MODE=false: no fixed OTP, no admin hint, no sample codes or sample fill.
 const TEST_MODE=true;
@@ -20,6 +22,7 @@ function dbDefaults(db) {
  return Object.assign({staff:[], blobs:{}, experts:[], cases:[], plans:[], opps:[], inbox:{}, sms:[], chats:{}}, db);
 }
 function storedDB() {
+ if(R4)return {raw:null,db:dbDefaults(seed())};
  for (const key of [KEY, KEY+'-bak']) {
   try {
    const raw = localStorage.getItem(key);
@@ -31,7 +34,7 @@ function storedDB() {
 }
 let {raw:dbRaw, db:DB} = storedDB();
 let dbBase = structuredClone(DB);
-const dbChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(KEY) : null;
+const dbChannel = !R4 && typeof BroadcastChannel === 'function' ? new BroadcastChannel(KEY) : null;
 const equalDB = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 function recordKey(x) {
  return x && typeof x === 'object' && (x.id || x.code);
@@ -59,6 +62,7 @@ function mergeDB(base, local, remote) {
  return local;
 }
 function save(force) {
+ if(R4){r4Schedule();return}
  const disk = storedDB();
  if (!force) {
   // Preserve records missing from an older writer unless it explicitly deleted them.
@@ -126,6 +130,7 @@ function inboxFromSms(sms) {
 }
 // Every notice reaches the inbox. An SMS goes out only for company/faculty accounts and only for events Novaco enabled.
 function notify(uid, title, txt, caseId, ev) {
+ if(R4)return;
  if (!uid) return;
  const smsOk = ev && smsCfg().events[ev] && DB.users.some(u => u.id === uid);
  inboxFromSms(smsOk ? sendSms(uid, title, txt, {caseId}) : {id:id('n'), uid, title, text:txt, caseId, at:now()});
@@ -186,8 +191,8 @@ function zipFiles(files) {
  return new Blob([...entries, ...directory, end.buffer], {type:'application/zip'});
 }
 
-let S={v:'home'};let ME=null;try{ME=sessionStorage.getItem('np-me')}catch(e){}
-const setMe=v=>{ME=v;try{v?sessionStorage.setItem('np-me',v):sessionStorage.removeItem('np-me')}catch(e){}};
+let S={v:'home'};let ME=null;try{if(!R4)ME=sessionStorage.getItem('np-me')}catch(e){}
+const setMe=v=>{ME=v;if(R4)return;try{v?sessionStorage.setItem('np-me',v):sessionStorage.removeItem('np-me')}catch(e){}};
 const U=()=>DB.users.find(u=>u.id===ME);const EX=()=>DB.experts.find(x=>x.id===ME);
 const ST=()=>ME&&String(ME).startsWith('s:')?DB.staff.find(x=>x.id===String(ME).slice(2)):null;
 const routeStates = new Map();
@@ -245,8 +250,9 @@ function changedControl(field) {
  }
  return field.value !== field.defaultValue;
 }
-function syncPlatform() {
- const disk = storedDB();
+function syncPlatform(disk) {
+ if(R4&&!disk)return;
+ disk ||= storedDB();
  if (disk.raw === dbRaw) return;
  const oldStep = currentStepSignature();
  const from = S.v;
@@ -316,8 +322,8 @@ function syncPlatform() {
  toast('به‌روزرسانی شد');
 }
 addEventListener('storage', event => {if (event.key === KEY || event.key === null) syncPlatform()});
-if (dbChannel) dbChannel.onmessage = syncPlatform;
-setInterval(() => {syncPlatform(); logPeriodicScores()}, 3000);
+if (dbChannel) dbChannel.onmessage = ()=>syncPlatform();
+if(!R4)setInterval(() => {syncPlatform(); logPeriodicScores()}, 3000);
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;const T=$('#toasts');T.appendChild(d);while(T.children.length>2)T.firstChild.remove();setTimeout(()=>d.remove(),3200)}
 
 const LV=[[0,'ستاره نوپا'],[80,'ستاره درخشان'],[200,'صورت فلکی'],[400,'کهکشان']];
@@ -416,7 +422,7 @@ function caseApplicantIds(c){return [...new Set([c.uid,c.svc==='fb'?c.fbCounterp
 function fbParticipant(c,uid){return !!uid&&caseApplicantIds(c).includes(uid)}
 function fbInviteHTML(c){
  if(c.svc!=='fb'||c.cur==='f0'||c.uid!==ME||c.fbCounterparty)return '';
- const companies=DB.users.filter(u=>u.id!==c.uid&&['sub','kb'].includes(u.role));
+ const companies=(R4?DB.directory||[]:DB.users).filter(u=>u.id!==c.uid&&['sub','kb'].includes(u.role));
  return '<div class="fld"><label>حساب طرف مقابل (کارفرما یا پیمانکار)</label><select id="fb-counterpart"><option value="">انتخاب کنید</option>'+
  companies.map(u=>'<option value="'+esc(u.id)+'">'+esc(u.name)+'</option>').join('')+'</select><button class="gh" data-a="fbInvite">ثبت طرف مقابل</button></div>';
 }
@@ -708,6 +714,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   }catch{toast('خواندن فایل Excel یا CSV ممکن نبود')}
   return;
  }
+ if(R4&&t.type==='file'){await r4PickFile(t);return}
  if(t.type==='file'&&!t.multiple){const f=t.files&&t.files[0];if(f){const owner=currentCase()?.id;const r=new FileReader();r.onload=()=>{if(!t.isConnected||(owner&&currentCase()?.id!==owner))return;const bid=putBlob(f.name,r.result);t.dataset.fn=f.name;t.dataset.bid=bid;const em=t.parentNode.querySelector('em');if(em)em.textContent=f.name;if(t.id==='call-workbook'){const c=currentCase();if(c&&c.uid===ME&&c.cur==='c5')c.callWorkbook=bid}save()};r.readAsDataURL(f)}else{t.dataset.fn='';t.dataset.bid=''}}
  if(t.type==='file'&&t.multiple){
   const ul=t.closest('.fm')?.querySelector('.fm-list'),files=[...t.files];
@@ -841,6 +848,7 @@ function submitted(c) {
  return userForm(c) || !!c.log?.length || stepOf(c)?.id !== SVt(c).st[0].id;
 }
 function rankedSubs() {
+ if(R4)return DB.ranking||[];
  return DB.users.filter(u => u.role === 'sub').map(u => {
   const cases = DB.cases.filter(c => fbParticipant(c,u.id) && SV[c.svc] && submitted(c));
   const score = cases.reduce((total,c) => total + 10 +
@@ -864,6 +872,7 @@ function scoreSmsText(i, score, total) {
  return 'امتیاز شرکت شما در پلتفرم نواکو '+fa(score)+' است و در رتبه '+fa(i+1)+' از '+fa(total)+' شرکت تابعه قرار دارید.';
 }
 function logPeriodicScores(date = new Date(), force = false) {
+ if(R4)return 0;
  if (!ME) return 0;
  const period = smsCfg().period, periodKey = force ? 'now-'+Date.now() : scorePeriodKey(date, period);
  if (!periodKey) return 0;
@@ -931,6 +940,7 @@ function V_support() {
     '<p class="note">گفت‌وگویی را از فهرست انتخاب کنید.</p>'))+'</section>';
 }
 function supportNotice(uid, thread, author, text) {
+ if(R4)return;
  notify(uid,'پیام پشتیبانی',author+'، '+text);
  const item = DB.inbox[uid][0];
  item.threadId = thread.id;
@@ -980,6 +990,7 @@ function credentialAccount() {
 function V_credentials() {
  const u = credentialAccount();
  if (!u) return '<section class="box"><p>حساب پیدا نشد.</p></section>';
+ if(R4)return '<section class="box"><h2>اطلاعات ورود، '+esc(u.name)+'</h2><p>نام کاربری: <bdi>'+esc(u.user)+'</bdi></p><button class="cta" data-a="credentialreset">صدور رمز موقت</button></section>';
  // TEST-ONLY: Password inspection is a local demo request. Production uses password hashes and reset only.
  return '<section class="box"><h2>اطلاعات ورود، '+esc(u.name)+'</h2><p class="note">ویژه نسخه نمایشی</p>'+
   '<dl class="dsheet"><div><dt>نام کاربری</dt><dd><bdi>'+esc(u.user)+'</bdi></dd></div>'+
@@ -1028,7 +1039,10 @@ async function adminLoginRelease(){
  const p=prompt('رمز ادمین نواکو');if(p===null)return;
  if(await sha256Hex('novaco-admin:'+p)===DB.adminHash){setMe('admin');go('admin')}else toast('رمز اشتباه است');
 }
-function V_otp(){const fac=S.role==='fac';
+function V_otp(){
+ if(R4)return '<section class="box"><h2>تأیید شماره همراه</h2>'+(S.demoCode?'<p class="note">کد نمایشی: '+fa(S.demoCode)+'</p>':'')+
+  '<div class="fld"><label for="o1">کد پیامک</label><input id="o1" inputmode="numeric" dir="ltr"></div><button class="cta" data-a="otpok">تأیید و ساخت حساب</button></section>';
+ const fac=S.role==='fac';
  const rows=fac?[['o1','کد پیامک‌شده به شماره همراه'],['o2','کد ارسال‌شده به ایمیل']]:[['o1','کد پیامک مدیر تحقیق و توسعه'],['o2','کد پیامک رابط'],['o3','کد ایمیل مدیر تحقیق و توسعه'],['o4','کد ایمیل رابط']];
  return '<section class="box"><h2>تأیید</h2>'+(TEST_MODE?'<p class="note">نمایشی: همه کدها ۱۲۳۴ است (پیامک و ایمیل واقعی پس از اتصال سامانه).</p>':otpDemoBox(rows))+'<div class="g">'+rows.map(r=>'<div class="fld"><label>'+r[1]+'</label><input id="'+r[0]+'" dir="ltr"></div>').join('')+'<div class="fld"><label>کپچا: <b class="cap">'+S.cap+'</b></label><input id="oc" dir="ltr"></div></div><button class="cta" data-a="otpok">تأیید و ساخت حساب</button></section>'}
 function V_login(){return '<section class="box"><h2>ورود</h2><div class="g"><div class="fld"><label>نام کاربری</label><input id="lu" dir="ltr"></div><div class="fld"><label>رمز عبور</label><input id="lp" type="password" dir="ltr"></div></div><button class="cta" data-a="dologin">ورود</button> </section>'}
@@ -1059,7 +1073,7 @@ function V_calls(){const u=U();
  const calls=DB.calls.filter(cl=>callFor(cl,u));
  return '<section class="dash"><h2>فراخوان‌ها</h2><div class="svcs">'+(calls.length?calls.map(cl=>{const c=DB.cases.find(x=>x.uid===u.id&&x.call===cl.id);return '<div class="svc"><b>'+esc(cl.title)+'</b><small>'+esc(cl.code)+'، مهلت '+esc(cl.dl)+'، '+esc(cl.who)+'</small><p>'+esc(cl.desc)+'</p>'+(c?'<button class="row" data-a="case" data-c="'+c.id+'"><span>پرونده من</span><em>'+esc(stepOf(c).t)+'</em></button>':'<button class="cta" data-a="apply" data-c="'+cl.id+'">اعلام آمادگی و ثبت‌نام</button>')+'</div>'}).join(''):'<p class="muted">در حال حاضر فراخوانی برای شما نیست.</p>')+'</div></section>'}
 function mediaList(d){const m=d&&d.media;return Array.isArray(m)?m:[]}
-function mediaSrc(x){const b=blobOf(x);if(!b)return '';if(b.url&&/^data:image|^data:video/.test(b.url))return b.url;return ''}
+function mediaSrc(x){const b=blobOf(x);if(!b)return '';if(b.url&&(/^data:image|^data:video/.test(b.url)||R4&&/^image\//.test(b.mime||'')))return b.url;return ''}
 function pcard(p,own){const d=p.d||{},img=mediaList(d).map(mediaSrc).find(Boolean);
  return '<article class="pcard"><div class="ph">'+(img?'<img alt="" src="'+esc(img)+'">':esc((p.t||' ')[0]))+'</div><b>'+esc(p.t)+'</b><small>ارائه‌دهنده: '+esc(p.co||'')+'</small><button class="cta" data-a="pdp" data-p="'+p.id+'">جزئیات</button>'+(own?'<button class="gh" data-a="pedit" data-p="'+p.id+'">ویرایش</button><button class="gh" data-a="pdel" data-p="'+p.id+'">حذف</button>':'')+'</article>'}
 function shopRows(list,own){const prod=list.filter(p=>(p.d||{}).ptype!=='خدمت'),srv=list.filter(p=>(p.d||{}).ptype==='خدمت');
@@ -1228,11 +1242,12 @@ function callCaseDownloads(c) {
  return '<div class="card"><h3>فایل‌های ارسالی متقاضی</h3><ul>'+
   [...refs].map(file=>'<li>'+fileA(file)+'</li>').join('')+'</ul></div>';
 }
-function downloadCall(callId) {
+async function downloadCall(callId) {
  if (!canSee('call')) return;
  const call = DB.calls.find(cl => cl.id===callId);
  if (!call) return;
  const files = [];
+ const pending = [];
  const applications = DB.cases.filter(c => c.call===call.id && callSubmitted(c));
  for (const c of applications) {
   const u = DB.users.find(x => x.id===c.uid);
@@ -1255,7 +1270,8 @@ function downloadCall(callId) {
        files.push({name:root+name,data:bytes});
       }
      }
-     collected.set(key,data?.startsWith('data:') ? name : attachment.n+' (بدون محتوای ذخیره‌شده)');
+     if(R4&&data?.startsWith(R4+'/files/'))pending.push(fetch(data).then(r=>{if(!r.ok)throw Error('file_download_failed');return r.arrayBuffer()}).then(data=>files.push({name:root+name,data})));
+     collected.set(key,data?.startsWith('data:')||R4&&data?.startsWith(R4+'/files/') ? name : attachment.n+' (بدون محتوای ذخیره‌شده)');
     }
     return collected.get(key);
    }
@@ -1283,6 +1299,7 @@ function downloadCall(callId) {
 
  }
  // TODO-CLIENT: keep individual downloads alongside the bulk download.
+ await Promise.all(pending);
  const url = URL.createObjectURL(zipFiles(files));
  const link = document.createElement('a');
  link.href = url;
@@ -1454,8 +1471,8 @@ const A={
   save();go('exp');
  },
  qtab:e=>go('admin',{t:'q',qsvc:e.dataset.s}),
- callzip:e=>{
-  try{downloadCall(e.dataset.i)}catch(error){toast('ساخت فایل ZIP انجام نشد');console.error(error)}
+ callzip:async e=>{
+  try{await downloadCall(e.dataset.i)}catch(error){toast('ساخت فایل ZIP انجام نشد');console.error(error)}
  },
 
  home:()=>go('home'),login:()=>go('login'),flow:()=>go('flow',{prev:S.v}),back:()=>{const s=ST();if(s&&s.kind==='sup')return go('sup');if(ME==='admin'||s)return go('admin');go(U()?'dash':'home')},
@@ -1515,6 +1532,7 @@ const A={
    finally{e.disabled=false}
    return;
   }
+  if(s.eitherParty&&R4){finish();return} // R4 API checks the version transactionally.
   if(s.eitherParty){
    const submit=()=>{
     const saved=storedDB().db.cases.find(x=>x.id===c.id);
@@ -1557,7 +1575,7 @@ const A={
   printCommitment:()=>{const box=$('.act .frm');if(box)dlText('تعهدنامه.html','text/html;charset=utf-8',printDocument('تعهدنامه شرکت','<p>'+esc(commitmentText(box))+'</p>'))},
   skipMeet:()=>{const c=currentCase(),s=stepOf(c);if(s?.skip&&guard(c.svc)){adv(c,s.skip,novacoName(),'جلسه لازم نیست');render()}},
   fbInvite:()=>{
-   const c=currentCase(),u=DB.users.find(x=>x.id===$('#fb-counterpart')?.value);
+   const c=currentCase(),u=(R4?DB.directory||[]:DB.users).find(x=>x.id===$('#fb-counterpart')?.value);
    if(!c||c.uid!==ME||c.svc!=='fb'||c.cur==='f0'||c.fbCounterparty||!u||!['sub','kb'].includes(u.role)||u.id===ME)return;
    c.fbCounterparty=u.id;notify(u.id,caseTitle(c),'به عنوان طرف مقابل به پرونده اضافه شدید.',c.id,'start');save();render();toast('پرونده برای طرف مقابل نیز قابل مشاهده است');
   },
@@ -1582,12 +1600,250 @@ const A={
  calclose:()=>closeCal(),
  reset:()=>{if(ME!=='admin'||!TEST_MODE)return;if(confirm('همه داده‌های نمایشی پاک شود؟')){localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-bak');DB=dbDefaults(seed());save(true);render()}},
 };
+
+ // R4 API: the browser's DB is a versioned server projection. The demo retains localStorage.
+let r4Identity=null, r4Stream=null, r4Queued=false, r4Saving=null;
+let r4Session=0;
+const r4Message={
+ invalid_login:'نام کاربری یا رمز اشتباه است', otp_invalid:'کد تأیید اشتباه یا منقضی شده است',
+ rate_limited:'تعداد تلاش زیاد است. کمی صبر کنید.', stale_record:'پرونده در جای دیگری تغییر کرده است. آخرین نسخه بارگیری شد.',
+ setup_denied:'کد راه‌اندازی معتبر نیست', invalid_password:'رمز را بررسی کنید. رمز جدید باید حداقل هشت نویسه باشد.',
+ invalid_subsidiary:'کد یا رمز شرکت معتبر نیست', otp_provider_unavailable:'ارسال کد تأیید هنوز فعال نیست',
+ unsupported_file:'قالب فایل پشتیبانی نمی‌شود', username_taken:'این نام کاربری قبلاً ثبت شده',
+ forbidden:'این اقدام در مرحله فعلی مجاز نیست', required_form_field:'فیلدهای الزامی را تکمیل کنید'
+};
+async function r4Request(route,{method='GET',body}={}){
+ const multipart=body instanceof FormData;
+ const headers=method==='GET'?{}:{'X-Novaco':'1',...(multipart?{}:{'Content-Type':'application/json'})};
+ const response=await fetch(R4+route,{method,headers,cache:'no-store',credentials:'same-origin',
+  body:body===undefined?undefined:multipart?body:JSON.stringify(body)});
+ const value=await response.json();
+ if(!response.ok)throw Object.assign(Error(value.error||'server_error'),{status:response.status});
+ return value;
+}
+function r4Error(error){toast(r4Message[error.message] || 'ارتباط با سامانه یا ذخیره اطلاعات انجام نشد.')}
+function r4Rows(db,name){
+ if(name==='inbox')return db.inbox[ME]||[];
+ if(name==='chats')return Object.values(db.chats);
+ if(name==='settings')return db.smsSettings?[{id:'sms',...db.smsSettings}]:[];
+ return db[name]||[];
+}
+function r4Changes(base,current){
+ const changes=[];
+ for(const collection of ['cases','users','staff','experts','calls','plans','chats','inbox','settings']){
+  const old=new Map(r4Rows(base,collection).map(row=>[row.id,row]));
+  for(const row of r4Rows(current,collection)){
+   const before=old.get(row.id);
+   if(!before&&['plans','inbox','users','staff','experts'].includes(collection))continue;
+   const data=Object.fromEntries(Object.entries(row).filter(([key,value])=>!['version','id','pts'].includes(key)&&!equalDB(before?.[key],value)));
+   if(collection==='users'&&before&&before.id!==ME) {
+    for(const key of Object.keys(data))if(!['ast','fst','anote','fnote'].includes(key))delete data[key];
+   }
+   if(collection==='experts'&&before?.id!==ME)continue;
+   if(Object.keys(data).length)changes.push({collection,id:row.id,version:before?.version||0,data});
+   old.delete(row.id);
+  }
+  if(collection==='plans')for(const [id,row] of old)changes.push({collection,id,version:row.version,data:{deleted:true}});
+ }
+ return changes;
+}
+function r4Install(state,{replace=false,quiet=false,base}={}){
+ state.seq=Math.max(DB.seq||100,state.seq||100);
+ if(replace||quiet){
+  DB=state;dbBase=structuredClone(state);dbRaw=JSON.stringify(state);
+  return;
+ }
+ if(base)dbBase=base;
+ syncPlatform({db:state,raw:JSON.stringify(state)});
+}
+async function r4Refresh(){
+ if(r4Saving||r4Queued)return;
+ const generation=r4Session;
+ try{
+  const {account:identity}=await r4Request('/me');
+  const {state}=await r4Request('/state');
+  if(generation!==r4Session||r4Saving||r4Queued)return;
+  if(r4Identity && !identity){r4Stream?.close();r4Identity=null;setMe(null);r4Install(state,{replace:true});go('login');return}
+  r4Install(state);
+ }catch(error){r4Error(error)}
+}
+function r4Schedule(){
+ if(!r4Identity||r4Identity.forceChange)return;
+ r4Queued=true;
+ if(r4Saving)return;
+ const generation=r4Session;
+ r4Saving=Promise.resolve().then(async()=>{
+  while(r4Queued&&generation===r4Session){
+   r4Queued=false;
+   const snapshot=structuredClone(DB);
+   const records=r4Changes(dbBase,snapshot);
+   if(!records.length)continue;
+   try{
+    const {state}=await r4Request('/records',{method:'PATCH',body:{records}});
+    if(generation!==r4Session)return;
+    r4Install(state,{base:snapshot});
+   }catch(error){
+    if(generation!==r4Session)return;
+    r4Error(error);
+    if(error.status===409||error.status===403||error.status===400){
+     const {state}=await r4Request('/state');
+     if(generation!==r4Session)return;
+     r4Queued=false;r4Install(state,{replace:true});render();
+    }
+    return;
+   }
+  }
+ }).catch(r4Error).finally(()=>{
+  r4Saving=null;
+  if(r4Queued&&generation===r4Session)r4Schedule();
+ });
+}
+async function r4Upload(file,caseId){
+ const body=new FormData();
+ body.append('file',file,file.name);
+ const result=await r4Request('/files'+(caseId?'?caseId='+encodeURIComponent(caseId):''),{method:'POST',body});
+ DB.blobs[result.id]=result.file;
+ return result.id;
+}
+async function r4PickFile(t){
+ const list=[...t.files],c=currentCase();
+ const screen=S.v;
+ const caseId=c?.id||(screen==='exp'?t.closest('[data-c]')?.dataset.c:undefined);
+ if(!list.length){t.dataset.fn='';t.dataset.bid='';return}
+ const submit=[...t.closest('.act,.box,.card')?.querySelectorAll('button.cta')||[]].filter(b=>!b.disabled);
+ submit.forEach(b=>b.disabled=true);
+ try{
+  const bids=await Promise.all(list.map(f=>r4Upload(f,caseId)));
+  if(!t.isConnected||S.v!==screen)return;
+  if(t.multiple){
+   const ul=t.closest('.fm')?.querySelector('.fm-list');
+   if(!ul)return;
+   const arr=JSON.parse(decodeURIComponent(ul.dataset.files||'')||'[]').concat(bids);
+   ul.dataset.files=encodeURIComponent(JSON.stringify(arr));ul.innerHTML=multiFileItems(arr,false);t.value='';
+  }else{
+   t.dataset.fn=list[0].name;t.dataset.bid=bids[0];
+   const label=t.parentNode.querySelector('em');if(label)label.textContent=list[0].name;
+   if(t.id==='call-workbook'&&c?.cur==='c5')c.callWorkbook=bids[0];
+  }
+  autosave();
+ }catch(error){r4Error(error)}finally{submit.forEach(b=>b.disabled=false)}
+}
+async function r4SessionStart(identity,{restore=false}={}){
+ const generation=++r4Session;
+ r4Stream?.close();
+ const {state}=await r4Request('/state');
+ if(generation!==r4Session)return;
+ r4Identity=identity;
+ setMe(identity?.id||null);
+ r4Queued=false;
+ r4Install(state,{replace:true});
+ if(restore){S=restoreRoute(history.state);render();rememberRoute(true)}
+ else go(identity?.forceChange?'password':defaultRoute());
+ if(identity&&!identity.forceChange){
+  r4Stream=new EventSource(R4+'/events');
+  r4Stream.addEventListener('records',()=>{if(generation===r4Session)r4Refresh()});
+  r4Stream.onopen=()=>{if(generation===r4Session)r4Refresh()};
+  r4Stream.onerror=()=>{if(generation===r4Session)r4Refresh()};
+ }
+}
+async function r4Login(username,password,setupToken){
+ const {account}=await r4Request('/login',{method:'POST',body:{username,password,setupToken}});
+ await r4SessionStart(account);
+}
+async function r4AdminLogin(){
+ const setup=await r4Request('/setup');
+ const setupToken=setup.initialized?undefined:prompt('کد راه‌اندازی را وارد کنید');
+ if(!setup.initialized&&!setupToken)return;
+ const password=prompt(setup.initialized?'رمز ادمین نواکو':'رمز حساب ادمین را تعیین کنید');
+ if(!password)return;
+ if(!setup.initialized&&prompt('رمز را دوباره وارد کنید')!==password)return toast('دو رمز یکسان نیستند');
+ await r4Login('admin',password,setupToken);
+}
+let r4Subsidiary=null;
+function r4WireActions(){
+ const handlers={
+  adminlogin:r4AdminLogin,
+  dologin:()=>r4Login($('#lu').value,$('#lp').value),
+  out:async()=>{
+   if(r4Saving)await r4Saving;
+   await r4Request('/logout',{method:'POST',body:{}});
+   routeStates.clear();r4Subsidiary=null;
+   await r4SessionStart(null);
+  },
+  sublogin:async()=>{
+   const code=en($('#sc').value),password=en($('#sp').value);
+   const {name}=await r4Request('/subs/verify',{method:'POST',body:{code,password}});
+   r4Subsidiary={code,password};
+   go('reg',{role:'sub',vals:{name},lockKeys:['name']});
+  },
+  regsend:async()=>{
+   const values=check($('.frm'));
+   if(!values)return;
+   if(!termsAccepted())return toast('قوانین و مقررات را مطالعه و بپذیرید');
+   const {challenge,code}=await r4Request('/otp',{method:'POST',body:{mobile:en(values.mob)}});
+   S.vals=values;S.termsChecked=true;
+   go('otp',{role:S.role,vals:values,challenge,demoCode:code});
+  },
+  otpok:async()=>{
+   const values=S.vals;
+   const {pw,user,...profile}=values;
+   const {account}=await r4Request('/register',{method:'POST',body:{username:user,password:pw,profile:{...profile,mob:en(profile.mob)},
+    role:S.role,code:en($('#o1').value),challenge:S.challenge,termsAccepted:true,
+    subCode:S.role==='sub'?r4Subsidiary?.code:undefined,subPassword:S.role==='sub'?r4Subsidiary?.password:undefined}});
+   r4Subsidiary=null;routeStates.clear();
+   await r4SessionStart(account);
+  },
+  passwordsave:async()=>{
+   const password=$('#pw-new').value;
+   if(password!==$('#pw-confirm').value)return toast('دو رمز یکسان نیستند');
+   const {account}=await r4Request('/password/change',{method:'POST',body:{current:$('#pw-current').value,password}});
+   await r4SessionStart(account);toast('رمز تغییر کرد');
+  },
+  credentialreset:async()=>{
+   const account=credentialAccount();
+   if(!account)return;
+   const {temporaryPassword}=await r4Request('/password/reset',{method:'POST',body:{id:account.id}});
+   prompt('رمز موقت را اکنون کپی کنید. هنگام ورود باید تغییر کند.',temporaryPassword);
+  },
+  newsub:async()=>{
+   await r4Request('/subs',{method:'POST',body:{name:$('#snm').value.trim(),code:en($('#scd').value),password:en($('#spw').value)}});
+   await r4Refresh();render();
+  },
+  staffadd:async()=>{
+   const role=$('#sfkind').value;
+   const perm=Object.fromEntries($$('[data-svc]').filter(x=>x.value).map(x=>[x.dataset.svc,x.value]));
+   const {state}=await r4Request('/accounts',{method:'POST',body:{id:id('s'),kind:role==='support'?'support':'staff',role,
+    name:$('#sfname').value.trim(),username:$('#sfuser').value.trim(),password:$('#sfpw').value,perm}});
+   r4Install(state,{replace:true});render();
+  },
+  expmake:async()=>{
+   const values=check($('.frm'));
+   if(!values)return;
+   const {user,pw,...profile}=values;
+   const {state}=await r4Request('/accounts',{method:'POST',body:{id:id('x'),kind:'expert',username:user,password:pw,profile,
+    name:[values.honorific,values.title_prefix,values.name].filter(Boolean).join(' ')}});
+   r4Install(state,{replace:true});render();
+  },
+  smsscorenow:async()=>{await r4Request('/sms/score',{method:'POST',body:{}});await r4Refresh();toast('گزارش امتیاز بررسی شد')}
+ };
+ for(const [name,handler] of Object.entries(handlers))A[name]=element=>{
+  if(element?.disabled)return;
+  if(element)element.disabled=true;
+  Promise.resolve().then(()=>handler(element)).catch(r4Error).finally(()=>{if(element)element.disabled=false});
+ };
+}
+async function r4Boot(){
+ try{const {account}=await r4Request('/me');await r4SessionStart(account,{restore:true})}
+ catch(error){r4Error(error)}
+}
+
+if(R4)r4WireActions();
 document.addEventListener('click',e=>{
  const calInp=e.target.closest('[data-cal]');
  if(calInp&&!calInp.disabled){openCal(calInp);return}
  if(!e.target.closest('.cal'))closeCal();
  const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();
-  if(['ufrm','udec','uvid','afrm','adec','ado','ateam','mset','chatsend','xsend','xready'].includes(b.dataset.a)){
+  if(!R4&&['ufrm','udec','uvid','afrm','adec','ado','ateam','mset','chatsend','xsend','xready'].includes(b.dataset.a)){
    const disk=storedDB();const cid=S.c||b.dataset.c;
    if(disk.raw!==dbRaw&&disk.db.cases.find(c=>c.id===cid)?.cur!==DB.cases.find(c=>c.id===cid)?.cur){syncPlatform();return;}
   }
@@ -1610,6 +1866,7 @@ const platformViews = {
 };
 const sharedViews = ['inbox','support','requests','account','accountedit','password','rank'];
 function render(){
+ if(R4&&r4Identity?.forceChange){$('#app').innerHTML='<main>'+V_password()+'<button class="gh" data-a="out">خروج</button></main>';return}
  const u=U(), st=ST(), expert=EX();
  if (ME && ME!=='admin' && !u && !st && !expert) setMe(null);
  const shared = !!ME && sharedViews.includes(S.v) &&
@@ -1642,4 +1899,4 @@ function render(){
 }
 S=restoreRoute(history.state);
 render();
-rememberRoute(true);
+if(R4)r4Boot();else rememberRoute(true);
