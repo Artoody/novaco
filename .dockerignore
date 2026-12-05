@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!src/
+!src/**
+!tools/
+!tools/build.py
+!tools/serve.py
