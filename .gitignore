@@ -1,0 +1,7 @@
+node_modules/
+test-results/
+*.zip
+.env*
+docs/client-files/
+debug.log
+__pycache__/
