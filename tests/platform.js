@@ -244,16 +244,27 @@ module.exports = async function runPlatform(browser, url, res, errors) {
 
   await peer.evaluate(()=>{setMe('admin');go('admin')});
   await peer.waitForFunction(()=>DB.sms.some(s=>s.title==='ثبت‌نام'));
-  const weekly=await peer.evaluate(()=>{
-   logWeeklyScores(new Date('2032-01-05T00:00:00Z'));
-   logWeeklyScores(new Date('2032-01-06T00:00:00Z'));
-   return DB.sms.filter(s=>s.id.startsWith('weekly-2032-')).map(s=>s.id).sort();
+  // G16: one score SMS per subsidiary per Jalali month (default), or per quarter when Novaco chooses it.
+  const periodic=await peer.evaluate(()=>{
+   const before=DB.sms.length;
+   logPeriodicScores(new Date(2032,0,5));logPeriodicScores(new Date(2032,0,12));
+   const monthly=DB.sms.filter(s=>s.id.startsWith('score-1410-10-')).map(s=>s.id).sort();
+   smsCfg().period='quarterly';
+   logPeriodicScores(new Date(2032,0,5));logPeriodicScores(new Date(2032,1,5));
+   const quarterly=DB.sms.filter(s=>s.id.startsWith('score-1410-Q4-')).length;
+   smsCfg().period='off';const off=logPeriodicScores(new Date(2032,5,5));
+   smsCfg().period='monthly';save();
+   return {monthly,quarterly,off,text:DB.sms.find(s=>s.id==='score-1410-10-r3-sub').text};
   });
-  assert.deepEqual(weekly,['weekly-2032-01-05-r3-sub','weekly-2032-01-05-r3-sub2']);
+  assert.deepEqual(periodic.monthly,['score-1410-10-r3-sub','score-1410-10-r3-sub2']);
+  assert.equal(periodic.quarterly,2);
+  assert.equal(periodic.off,0);
+  assert.match(periodic.text,/امتیاز شرکت شما.*رتبه/);
   await click(peer,'atab','[data-t=sms]');
   assert.match(await peer.locator('main').innerText(),/کد تأیید ثبت‌نام/);
   assert.match(await peer.locator('main').innerText(),/پذیرش نهایی/);
-  assert.match(await peer.locator('main').innerText(),/گزارش هفتگی امتیاز/);
+  assert.match(await peer.locator('main').innerText(),/گزارش ماهانه امتیاز و رتبه/);
+  assert.match(await peer.locator('main').innerText(),/تنظیمات پیامک/);
   passed.A10='ok';
 
   const companies=await peer.evaluate(()=>{
@@ -313,11 +324,12 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   }
   passed.A11='ok';
   const contracts=await peer.evaluate(()=>{
-   notify('r3-sub','قرارداد تابع','آزمون','c-test');
+   notify('r3-sub','قرارداد تابع','آزمون','c-test','accept');
+   notify('r3-sub','بدون پیامک','آزمون','c-quiet');
    const blob=zipFiles([{name:'داده.txt',data:new Uint8Array([0,2,255])}]);
    return {
     notice:DB.inbox['r3-sub'].find(x=>x.caseId==='c-test')?.read===false,
-    sms:DB.sms.some(x=>x.caseId==='c-test'), zip:blob.type==='application/zip' && blob.size>3
+    sms:DB.sms.some(x=>x.caseId==='c-test')&&!DB.sms.some(x=>x.caseId==='c-quiet')&&DB.inbox['r3-sub'].some(x=>x.caseId==='c-quiet'), zip:blob.type==='application/zip' && blob.size>3
    };
   });
   assert.deepEqual(contracts,{notice:true,sms:true,zip:true});
