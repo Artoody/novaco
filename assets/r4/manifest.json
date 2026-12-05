@@ -1,0 +1,698 @@
+[
+  {
+    "file": "icons/svc-knowledge.png",
+    "purpose": "Certificate seal ribbon rosette",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One certificate seal ribbon rosette in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-knowledge.webp",
+    "purpose": "Certificate seal ribbon rosette web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One certificate seal ribbon rosette in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-foresight.png",
+    "purpose": "Telescope on stand",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One telescope on stand in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-foresight.webp",
+    "purpose": "Telescope on stand web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One telescope on stand in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-first-batch.png",
+    "purpose": "Factory block with chimney",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One factory block with chimney in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-first-batch.webp",
+    "purpose": "Factory block with chimney web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One factory block with chimney in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-tax.png",
+    "purpose": "Blank receipt with green check",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One blank receipt with green check in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-tax.webp",
+    "purpose": "Blank receipt with green check web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One blank receipt with green check in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-invest.png",
+    "purpose": "Rising bars and arrow",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One rising bars and arrow in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-invest.webp",
+    "purpose": "Rising bars and arrow web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One rising bars and arrow in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-needs.png",
+    "purpose": "Magnifier over gear",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One magnifier over gear in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-needs.webp",
+    "purpose": "Magnifier over gear web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One magnifier over gear in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-shop.png",
+    "purpose": "Storefront awning",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One storefront awning in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "icons/svc-shop.webp",
+    "purpose": "Storefront awning web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One storefront awning in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "roles/role-subsidiary.png",
+    "purpose": "Cluster of three buildings",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One cluster of three buildings in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "roles/role-subsidiary.webp",
+    "purpose": "Cluster of three buildings web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One cluster of three buildings in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "roles/role-knowledge.png",
+    "purpose": "Lightbulb on book",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One lightbulb on book in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "roles/role-knowledge.webp",
+    "purpose": "Lightbulb on book web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One lightbulb on book in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "roles/role-faculty.png",
+    "purpose": "Graduation cap on books",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One graduation cap on books in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "roles/role-faculty.webp",
+    "purpose": "Graduation cap on books web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "One graduation cap on books in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/empty-inbox.png",
+    "purpose": "Open empty tray",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One open empty tray in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/empty-inbox.webp",
+    "purpose": "Open empty tray web delivery",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One open empty tray in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/empty-cases.png",
+    "purpose": "Closed folder",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One closed folder in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/empty-cases.webp",
+    "purpose": "Closed folder web delivery",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One closed folder in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/empty-search.png",
+    "purpose": "Magnifier over blank card",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One magnifier over blank card in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/empty-search.webp",
+    "purpose": "Magnifier over blank card web delivery",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One magnifier over blank card in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/success-submit.png",
+    "purpose": "Paper plane over green ripple",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One paper plane over green ripple in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/success-submit.webp",
+    "purpose": "Paper plane over green ripple web delivery",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One paper plane over green ripple in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/success-done.png",
+    "purpose": "Checkmark seal",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One checkmark seal in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "states/success-done.webp",
+    "purpose": "Checkmark seal web delivery",
+    "width": 1200,
+    "height": 900,
+    "alpha": true,
+    "prompt": "One checkmark seal in frosted glass, #020887 core, #C6EBBE highlights, soft top-left studio key light, three-quarter orthographic view, transparent backdrop, no text."
+  },
+  {
+    "file": "photos/photo-01-petrochem.jpg",
+    "purpose": "Petrochemical plant at blue hour desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: petrochemical plant at blue hour, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-01-petrochem.webp",
+    "purpose": "Petrochemical plant at blue hour desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: petrochemical plant at blue hour, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-01-petrochem-m.jpg",
+    "purpose": "Petrochemical plant at blue hour mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: petrochemical plant at blue hour, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-01-petrochem-m.webp",
+    "purpose": "Petrochemical plant at blue hour mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: petrochemical plant at blue hour, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-02-steel.jpg",
+    "purpose": "Steel mill interior desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: steel mill interior, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-02-steel.webp",
+    "purpose": "Steel mill interior desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: steel mill interior, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-02-steel-m.jpg",
+    "purpose": "Steel mill interior mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: steel mill interior, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-02-steel-m.webp",
+    "purpose": "Steel mill interior mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: steel mill interior, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-03-copper.jpg",
+    "purpose": "Copper mine terraces at dawn desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: copper mine terraces at dawn, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-03-copper.webp",
+    "purpose": "Copper mine terraces at dawn desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: copper mine terraces at dawn, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-03-copper-m.jpg",
+    "purpose": "Copper mine terraces at dawn mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: copper mine terraces at dawn, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-03-copper-m.webp",
+    "purpose": "Copper mine terraces at dawn mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: copper mine terraces at dawn, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-04-power.jpg",
+    "purpose": "Power plant cooling towers in fog desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: power plant cooling towers in fog, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-04-power.webp",
+    "purpose": "Power plant cooling towers in fog desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: power plant cooling towers in fog, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-04-power-m.jpg",
+    "purpose": "Power plant cooling towers in fog mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: power plant cooling towers in fog, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-04-power-m.webp",
+    "purpose": "Power plant cooling towers in fog mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: power plant cooling towers in fog, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-05-lab.jpg",
+    "purpose": "Modern research lab bench desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: modern research lab bench, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-05-lab.webp",
+    "purpose": "Modern research lab bench desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: modern research lab bench, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-05-lab-m.jpg",
+    "purpose": "Modern research lab bench mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: modern research lab bench, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-05-lab-m.webp",
+    "purpose": "Modern research lab bench mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: modern research lab bench, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-06-cleanroom.jpg",
+    "purpose": "Cleanroom corridor desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: cleanroom corridor, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-06-cleanroom.webp",
+    "purpose": "Cleanroom corridor desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: cleanroom corridor, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-06-cleanroom-m.jpg",
+    "purpose": "Cleanroom corridor mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: cleanroom corridor, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-06-cleanroom-m.webp",
+    "purpose": "Cleanroom corridor mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: cleanroom corridor, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-07-port.jpg",
+    "purpose": "Shipping port cranes at sunrise desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: shipping port cranes at sunrise, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-07-port.webp",
+    "purpose": "Shipping port cranes at sunrise desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: shipping port cranes at sunrise, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-07-port-m.jpg",
+    "purpose": "Shipping port cranes at sunrise mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: shipping port cranes at sunrise, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-07-port-m.webp",
+    "purpose": "Shipping port cranes at sunrise mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: shipping port cranes at sunrise, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-08-cement.jpg",
+    "purpose": "Cement plant against mountains desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: cement plant against mountains, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-08-cement.webp",
+    "purpose": "Cement plant against mountains desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: cement plant against mountains, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-08-cement-m.jpg",
+    "purpose": "Cement plant against mountains mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: cement plant against mountains, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-08-cement-m.webp",
+    "purpose": "Cement plant against mountains mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: cement plant against mountains, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-09-pharma.jpg",
+    "purpose": "Pharmaceutical production line desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: pharmaceutical production line, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-09-pharma.webp",
+    "purpose": "Pharmaceutical production line desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: pharmaceutical production line, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-09-pharma-m.jpg",
+    "purpose": "Pharmaceutical production line mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: pharmaceutical production line, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-09-pharma-m.webp",
+    "purpose": "Pharmaceutical production line mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: pharmaceutical production line, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-10-hands.jpg",
+    "purpose": "Engineer hands on a technical drawing desktop",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: engineer hands on a technical drawing, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-10-hands.webp",
+    "purpose": "Engineer hands on a technical drawing desktop web delivery",
+    "width": 2400,
+    "height": 1600,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: engineer hands on a technical drawing, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces."
+  },
+  {
+    "file": "photos/photo-10-hands-m.jpg",
+    "purpose": "Engineer hands on a technical drawing mobile",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: engineer hands on a technical drawing, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "photos/photo-10-hands-m.webp",
+    "purpose": "Engineer hands on a technical drawing mobile web delivery",
+    "width": 1600,
+    "height": 2000,
+    "alpha": false,
+    "prompt": "Photoreal Iranian industry and research: engineer hands on a technical drawing, cool steel-blue shadows, clean whites, restrained tea-green highlights, calm right-third negative space, no text or identifiable faces. Portrait crop."
+  },
+  {
+    "file": "brand/logo-concept-a.png",
+    "purpose": "Novaco monogram proposal A",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric mark, Electric Royal on white, no letters."
+  },
+  {
+    "file": "brand/logo-concept-a.webp",
+    "purpose": "Novaco monogram proposal A web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric mark, Electric Royal on white, no letters."
+  },
+  {
+    "file": "brand/logo-concept-a-inverse.png",
+    "purpose": "Novaco monogram proposal A inverse",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric white mark on Electric Royal, no letters."
+  },
+  {
+    "file": "brand/logo-concept-a-inverse.webp",
+    "purpose": "Novaco monogram proposal A inverse web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric white mark on Electric Royal, no letters."
+  },
+  {
+    "file": "brand/logo-concept-b.png",
+    "purpose": "Novaco monogram proposal B",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric mark, Electric Royal on white, no letters."
+  },
+  {
+    "file": "brand/logo-concept-b.webp",
+    "purpose": "Novaco monogram proposal B web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric mark, Electric Royal on white, no letters."
+  },
+  {
+    "file": "brand/logo-concept-b-inverse.png",
+    "purpose": "Novaco monogram proposal B inverse",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric white mark on Electric Royal, no letters."
+  },
+  {
+    "file": "brand/logo-concept-b-inverse.webp",
+    "purpose": "Novaco monogram proposal B inverse web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric white mark on Electric Royal, no letters."
+  },
+  {
+    "file": "brand/logo-concept-c.png",
+    "purpose": "Novaco monogram proposal C",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric mark, Electric Royal on white, no letters."
+  },
+  {
+    "file": "brand/logo-concept-c.webp",
+    "purpose": "Novaco monogram proposal C web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric mark, Electric Royal on white, no letters."
+  },
+  {
+    "file": "brand/logo-concept-c-inverse.png",
+    "purpose": "Novaco monogram proposal C inverse",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric white mark on Electric Royal, no letters."
+  },
+  {
+    "file": "brand/logo-concept-c-inverse.webp",
+    "purpose": "Novaco monogram proposal C inverse web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": false,
+    "prompt": "Flat geometric white mark on Electric Royal, no letters."
+  },
+  {
+    "file": "social/og-image.jpg",
+    "purpose": "Open Graph image",
+    "width": 1200,
+    "height": 630,
+    "alpha": false,
+    "prompt": "Glass service objects arranged calmly on cool off-white palette gradient, no text."
+  },
+  {
+    "file": "social/og-image.webp",
+    "purpose": "Open Graph image web delivery",
+    "width": 1200,
+    "height": 630,
+    "alpha": false,
+    "prompt": "Glass service objects arranged calmly on cool off-white palette gradient, no text."
+  },
+  {
+    "file": "social/app-icon.png",
+    "purpose": "App icon, concept B proposal",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "White geometric concept B on Electric Royal rounded square, no text."
+  },
+  {
+    "file": "social/app-icon.webp",
+    "purpose": "App icon, concept B proposal web delivery",
+    "width": 1024,
+    "height": 1024,
+    "alpha": true,
+    "prompt": "White geometric concept B on Electric Royal rounded square, no text."
+  },
+  {
+    "file": "contact-sheet.png",
+    "purpose": "Labeled consistency review",
+    "width": 1800,
+    "height": 1290,
+    "alpha": false,
+    "prompt": "Composed from the 15 glass illustration exports on #FBFCFE."
+  }
+]
