@@ -62,14 +62,16 @@ async function createApp(options={}) {
     try {return {ok:!!db.prepare('SELECT name FROM migrations LIMIT 1').pluck().get(),db:'ok'}}
     catch {return reply.code(503).send({ok:false,db:'unavailable'})}
   });
-  // R4 design: photos and the 3D library are separate files, so the page itself stays small.
+  // Which build is live (Railway sets the commit SHA). The page itself is never cached, so this is the check after a deploy.
+  app.get('/version',async (_request,reply)=>reply.header('cache-control','no-store').send({commit:(env.RAILWAY_GIT_COMMIT_SHA||'local').slice(0,7)}));
+  // R4 design: photos, the 3D library, interface sounds and illustrations are separate files, so the page itself stays small.
   app.get('/media/*',async (request,reply)=>{
     const rel=request.params['*'];
-    check(/^(photos\/\d{2}(-m)?\.webp|three\.min\.js)$/.test(rel),404,'not_found');
+    check(/^(photos\/\d{2}(-m)?\.webp|three\.min\.js|ui\/[a-z0-9-]+\.(mp3|webp))$/.test(rel),404,'not_found');
     const filename=path.join(DIST,'media',rel);
     check(fs.existsSync(filename),404,'not_found');
     reply.header('cache-control','public, max-age=604800');
-    return reply.type(rel.endsWith('.js')?'text/javascript; charset=utf-8':'image/webp').send(fs.createReadStream(filename));
+    return reply.type(rel.endsWith('.js')?'text/javascript; charset=utf-8':rel.endsWith('.mp3')?'audio/mpeg':'image/webp').send(fs.createReadStream(filename));
   });
   for (const [route,file] of [['/','novaco-portal-api.html'],['/demo','novaco-portal-demo.html']]) {
     app.get(route,async (_request,reply)=>{

@@ -156,6 +156,8 @@ button.flow-sum{background:#fff}div.flow-g.on button.flow-sum{background:var(--g
 .r4-home{display:flex;flex-direction:column;gap:30px;text-align:start}
 .r4-home .lead{margin:0}
 .links .r4-sound{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* the old separator-dot rule (.links span) also hit the label inside the sound button */
+.links .r4-sound span{width:auto;height:auto;border-radius:0;background:none}
 .r4-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center;padding-top:12px}
 .r4-hero h1{font-size:clamp(36px,4.6vw,58px);line-height:1.28;font-weight:400;margin:0 0 16px}
 .r4-hero h1 b{font-weight:700;color:var(--royal);display:block}
