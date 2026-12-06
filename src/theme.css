@@ -440,7 +440,7 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
 @media(max-width:600px){.flow{padding:24px 18px}button.flow-sum{padding:14px 16px}}
 
 /* ===== edge chrome: shared navy glass, glued to the right screen edge with curved fillets ===== */
-:root{--dk1:#0B1078;--dk2:#020887;--dk3:#01055C;--dock-width:88px;--edge-gap:10px;--back-bottom:28px;--back-height:58px}
+:root{--dk1:#0B1078;--dk2:#020887;--dk3:#01055C;--dock-width:88px;--dock-peek:30px;--edge-gap:10px;--back-bottom:28px;--back-height:58px}
 /* Reserve space in the document; the fixed controls remain outside #app. */
 @media screen{
  body.edge-on #app{
@@ -452,6 +452,7 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
   --dock-right:var(--dock-gutter);
   --dock-depth:var(--dock-height,0px);
  }
+ body.dock-on:has(> .dock.mv:not(.open,.drag)) #app{--dock-gutter:calc(var(--dock-peek) + var(--edge-gap))}
  body.dock-on:has(> .dock.l) #app{--dock-left:var(--dock-gutter);--dock-right:0px}
  body.edge-on.dock-on:has(> .dock.merged) #app{--dock-depth:calc(var(--dock-height,0px) + var(--back-depth))}
  body:is(.edge-on,.dock-on) #app{
@@ -623,6 +624,17 @@ header nav>.nl.out:hover{background:rgba(198,235,190,.45);color:var(--ink)}
 /* movable dock (phone): drag anywhere, snaps to either side, can fuse with the back button */
 .dock.mv{touch-action:none}
 .dock.mv .dk-bar,.dock.mv .dk-item,.dock.mv .dk-grip,.dock.mv .dk-cover{touch-action:none;-webkit-user-select:none;user-select:none}
+/* A closed phone dock and back button on the same edge share one compact strip. */
+.dock.mv:not(.open) :is(.dk-bar,.dk-moreWrap){width:var(--dock-peek)}
+.dock.mv:not(.open) .dk-bar{transition-property:padding}
+.dock.mv:not(.open) .dk-ring{width:22px;height:22px}
+.dock.mv:not(.open) .dk-ring b{font-size:9px}
+body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb{
+ width:var(--dock-peek);padding-inline:0;justify-content:center;
+}
+body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb span{
+ max-width:0;margin-inline-start:0;opacity:0;
+}
 .dock.drag,.dock.snap0{transition:none!important}
 .dock.drag .dk-bar{box-shadow:0 18px 40px -10px rgba(2,8,135,.55);filter:brightness(1.06)}
 .dock.l{right:auto;left:0}

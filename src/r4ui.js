@@ -501,5 +501,6 @@ function dkDragInit(d){
  addEventListener('pointerup',end);addEventListener('pointercancel',end);
  if(window.ResizeObserver)new ResizeObserver(()=>{if(!EDGE.dragging)dkPlace()}).observe(d);
 }
-document.addEventListener('pointerdown',e=>{if(edgeNarrow()&&EDGE.open&&EDGE.dock&&!e.target.closest('.dock'))dockSet(false)},true);
+// Let the pointer sequence finish on its original target before the narrow gutter shrinks.
+document.addEventListener('click',e=>{if(e.detail&&edgeNarrow()&&EDGE.open&&EDGE.dock&&!e.target.closest('.dock'))dockSet(false)},true);
 addEventListener('resize',()=>{if(EDGE.dock&&!EDGE.dragging)dkPlace()});
