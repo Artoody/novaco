@@ -405,7 +405,7 @@ function dockUpdate(){
    '<div class="dk-moreWrap"><button type="button" class="dk-more" data-dk="more" aria-haspopup="menu" aria-expanded="false" aria-label="میانبرها و تنظیمات">'+ic('gear-six',24)+'</button>'+
    '<div class="dk-panel" role="menu" aria-label="میانبرها"><button type="button" role="menuitemcheckbox" data-dk="sound" aria-checked="'+SND.on+'">'+ic('speaker-high',20)+'<span>صدای رابط</span><i class="sw" aria-hidden="true"></i></button>'+
    '<button type="button" role="menuitem" data-dk="uni">'+ic('planet',20)+'<span>جهان نواکو</span></button><button type="button" role="menuitem" data-dk="support">'+ic('headset',20)+'<span>پشتیبانی</span></button></div></div></div>');
-  EDGE.dock.addEventListener('click',dockClick);EDGE.wasNarrow=edgeNarrow();
+  EDGE.dock.addEventListener('click',e=>{if(EDGE.justDragged){e.stopPropagation();e.preventDefault()}},true);EDGE.dock.addEventListener('click',dockClick);dkDragInit(EDGE.dock);EDGE.wasNarrow=edgeNarrow();
   let o=!edgeNarrow();if(o)try{o=localStorage.getItem('np-dock')!=='0'}catch(e){}
   dockSet(o);EDGE.fresh=true;requestAnimationFrame(()=>{EDGE.dock.classList.add('ready');requestAnimationFrame(()=>{EDGE.fresh=false;if(EDGE.dock.dataset.want)EDGE.dock.classList.add('on')})});
  }
@@ -413,7 +413,7 @@ function dockUpdate(){
  if(EDGE.view!==S.v){if(EDGE.view!==null&&edgeNarrow()&&EDGE.open)dockSet(false);EDGE.view=S.v}
  const sig=items.map(x=>x.k).join(','),list=d.querySelector('.dk-list');
  if(sig!==EDGE.sig){EDGE.sig=sig;const [first,...rest]=items;list.innerHTML=dkItem(first,0)+'<div class="dk-rest"><div>'+rest.map(dkItem).join('')+'</div></div>'}
- EDGE.items=items;
+ EDGE.items=items;dkPlace();
  items.forEach(it=>{const b=list.querySelector('[data-k="'+it.k+'"]');if(!b)return;
   b.title=it.tip;b.setAttribute('aria-label',it.lab+'، '+it.tip);b.style.setProperty('--c',it.c);b.querySelector('.dk-lb').textContent=it.lab;
   const inner=it.ico?ic(it.ico,18):it.val,bx=b.querySelector('.dk-ring b');if(bx.dataset.v!==inner){bx.innerHTML=inner;bx.dataset.v=inner}
@@ -440,3 +440,57 @@ let threeP=null;
 function loadThree(){if(typeof THREE!=='undefined')return Promise.resolve();if(threeP)return threeP;
  threeP=new Promise(res=>{const s=document.createElement('script');s.src='media/three.min.js';s.async=true;s.onload=()=>res();s.onerror=()=>{threeP=null;res()};document.head.appendChild(s)});return threeP}
 function idleThree(){const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;setTimeout(()=>{window.requestIdleCallback?requestIdleCallback(()=>loadThree(),{timeout:3000}):loadThree()},4000)}
+
+/* movable dock (phone): outside tap closes, drag anywhere, snap to a side, fuse with the back button */
+EDGE.pos={side:'r',fy:.46,merged:false};
+try{const q=JSON.parse(localStorage.getItem('np-dockpos'));if(q&&(q.side==='l'||q.side==='r'))EDGE.pos={side:q.side,fy:Math.min(.92,Math.max(.08,+q.fy||.46)),merged:!!q.merged}}catch(e){}
+function dkSavePos(){try{localStorage.setItem('np-dockpos',JSON.stringify(EDGE.pos))}catch(e){}}
+function dkPlace(){
+ const d=EDGE.dock;if(!d)return;
+ const narrow=edgeNarrow();d.classList.toggle('mv',narrow);
+ const m=narrow&&EDGE.pos.merged&&!!EDGE.back;
+ d.classList.toggle('merged',m);if(EDGE.back)EDGE.back.classList.toggle('merged',m);
+ d.classList.toggle('l',narrow&&!m&&EDGE.pos.side==='l');
+ if(!narrow){d.style.top='';return}
+ const h=d.offsetHeight;let y;
+ if(m)y=EDGE.back.getBoundingClientRect().top-h/2;
+ else y=Math.min(innerHeight-h/2-8,Math.max(h/2+8,EDGE.pos.fy*innerHeight));
+ d.style.top=Math.round(y)+'px';
+}
+function dkDragInit(d){
+ let st=null;
+ const near=()=>{if(!EDGE.back)return false;const a=d.querySelector('.dk-bar').getBoundingClientRect(),b=EDGE.back.getBoundingClientRect(),g=26;return !(a.bottom<b.top-g||a.top>b.bottom+g||a.right<b.left-g||a.left>b.right+g)};
+ d.addEventListener('pointerdown',e=>{
+  if(!edgeNarrow()||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('.dk-panel'))return;
+  st={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,dx:0,dy:0};
+ });
+ addEventListener('pointermove',e=>{
+  if(!st||e.pointerId!==st.id)return;
+  let dx=e.clientX-st.x,dy=e.clientY-st.y;
+  if(!st.drag){if(Math.hypot(dx,dy)<9)return;st.drag=true;st.r=d.getBoundingClientRect();EDGE.dragging=true;d.classList.add('drag');try{d.setPointerCapture(st.id)}catch(x){}dkPanel(false);sfx('ui-toggle',.2)}
+  const r=st.r;dx=Math.min(innerWidth-r.right,Math.max(-r.left,dx));dy=Math.min(innerHeight-8-r.bottom,Math.max(8-r.top,dy));
+  st.dx=dx;st.dy=dy;d.style.setProperty('--dx',dx+'px');d.style.setProperty('--dy',dy+'px');
+  const n=near();if(n!==st.near){st.near=n;if(EDGE.back){EDGE.back.classList.toggle('near',n);if(n)EDGE.back.classList.add('on-near')}}
+ });
+ const end=e=>{
+  if(!st||e.pointerId!==st.id)return;const s=st;st=null;
+  if(!s.drag)return;
+  EDGE.dragging=false;EDGE.justDragged=true;setTimeout(()=>{EDGE.justDragged=false},60);
+  if(EDGE.back)EDGE.back.classList.remove('near','on-near');
+  const bar=d.querySelector('.dk-bar'),cb=bar.getBoundingClientRect(),cur=d.getBoundingClientRect();
+  if(s.near&&e.type==='pointerup'&&EDGE.back){EDGE.pos.merged=true;EDGE.pos.side='r';sfx('ui-tap',.35)}
+  else{EDGE.pos.merged=false;EDGE.pos.side=(cb.left+cb.width/2)<innerWidth/2?'l':'r';EDGE.pos.fy=Math.min(.92,Math.max(.08,(cur.top+cur.height/2)/innerHeight))}
+  dkSavePos();
+  d.classList.add('snap0');d.style.setProperty('--dx','0px');d.style.setProperty('--dy','0px');
+  dkPlace();
+  const fin=d.getBoundingClientRect();
+  d.style.setProperty('--dx',(cur.left-fin.left)+'px');d.style.setProperty('--dy',(cur.top-fin.top)+'px');
+  void d.offsetWidth;
+  d.classList.remove('snap0','drag');
+  requestAnimationFrame(()=>{d.style.setProperty('--dx','0px');d.style.setProperty('--dy','0px')});
+ };
+ addEventListener('pointerup',end);addEventListener('pointercancel',end);
+ if(window.ResizeObserver)new ResizeObserver(()=>{if(!EDGE.dragging)dkPlace()}).observe(d);
+}
+document.addEventListener('pointerdown',e=>{if(edgeNarrow()&&EDGE.open&&EDGE.dock&&!e.target.closest('.dock'))dockSet(false)},true);
+addEventListener('resize',()=>{if(EDGE.dock&&!EDGE.dragging)dkPlace()});

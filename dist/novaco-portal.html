@@ -575,7 +575,7 @@ button.flow-sum{background:#fff}div.flow-g.on button.flow-sum{background:var(--g
 .pd-ctl button{width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.72);color:var(--royal);display:grid;place-items:center;
  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 20px -10px rgba(2,8,135,.4)}
 .pd-ctl button:hover{background:#fff}
-.r4-login2{position:relative;width:100vw;margin-inline:calc(50% - 50vw);min-height:max(640px,calc(100vh - 150px));overflow:hidden;background:var(--ground);display:flex;align-items:flex-end;justify-content:center;padding:0 16px 34px}
+.r4-login2{position:relative;width:100vw;margin-inline:calc(50% - 50vw);min-height:max(620px,calc(100dvh - 92px));overflow:hidden;background:var(--ground);display:flex;align-items:flex-end;justify-content:center;padding:0 16px 34px}
 .r4-login2 .pd-cap{top:18px;inset-inline-start:max(18px,calc((100vw - 1180px)/2))}
 .r4-login2::before{content:'';position:absolute;z-index:1;inset:0 0 auto;height:90px;background:linear-gradient(var(--ground),rgba(251,252,254,0));pointer-events:none}
 .r4-hz{position:relative;z-index:2;width:min(1000px,100%);display:flex;flex-direction:column;gap:14px;padding:24px 26px 18px;border-radius:30px;
@@ -748,7 +748,7 @@ input[data-time]{cursor:pointer;text-align:center;font-variant-numeric:tabular-n
  .r4-hero h1{font-size:34px}
  .r4-sec-h span{display:none}
  .r4-band,.welcome{padding:24px 20px;border-radius:26px}
- .r4-login2{min-height:calc(100vh - 120px);padding:0 10px 18px}.r4-hz{padding:18px 16px 12px;border-radius:24px}
+ .r4-login2{min-height:max(560px,calc(100dvh - 64px));padding:0 10px 18px}.r4-hz{padding:18px 16px 12px;border-radius:24px}
  .hz-row{grid-template-columns:1fr}.hz-head h2{font-size:23px}
  .pd-map{width:118px;padding:8px}.pd-map .im-lab{font-size:20px}.pd-ctl button{width:42px;height:42px}
  .r4-journey{height:440px}
@@ -819,9 +819,9 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
 @media(min-width:1500px){.eb span{max-width:90px;opacity:1;margin-inline-start:10px}}
 
 /* side dock */
-.dock{position:fixed;z-index:45;right:0;top:46%;display:flex;flex-direction:column;align-items:center;gap:30px;
+.dock{position:fixed;z-index:45;right:0;top:46%;display:flex;flex-direction:column;align-items:center;gap:30px;--dx:0px;--dy:0px;
  transform:translate(110%,-50%);visibility:hidden;transition:transform .7s var(--ease),visibility 0s linear .7s}
-.dock.on{transform:translate(0,-50%);visibility:visible;transition:transform .7s var(--ease)}
+.dock.on{transform:translate(var(--dx),calc(-50% + var(--dy)));visibility:visible;transition:transform .7s var(--ease)}
 .dk-bar{position:relative;width:62px;padding:12px 0 4px;border-radius:31px 0 0 31px;color:#fff;
  background:radial-gradient(1px 1px at 30% 18%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 70% 46%,rgba(198,235,190,.5),transparent),radial-gradient(1px 1px at 38% 78%,rgba(255,255,255,.4),transparent),
   linear-gradient(180deg,var(--dk1) 0%,var(--dk2) 55%,var(--dk3) 100%);
@@ -892,6 +892,94 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
 }
 @media (prefers-reduced-motion:reduce){.dock,.edge-back,.dk-bar,.dk-rest,.dk-rest .dk-item,.dk-ring,.dk-ring .fl,.dk-panel,.eb span,.dk-moreWrap{transition:none!important}.dk-item.hot .dk-ring::after,.dk-item.bump .dk-ring{animation:none!important}}
 @media print{.dock,.edge-back{display:none!important}}
+
+/* R4.1 spacing pass */
+.terms-panel{display:grid;gap:16px;padding:24px 26px}
+.terms-panel>.gh{justify-self:start}
+.terms-panel .opt{margin:0}
+.svcs>.svc:last-child:nth-child(3n+1){grid-column:1/-1}
+.svcs>.svc:last-child:nth-child(3n+1) .cta{width:auto;justify-self:start}
+@media(max-width:600px){
+ header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini,header:has(.account-menu) nav>.nl.out{display:none}
+ header nav>.nl[data-a=inbox]{font-size:0;gap:0;padding:8px 10px}
+ header:not(.pub) nav{justify-content:space-between;row-gap:6px}
+ .svcs>.svc:last-child:nth-child(3n+1){grid-column:auto}
+}
+/* login: soften the photo's bottom edge into the page */
+.r4-login2::after{content:'';position:absolute;z-index:1;inset:auto 0 0;height:110px;background:linear-gradient(rgba(251,252,254,0),var(--ground));pointer-events:none}
+.r4-login2>*{z-index:2}
+main:has(.r4-login2){padding-bottom:0}
+/* phone: public top bar in one tidy row */
+@media(max-width:600px){
+ header.pub{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;padding:8px 10px}
+ header.pub nav{display:contents}
+ header.pub .brand{flex:1 1 auto;min-width:0;font-size:20px;gap:8px}
+ header.pub .nl{padding:8px 9px;font-size:14px;white-space:nowrap}
+ header.pub .nl.login-pill{padding:9px 16px}
+ header.pub .nl.uni-btn{padding:8px}
+}
+@media(max-width:380px){header.pub .brand{font-size:18px}header.pub .nl{padding:8px 6px;font-size:13px}header.pub .nl.login-pill{padding:9px 12px}}
+@media(max-width:600px){
+ .stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+ .stats span{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.5;gap:2px}
+ .stats b{font-size:26px}
+ .roles .arr{top:50%;transform:translateY(-50%);inset-inline-start:auto;inset-inline-end:16px}
+ .roles button:hover .arr{transform:translateY(-50%)}
+ .roles button{padding:16px 16px 16px 60px;position:relative}
+ .roles button>b,.roles button>span:not(.num){flex:1 1 calc(100% - 100px)}
+ .pd-map{width:92px;padding:6px;bottom:12px;inset-inline-start:12px}.pd-map .im-lab{font-size:24px}
+ .pd-ctl{bottom:12px;inset-inline-end:12px}.pd-ctl button{width:38px;height:38px}
+ main>section+section,main>.r4-sec-h{margin-top:28px}
+}
+
+/* R4.1 admin panel: one soft radius for containers, pills only for actions, no wrapped tab rows */
+.tabs{border-radius:16px;padding:6px;gap:4px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-bottom:24px;max-width:100%}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border-radius:12px;flex:none;white-space:nowrap;padding:10px 18px;min-height:44px}
+.tabs button.on{box-shadow:0 2px 10px -4px rgba(2,8,135,.28)}
+.tabs[aria-label]{background:none;padding:0;gap:8px;flex-wrap:wrap;overflow:visible;margin-bottom:22px;width:auto}
+.tabs[aria-label] button{border:1px solid var(--line2);background:rgba(255,255,255,.7);padding:8px 16px;min-height:40px;font-size:15px;border-radius:12px}
+.tabs[aria-label] button:hover{border-color:var(--egypt);color:var(--royal)}
+.tabs[aria-label] button.on{background:var(--royal);border-color:var(--royal);color:#fff;box-shadow:none}
+.dash>h3{margin:28px 0 14px}
+.dash>.tabs+h3,.dash>.tabs+.tabs{margin-top:0}
+@media(max-width:600px){.tabs{width:100%;margin-inline:0}.tabs button{padding:10px 14px}}
+header nav>.nl.out{border:0;background:none;color:var(--ink3);padding-inline:12px}
+header nav>.nl.out:hover{background:rgba(198,235,190,.45);color:var(--ink)}
+@media(max-width:600px){
+ header:not(.pub){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 4px;padding:10px 12px}
+ header:not(.pub) nav{display:contents}
+ header:not(.pub) .brand{order:0;flex:1 1 auto;min-width:0}
+ header:not(.pub) .account-menu{order:1;flex:none}
+ header:not(.pub)::after{content:'';order:2;flex-basis:100%;height:0}
+ header:not(.pub) nav>:not(.account-menu){order:3}
+ header:not(.pub) nav>.nl,header:not(.pub) nav>.pts{flex:none}
+ header:not(.pub) .nl{padding:8px 10px;font-size:14px;white-space:nowrap}
+ header:not(.pub) .pts{margin-inline-end:auto}
+ .account-menu>summary{max-width:46vw;font-size:15px;padding:8px 6px}
+}
+
+/* movable dock (phone): drag anywhere, snaps to either side, can fuse with the back button */
+.dock.mv{touch-action:none}
+.dock.mv .dk-bar,.dock.mv .dk-item,.dock.mv .dk-grip,.dock.mv .dk-cover{touch-action:none;-webkit-user-select:none;user-select:none}
+.dock.drag,.dock.snap0{transition:none!important}
+.dock.drag .dk-bar{box-shadow:0 18px 40px -10px rgba(2,8,135,.55);filter:brightness(1.06)}
+.dock.l{right:auto;left:0}
+.dock.l:not(.on){transform:translate(-110%,-50%)}
+.dock.l .dk-bar{border-radius:0 31px 31px 0}
+.dock.l .dk-bar::before,.dock.l .dk-bar::after{right:auto;left:0}
+.dock.l .dk-bar::before{background:radial-gradient(circle at 100% 0,transparent 23.5px,var(--dk1) 24px)}
+.dock.l .dk-bar::after{background:radial-gradient(circle at 100% 100%,transparent 23.5px,var(--dk3) 24px)}
+.dock.l:not(.open) .dk-moreWrap{transform:translateX(-30px) scale(.7)}
+.dock.l .dk-panel{right:auto;left:calc(100% + 14px)}
+.dock.merged{flex-direction:column-reverse;gap:18px}
+.dock.merged .dk-bar{border-bottom-left-radius:0}
+.dock.merged .dk-bar::after,.edge-back.merged .eb::before{opacity:0}
+.edge-back.merged .eb{border-top-left-radius:0}
+.dk-bar::after,.eb::before{transition:opacity .35s}
+.dk-bar,.eb{transition:border-radius .45s var(--ease),box-shadow .3s,filter .3s}
+.edge-back.near .eb{filter:brightness(1.25);box-shadow:0 0 0 3px rgba(198,235,190,.8),0 0 26px 6px rgba(198,235,190,.45)}
+@media(prefers-reduced-motion:reduce){.dock.drag .dk-bar{filter:none}}
 
 </style></head><body><div id="app"></div><div id="toasts"></div>
 <script>
@@ -1884,7 +1972,7 @@ function dockUpdate(){
    '<div class="dk-moreWrap"><button type="button" class="dk-more" data-dk="more" aria-haspopup="menu" aria-expanded="false" aria-label="میانبرها و تنظیمات">'+ic('gear-six',24)+'</button>'+
    '<div class="dk-panel" role="menu" aria-label="میانبرها"><button type="button" role="menuitemcheckbox" data-dk="sound" aria-checked="'+SND.on+'">'+ic('speaker-high',20)+'<span>صدای رابط</span><i class="sw" aria-hidden="true"></i></button>'+
    '<button type="button" role="menuitem" data-dk="uni">'+ic('planet',20)+'<span>جهان نواکو</span></button><button type="button" role="menuitem" data-dk="support">'+ic('headset',20)+'<span>پشتیبانی</span></button></div></div></div>');
-  EDGE.dock.addEventListener('click',dockClick);EDGE.wasNarrow=edgeNarrow();
+  EDGE.dock.addEventListener('click',e=>{if(EDGE.justDragged){e.stopPropagation();e.preventDefault()}},true);EDGE.dock.addEventListener('click',dockClick);dkDragInit(EDGE.dock);EDGE.wasNarrow=edgeNarrow();
   let o=!edgeNarrow();if(o)try{o=localStorage.getItem('np-dock')!=='0'}catch(e){}
   dockSet(o);EDGE.fresh=true;requestAnimationFrame(()=>{EDGE.dock.classList.add('ready');requestAnimationFrame(()=>{EDGE.fresh=false;if(EDGE.dock.dataset.want)EDGE.dock.classList.add('on')})});
  }
@@ -1892,7 +1980,7 @@ function dockUpdate(){
  if(EDGE.view!==S.v){if(EDGE.view!==null&&edgeNarrow()&&EDGE.open)dockSet(false);EDGE.view=S.v}
  const sig=items.map(x=>x.k).join(','),list=d.querySelector('.dk-list');
  if(sig!==EDGE.sig){EDGE.sig=sig;const [first,...rest]=items;list.innerHTML=dkItem(first,0)+'<div class="dk-rest"><div>'+rest.map(dkItem).join('')+'</div></div>'}
- EDGE.items=items;
+ EDGE.items=items;dkPlace();
  items.forEach(it=>{const b=list.querySelector('[data-k="'+it.k+'"]');if(!b)return;
   b.title=it.tip;b.setAttribute('aria-label',it.lab+'، '+it.tip);b.style.setProperty('--c',it.c);b.querySelector('.dk-lb').textContent=it.lab;
   const inner=it.ico?ic(it.ico,18):it.val,bx=b.querySelector('.dk-ring b');if(bx.dataset.v!==inner){bx.innerHTML=inner;bx.dataset.v=inner}
@@ -1919,6 +2007,60 @@ let threeP=null;
 function loadThree(){if(typeof THREE!=='undefined')return Promise.resolve();if(threeP)return threeP;
  threeP=new Promise(res=>{const s=document.createElement('script');s.src='media/three.min.js';s.async=true;s.onload=()=>res();s.onerror=()=>{threeP=null;res()};document.head.appendChild(s)});return threeP}
 function idleThree(){const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;setTimeout(()=>{window.requestIdleCallback?requestIdleCallback(()=>loadThree(),{timeout:3000}):loadThree()},4000)}
+
+/* movable dock (phone): outside tap closes, drag anywhere, snap to a side, fuse with the back button */
+EDGE.pos={side:'r',fy:.46,merged:false};
+try{const q=JSON.parse(localStorage.getItem('np-dockpos'));if(q&&(q.side==='l'||q.side==='r'))EDGE.pos={side:q.side,fy:Math.min(.92,Math.max(.08,+q.fy||.46)),merged:!!q.merged}}catch(e){}
+function dkSavePos(){try{localStorage.setItem('np-dockpos',JSON.stringify(EDGE.pos))}catch(e){}}
+function dkPlace(){
+ const d=EDGE.dock;if(!d)return;
+ const narrow=edgeNarrow();d.classList.toggle('mv',narrow);
+ const m=narrow&&EDGE.pos.merged&&!!EDGE.back;
+ d.classList.toggle('merged',m);if(EDGE.back)EDGE.back.classList.toggle('merged',m);
+ d.classList.toggle('l',narrow&&!m&&EDGE.pos.side==='l');
+ if(!narrow){d.style.top='';return}
+ const h=d.offsetHeight;let y;
+ if(m)y=EDGE.back.getBoundingClientRect().top-h/2;
+ else y=Math.min(innerHeight-h/2-8,Math.max(h/2+8,EDGE.pos.fy*innerHeight));
+ d.style.top=Math.round(y)+'px';
+}
+function dkDragInit(d){
+ let st=null;
+ const near=()=>{if(!EDGE.back)return false;const a=d.querySelector('.dk-bar').getBoundingClientRect(),b=EDGE.back.getBoundingClientRect(),g=26;return !(a.bottom<b.top-g||a.top>b.bottom+g||a.right<b.left-g||a.left>b.right+g)};
+ d.addEventListener('pointerdown',e=>{
+  if(!edgeNarrow()||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('.dk-panel'))return;
+  st={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,dx:0,dy:0};
+ });
+ addEventListener('pointermove',e=>{
+  if(!st||e.pointerId!==st.id)return;
+  let dx=e.clientX-st.x,dy=e.clientY-st.y;
+  if(!st.drag){if(Math.hypot(dx,dy)<9)return;st.drag=true;st.r=d.getBoundingClientRect();EDGE.dragging=true;d.classList.add('drag');try{d.setPointerCapture(st.id)}catch(x){}dkPanel(false);sfx('ui-toggle',.2)}
+  const r=st.r;dx=Math.min(innerWidth-r.right,Math.max(-r.left,dx));dy=Math.min(innerHeight-8-r.bottom,Math.max(8-r.top,dy));
+  st.dx=dx;st.dy=dy;d.style.setProperty('--dx',dx+'px');d.style.setProperty('--dy',dy+'px');
+  const n=near();if(n!==st.near){st.near=n;if(EDGE.back){EDGE.back.classList.toggle('near',n);if(n)EDGE.back.classList.add('on-near')}}
+ });
+ const end=e=>{
+  if(!st||e.pointerId!==st.id)return;const s=st;st=null;
+  if(!s.drag)return;
+  EDGE.dragging=false;EDGE.justDragged=true;setTimeout(()=>{EDGE.justDragged=false},60);
+  if(EDGE.back)EDGE.back.classList.remove('near','on-near');
+  const bar=d.querySelector('.dk-bar'),cb=bar.getBoundingClientRect(),cur=d.getBoundingClientRect();
+  if(s.near&&e.type==='pointerup'&&EDGE.back){EDGE.pos.merged=true;EDGE.pos.side='r';sfx('ui-tap',.35)}
+  else{EDGE.pos.merged=false;EDGE.pos.side=(cb.left+cb.width/2)<innerWidth/2?'l':'r';EDGE.pos.fy=Math.min(.92,Math.max(.08,(cur.top+cur.height/2)/innerHeight))}
+  dkSavePos();
+  d.classList.add('snap0');d.style.setProperty('--dx','0px');d.style.setProperty('--dy','0px');
+  dkPlace();
+  const fin=d.getBoundingClientRect();
+  d.style.setProperty('--dx',(cur.left-fin.left)+'px');d.style.setProperty('--dy',(cur.top-fin.top)+'px');
+  void d.offsetWidth;
+  d.classList.remove('snap0','drag');
+  requestAnimationFrame(()=>{d.style.setProperty('--dx','0px');d.style.setProperty('--dy','0px')});
+ };
+ addEventListener('pointerup',end);addEventListener('pointercancel',end);
+ if(window.ResizeObserver)new ResizeObserver(()=>{if(!EDGE.dragging)dkPlace()}).observe(d);
+}
+document.addEventListener('pointerdown',e=>{if(edgeNarrow()&&EDGE.open&&EDGE.dock&&!e.target.closest('.dock'))dockSet(false)},true);
+addEventListener('resize',()=>{if(EDGE.dock&&!EDGE.dragging)dkPlace()});
 
 /* Holding structure transcribed from the Ahdaf chart (مدیریت امور مجامع، ۱۴۰۴/۰۵/۲۱).
    [name, ownership, status, children]  a=active  s=shell  i=inactive  g=group */
@@ -3343,7 +3485,7 @@ function header(){
  const uniOn=typeof UNI!=='undefined'&&UNI.open;
  const uni='<button class="nl uni-btn'+(uniOn?' on" aria-current="true':'')+'" type="button" data-a="uni" aria-label="جهان نواکو">'+ic('planet',20)+'<span>جهان نواکو</span></button>';
  const logo='<img class="logo" src="'+media('logo')+'" alt="">';
- const out='<button class="nl out" data-a="out">خروج</button>';
+ const out=extras.includes('account-menu')?'':'<button class="nl out" data-a="out">خروج</button>';
  if(!ME) return '<header class="pub"><b class="brand" data-a="home">'+logo+'نواکو</b><nav>'+uni+flow+extras+'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button></nav></header>';
  if(isSupport()) return '<header><b class="brand" data-a="support">'+logo+'نواکو <small>پشتیبان</small></b><nav>'+out+extras+'</nav></header>';
  if(ME==='admin'||s) return '<header><b class="brand" data-a="'+defaultRoute()+'">'+logo+'نواکو <small>'+
@@ -3376,7 +3518,8 @@ function homeFooter(){const d=new Date(),jy=g2j(d.getFullYear(),d.getMonth()+1,d
   '<nav class="ft-col" aria-label="راهنما"><h3>راهنما</h3><button data-a="flow">نقشه فرایندها</button><button data-a="uni">جهان نواکو</button><button data-a="support">پشتیبانی</button></nav></div>'+
   '<div class="ft-base"><span>© '+fa(jy)+' نواکو، هلدینگ اهداف</span>'+soundButton()+'</div></footer>'}
 
-function V_sub(){return '<section class="box"><h2>ورود شرکت تابعه اهداف</h2><p class="note">نام شرکت را انتخاب کنید. کد شرکت یک‌بارمصرف است؛ پس از آن نام کاربری و رمز خودتان را می‌سازید.</p><div class="g"><div class="fld w"><label>جستجوی نام شرکت</label><input id="sq" list="subl" placeholder="مثلاً: پتروشیمی"><datalist id="subl">'+DB.subs.map(s=>'<option value="'+esc(s.name)+'">').join('')+'</datalist></div><div class="fld"><label>کد شرکت</label><input id="sc" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="sp" type="password" dir="ltr"></div></div>'+(TEST_MODE?'<p class="note">نمایشی: کد و رمز شرکت را کارشناس نواکو می‌سازد (مثلاً ۱۰۰۱ / ۱۲۳۴).</p>':'<p class="note">کد و رمز شرکت را کارشناس نواکو در اختیار شما می‌گذارد.</p>')+'<button class="cta" data-a="sublogin">ادامه</button> </section>'}
+function holdingNames(){const out=[];(function w(n,d){if(d>0&&n[2]!=='g'&&!out.includes(n[0]))out.push(n[0]);(n[3]||[]).forEach(k=>w(k,d+1))})(UNI_TREE,0);return out}
+function V_sub(){return '<section class="box"><h2>ورود شرکت تابعه اهداف</h2><p class="note">نام شرکت را انتخاب کنید. کد شرکت یک‌بارمصرف است؛ پس از آن نام کاربری و رمز خودتان را می‌سازید.</p><div class="g"><div class="fld w"><label>جستجوی نام شرکت</label><input id="sq" list="subl" placeholder="مثلاً: پتروشیمی"><datalist id="subl">'+[...new Set([...holdingNames(),...DB.subs.map(s=>s.name)])].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label>کد شرکت</label><input id="sc" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="sp" type="password" dir="ltr"></div></div>'+(TEST_MODE?'<p class="note">نمایشی: کد و رمز شرکت را کارشناس نواکو می‌سازد (مثلاً ۱۰۰۱ / ۱۲۳۴).</p>':'<p class="note">کد و رمز شرکت را کارشناس نواکو در اختیار شما می‌گذارد.</p>')+'<button class="cta" data-a="sublogin">ادامه</button> </section>'}
 function V_reg(){const fid=S.role==='fac'?'regf':'regc';const lock=S.lockKeys||[];return '<section class="box"><h2>'+FORMS[fid].t+(S.role&&S.role!=='fac'?' ('+ROLES[S.role]+')':'')+'</h2>'+formHTML(fid,S.vals||{},null,{lockKeys:lock})+termsPanel()+'<div class="bar"><button class="cta" data-a="regsend">ادامه و دریافت کد تأیید</button>'+FILL_BTN+'</div></section>'}
 // R1 release: no SMS gateway yet, so the codes are shown in a clearly labelled demo-SMS box instead of a fixed 1234.
 const OTP_CODES={};
@@ -3686,7 +3829,7 @@ function V_admin(){const t=S.t||'q';const tabs=[['q','کارتابل'],['all','�
    (q.filter(c=>current==='all'||c.svc===current).map(row).join('')||'<p class="muted">کاری در صف نیست.</p>')+'</div>'}
  if(t==='all')h+='<div class="list">'+(DB.cases.filter(c=>canSee(c.svc)).slice().reverse().map(row).join('')||'<p class="muted">پرونده‌ای نیست.</p>')+'</div>';
  if(t==='calls'&&canSee('call'))h+='<div class="list">'+DB.calls.map(c=>'<div class="row"><span>'+esc(c.title)+'، '+fa(c.code)+'</span><em>'+esc(c.who)+'، مهلت '+esc(c.dl)+'، '+fa(DB.cases.filter(x=>x.call===c.id&&callSubmitted(x)).length)+' متقاضی</em><button class="gh" data-a="callzip" data-i="'+esc(c.id)+'">دانلود همه (ZIP)</button></div>').join('')+'</div>'+(canEdit('call')?'<div class="card"><h3>تعریف فراخوان جدید</h3>'+formHTML('call')+'<div class="bar"><button class="cta" data-a="newcall">انتشار فراخوان</button>'+FILL_BTN+'</div></div>':'');
- if(t==='subs')h+='<div class="list">'+DB.subs.map(s=>'<div class="row"><span>'+esc(s.name)+'</span><em>کد '+fa(s.code)+'، رمز شرکت '+fa(s.pw)+(s.used?'، مصرف‌شده':'، آزاد')+'</em></div>').join('')+'</div>'+(ME==='admin'?'<div class="card"><h3>ساخت کد ورود برای شرکت تابعه</h3><div class="g"><div class="fld"><label>نام شرکت</label><input id="snm"></div><div class="fld"><label>کد</label><input id="scd" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="spw" dir="ltr"></div></div><div class="bar"><button class="cta" data-a="newsub">ساخت</button></div></div>':'');
+ if(t==='subs')h+='<div class="list">'+DB.subs.map(s=>'<div class="row"><span>'+esc(s.name)+'</span><em>کد '+fa(s.code)+'، رمز شرکت '+fa(s.pw)+(s.used?'، مصرف‌شده':'، آزاد')+'</em></div>').join('')+'</div>'+(ME==='admin'?'<div class="card"><h3>ساخت کد ورود برای شرکت تابعه</h3><div class="g"><div class="fld"><label>نام شرکت</label><input id="snm" list="subl2" placeholder="از فهرست انتخاب کنید"><datalist id="subl2">'+holdingNames().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label>کد</label><input id="scd" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="spw" dir="ltr"></div></div><div class="bar"><button class="cta" data-a="newsub">ساخت</button></div></div>':'');
  if(t==='ex')h+='<div class="list">'+(DB.experts.map(x=>'<div class="row"><span>'+esc(x.name)+'</span><em>'+(x.ok?'فعال':'در انتظار')+'</em>'+credentialButton(x,'experts')+'</div>').join('')||'<p class="muted">متخصصی نیست.</p>')+'</div>'+(ME==='admin'?'<div class="card"><h3>'+FORMS.exf.t+'</h3><p class="note">نام کاربری و رمز را به متخصص بدهید. ثبت‌نام عمومی متخصص حذف شده است.</p>'+formHTML('exf')+'<div class="bar"><button class="cta" data-a="expmake">ساخت حساب</button>'+FILL_BTN+'</div></div>':'');
  if(t==='users')h+='<div class="list">'+(DB.users.map(u=>'<div class="row"><span>'+esc(u.name)+'، '+ROLES[u.role]+'</span><em>'+fa(u.pts||0)+' امتیاز</em><button class="gh sm" data-a="dsheet" data-u="'+u.id+'">دیتاشیت شرکت</button>'+credentialButton(u,'users')+'</div>').join('')||'<p class="muted">کاربری نیست.</p>')+'</div>';
  if(t==='staff'&&ME==='admin'){h+='<div class="staff"><table><tr><th>نام</th><th>نقش</th><th>دسترسی</th></tr>'+DB.staff.map(s=>'<tr><td data-label="نام">'+esc(s.name)+'</td><td data-label="نقش">'+esc(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':s.kind==='support'?ROLES.support:'کارشناس')+'</td><td data-label="دسترسی">'+SVCS.map(k=>{const p=(s.perm||{})[k];return p?'<span class="lvl '+(p==='expert'?'exp':p==='manager'?'mgr':'obs')+'">'+SV[k].t+' '+esc(p)+'</span> ':''}).join('')+credentialButton(s,'staff')+'</td></tr>').join('')+'</table></div>';
@@ -3840,7 +3983,7 @@ const A={
  otpok:()=>{const ids=S.role==='fac'?['o1','o2']:['o1','o2','o3','o4'];if(ids.some(i=>en($('#'+i).value)!==(TEST_MODE?'1234':OTP_CODES[i])))return toast(TEST_MODE?'کد تأیید اشتباه است (نمایشی: ۱۲۳۴)':'کد تأیید اشتباه است');if(en($('#oc').value)!==String(S.cap))return toast('کپچا اشتباه است');
   const v=S.vals;if(!S.terms)return go('reg',{role:S.role,vals:v,subCode:S.subCode,lockKeys:S.lockKeys});if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');if(S.subCode&&DB.subs.find(s=>s.code===S.subCode)?.used)return toast('این کد یک‌بارمصرف قبلاً استفاده شده است');const u={id:id('u'),role:S.role,name:v.name,user:v.user,pw:v.pw,reg:v,pts:0,prof:{},repo:{},terms:S.terms};DB.users.push(u);remember(u,v,'ثبت‌نام',true);setMe(u.id);pts(u,20,'ثبت‌نام');
   if(S.subCode){const s=DB.subs.find(x=>x.code===S.subCode);if(s){s.used=1;s.uid=u.id}}const otpSms=DB.sms.find(m=>m.id===S.otpSms);if(otpSms){otpSms.uid=u.id;inboxFromSms(otpSms)}notify(u.id,'ثبت‌نام','حساب شما ساخته شد.',undefined,'account');save();go('dash')},
- sublogin:()=>{const s=DB.subs.find(x=>x.name===$('#sq').value.trim());if(!s)return toast('شرکت پیدا نشد؛ از فهرست انتخاب کنید');if(en($('#sc').value)!==s.code||en($('#sp').value)!==s.pw)return toast('کد یا رمز شرکت اشتباه است');if(s.used)return toast('این کد یک‌بارمصرف است و قبلاً استفاده شده. با نام کاربری وارد شوید.');go('reg',{role:'sub',subCode:s.code,vals:{name:s.name},lockKeys:['name']})},
+ sublogin:()=>{const s=DB.subs.find(x=>x.name===$('#sq').value.trim());if(!s)return toast(holdingNames().includes($('#sq').value.trim())?'برای این شرکت هنوز کد ورود صادر نشده؛ با کارشناس نواکو تماس بگیرید':'شرکت پیدا نشد؛ از فهرست انتخاب کنید');if(en($('#sc').value)!==s.code||en($('#sp').value)!==s.pw)return toast('کد یا رمز شرکت اشتباه است');if(s.used)return toast('این کد یک‌بارمصرف است و قبلاً استفاده شده. با نام کاربری وارد شوید.');go('reg',{role:'sub',subCode:s.code,vals:{name:s.name},lockKeys:['name']})},
  dologin:()=>{rememberLogin();const a=$('#lu').value.trim(),b=$('#lp').value;const u=DB.users.find(x=>x.user===a&&x.pw===b);if(u){setMe(u.id);return go('dash')}const x=DB.experts.find(y=>y.user===a&&y.pw===b);if(x){setMe(x.id);return go(x.termsPending?'terms':'exp')}const s=DB.staff.find(y=>y.user===a&&y.pw===b);if(s){setMe('s:'+s.id);return go(defaultRoute())}toast('نام کاربری یا رمز اشتباه است')},
  out:()=>{sfx('logout',.4);routeStates.clear();routeSession=Math.random().toString(36).slice(2);setMe(null);go('home')},dash:()=>go('dash'),
  prof:()=>go('prof'),

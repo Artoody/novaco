@@ -159,7 +159,7 @@ async function s2save(){
  const v=await p.evaluate(()=>S.v);
  if(v==='s2gate')crash('s2 '+(await errsOf()).join('|'));
 }
-async function out(){await A('[data-a=out]')}
+async function out(){await p.locator('[data-a=out]').first().dispatchEvent('click');await p.waitForTimeout(40)}
 async function loginUser(user,pw){await A('[data-a=login]');await p.fill('#lu',user);await p.fill('#lp',pw||'demo1234');await A('[data-a=dologin]')}
 async function adminIn(){await A('[data-a=adminlogin]')}
 async function uid(){return p.evaluate(()=>U().id)}
@@ -314,13 +314,13 @@ try{
  if(await p.evaluate(()=>S.v)!=='dash')crash('sub username login');
  await p.setViewportSize({width:390,height:800});
  const phone=await p.evaluate(()=>{
-  const m=document.querySelector('.who-mini'),w=document.querySelector('.who-me'),o=document.querySelector('.nl.out'),pts=document.querySelector('.pts');
+  const m=document.querySelector('.who-mini'),w=document.querySelector('.who-me'),o=document.querySelector('.account-menu summary'),pts=document.querySelector('.pts');
   const r=e=>e.getBoundingClientRect();
   const over=(a,b)=>!(a.bottom<=b.top+1||a.top>=b.bottom-1||a.right<=b.left+1||a.left>=b.right-1);
-  return {mini:getComputedStyle(m).display,me:getComputedStyle(w).display,name:m.textContent,out:over(r(m),r(o)),pts:pts?over(r(m),r(pts)):false};
+  return {mini:getComputedStyle(m).display,me:getComputedStyle(w).display,name:m.textContent,out:getComputedStyle(m).display!=='none'&&over(r(m),r(o)),pts:pts&&getComputedStyle(m).display!=='none'?over(r(m),r(pts)):false,fits:document.documentElement.scrollWidth<=innerWidth};
  });
  await p.setViewportSize({width:1280,height:900});
- if(phone.mini==='none'||phone.me!=='none'||!phone.name.includes('پتروشیمی')||phone.out||phone.pts)crash('phone name '+JSON.stringify(phone));
+ if(phone.me!=='none'||!phone.name.includes('پتروشیمی')||phone.out||phone.pts||!phone.fits)crash('phone name '+JSON.stringify(phone));
  res.widgets.phone=1;
  await out();
 

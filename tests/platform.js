@@ -184,7 +184,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   await page.fill('#pw-new','changed1234');
   await page.fill('#pw-confirm','changed1234');
   await click(page,'passwordsave');
-  await nav(page,'out');
+  await menu(page,'out');
   await login(page,'r3-sub','changed1234');
   await view(page,'dash');
 
@@ -199,7 +199,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   assert.match(await peer.locator('main').innerText(),/changed1234/);
   await peer.fill('#reset-password','reset1234');
   await click(peer,'credentialreset');
-  await nav(page,'out');
+  await menu(page,'out');
   await login(page,'r3-sub','reset1234');
   await view(page,'dash');
   passed.A8='ok';
@@ -208,7 +208,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   await page.selectOption('#support-topic','need');
   await page.fill('#support-message','پیگیری نیازسنجی');
   await click(page,'supportsend');
-  await nav(peer,'out');
+  await menu(peer,'out');
   await login(peer,'r3-help');
   await view(peer,'support');
   assert.equal(await peer.locator('[data-a=atab]').count(),0);
@@ -224,7 +224,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   await page.setViewportSize({width:1280,height:900});
   passed.A7='ok';
 
-  await nav(page,'out');
+  await menu(page,'out');
   await click(page,'pick','[data-r=kb]');
   await click(page,'fill');
   await page.fill('[data-k=user]','r3-registered');
