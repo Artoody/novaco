@@ -12,6 +12,7 @@ COPY server/package*.json server/
 RUN npm ci --omit=dev --prefix server && apt-get purge -y --auto-remove python3 make g++
 COPY server/ server/
 COPY src/forms.js src/flows.js src/
+COPY COMMIT* ./
 COPY --from=portal /app/dist/ dist/
 ENV NODE_ENV=production DATA_DIR=/data
 EXPOSE 3000

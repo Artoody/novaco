@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const Fastify=require('fastify');
+function buildCommit(env){const e=env.RAILWAY_GIT_COMMIT_SHA||env.GIT_COMMIT||env.COMMIT_SHA;if(e)return e.slice(0,7);try{return fs.readFileSync(path.join(__dirname,'..','COMMIT'),'utf8').trim().slice(0,7)||'local'}catch{return 'local'}}
 const {open,check,HttpError,encode}=require('./db');
 const {auth,required,accountForSession,audit,passwordHash,addAccount}=require('./auth');
 const {records,canSeeEvent}=require('./records');
@@ -63,7 +64,7 @@ async function createApp(options={}) {
     catch {return reply.code(503).send({ok:false,db:'unavailable'})}
   });
   // Which build is live (Railway sets the commit SHA). The page itself is never cached, so this is the check after a deploy.
-  app.get('/version',async (_request,reply)=>reply.header('cache-control','no-store').send({commit:(env.RAILWAY_GIT_COMMIT_SHA||'local').slice(0,7)}));
+  app.get('/version',async (_request,reply)=>reply.header('cache-control','no-store').send({commit:buildCommit(env)}));
   // R4 design: photos, the 3D library, interface sounds and illustrations are separate files, so the page itself stays small.
   app.get('/media/*',async (request,reply)=>{
     const rel=request.params['*'];
