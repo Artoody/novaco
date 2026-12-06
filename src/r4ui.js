@@ -1,0 +1,226 @@
+const R4IC={"planet":"M243.39,61.68c-7.24-12.48-27-15-57.24-7.49A93.92,93.92,0,0,0,34.05,128a94.5,94.5,0,0,0,.9,13c-21.86,22.38-29.56,40.78-22.29,53.32,4.5,7.76,14,11.69,27.86,11.69a116.38,116.38,0,0,0,25-3.16c1.45-.32,2.92-.68,4.41-1a93.95,93.95,0,0,0,151.19-86.89c12.65-13,21.11-25.32,23.86-35.6C246.76,72.53,246.24,66.59,243.39,61.68ZM128,46a82.12,82.12,0,0,1,80.19,64.94c-16,15.3-38.14,31.67-63.3,46.12C117.49,172.82,92.79,183,72.85,188.6A82,82,0,0,1,128,46ZM23,188.3c-3.52-6.07,2.31-18.56,15-33a94,94,0,0,0,21.07,36.62C39.42,195.74,26.39,194.08,23,188.3ZM128,210a81.41,81.41,0,0,1-43.35-12.45c20.68-6.71,43.56-17.06,66.22-30.08,22.83-13.12,43.13-27.67,59.05-41.91,0,.81.06,1.62.06,2.44A82.08,82.08,0,0,1,128,210ZM233.35,76.21c-1.88,7-7.28,15.49-15.36,24.61a93.92,93.92,0,0,0-21.1-36.7c15.82-3.05,32-3.49,36.12,3.58C234.2,69.75,234.31,72.62,233.35,76.21Z","x":"M204.24,195.76a6,6,0,1,1-8.48,8.48L128,136.49,60.24,204.24a6,6,0,0,1-8.48-8.48L119.51,128,51.76,60.24a6,6,0,0,1,8.48-8.48L128,119.51l67.76-67.75a6,6,0,0,1,8.48,8.48L136.49,128Z","arrow-left":"M222,128a6,6,0,0,1-6,6H54.49l61.75,61.76a6,6,0,1,1-8.48,8.48l-72-72a6,6,0,0,1,0-8.48l72-72a6,6,0,0,1,8.48,8.48L54.49,122H216A6,6,0,0,1,222,128Z","arrow-right":"M220.24,132.24l-72,72a6,6,0,0,1-8.48-8.48L201.51,134H40a6,6,0,0,1,0-12H201.51L139.76,60.24a6,6,0,0,1,8.48-8.48l72,72A6,6,0,0,1,220.24,132.24Z","calendar-blank":"M208,34H182V24a6,6,0,0,0-12,0V34H86V24a6,6,0,0,0-12,0V34H48A14,14,0,0,0,34,48V208a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V48A14,14,0,0,0,208,34ZM48,46H74V56a6,6,0,0,0,12,0V46h84V56a6,6,0,0,0,12,0V46h26a2,2,0,0,1,2,2V82H46V48A2,2,0,0,1,48,46ZM208,210H48a2,2,0,0,1-2-2V94H210V208A2,2,0,0,1,208,210Z","clock":"M128,26A102,102,0,1,0,230,128,102.12,102.12,0,0,0,128,26Zm0,192a90,90,0,1,1,90-90A90.1,90.1,0,0,1,128,218Zm62-90a6,6,0,0,1-6,6H128a6,6,0,0,1-6-6V72a6,6,0,0,1,12,0v50h50A6,6,0,0,1,190,128Z","eye":"M245.48,125.57c-.34-.78-8.66-19.23-27.24-37.81C201,70.54,171.38,50,128,50S55,70.54,37.76,87.76c-18.58,18.58-26.9,37-27.24,37.81a6,6,0,0,0,0,4.88c.34.77,8.66,19.22,27.24,37.8C55,185.47,84.62,206,128,206s73-20.53,90.24-37.75c18.58-18.58,26.9-37,27.24-37.8A6,6,0,0,0,245.48,125.57ZM128,194c-31.38,0-58.78-11.42-81.45-33.93A134.77,134.77,0,0,1,22.69,128,134.56,134.56,0,0,1,46.55,95.94C69.22,73.42,96.62,62,128,62s58.78,11.42,81.45,33.94A134.56,134.56,0,0,1,233.31,128C226.94,140.21,195,194,128,194Zm0-112a46,46,0,1,0,46,46A46.06,46.06,0,0,0,128,82Zm0,80a34,34,0,1,1,34-34A34,34,0,0,1,128,162Z","eye-slash":"M52.44,36A6,6,0,0,0,43.56,44L64.44,67c-37.28,21.9-53.23,57-53.92,58.57a6,6,0,0,0,0,4.88c.34.77,8.66,19.22,27.24,37.8C55,185.47,84.62,206,128,206a124.91,124.91,0,0,0,52.57-11.25l23,25.29a6,6,0,0,0,8.88-8.08Zm48.62,71.32,45,49.52a34,34,0,0,1-45-49.52ZM128,194c-31.38,0-58.78-11.42-81.45-33.93A134.57,134.57,0,0,1,22.69,128c4.29-8.2,20.1-35.18,50-51.91L92.89,98.3a46,46,0,0,0,61.35,67.48l17.81,19.6A113.47,113.47,0,0,1,128,194Zm6.4-99.4a6,6,0,0,1,2.25-11.79,46.17,46.17,0,0,1,37.15,40.87,6,6,0,0,1-5.42,6.53l-.56,0a6,6,0,0,1-6-5.45A34.1,34.1,0,0,0,134.4,94.6Zm111.08,35.85c-.41.92-10.37,23-32.86,43.12a6,6,0,1,1-8-8.94A134.07,134.07,0,0,0,233.31,128a134.67,134.67,0,0,0-23.86-32.07C186.78,73.42,159.38,62,128,62a120.19,120.19,0,0,0-19.69,1.6,6,6,0,1,1-2-11.83A131.12,131.12,0,0,1,128,50c43.38,0,73,20.54,90.24,37.76,18.58,18.58,26.9,37,27.24,37.81A6,6,0,0,1,245.48,130.45Z","headset":"M200.47,56.07A101.37,101.37,0,0,0,128.77,26H128A102,102,0,0,0,26,128v56a22,22,0,0,0,22,22H64a22,22,0,0,0,22-22V144a22,22,0,0,0-22-22H38.2A90,90,0,0,1,128,38h.68a89.71,89.71,0,0,1,89.13,84H192a22,22,0,0,0-22,22v40a22,22,0,0,0,22,22h26v2a26,26,0,0,1-26,26H136a6,6,0,0,0,0,12h56a38,38,0,0,0,38-38V128A101.44,101.44,0,0,0,200.47,56.07ZM64,134a10,10,0,0,1,10,10v40a10,10,0,0,1-10,10H48a10,10,0,0,1-10-10V134Zm118,50V144a10,10,0,0,1,10-10h26v60H192A10,10,0,0,1,182,184Z","bell":"M220.07,176.94C214.41,167.2,206,139.73,206,104a78,78,0,1,0-156,0c0,35.74-8.42,63.2-14.08,72.94A14,14,0,0,0,48,198H90.48a38,38,0,0,0,75,0H208a14,14,0,0,0,12.06-21.06ZM128,218a26,26,0,0,1-25.29-20h50.58A26,26,0,0,1,128,218Zm81.71-33a1.9,1.9,0,0,1-1.7,1H48a1.9,1.9,0,0,1-1.7-1,2,2,0,0,1,0-2C53.87,170,62,139.69,62,104a66,66,0,1,1,132,0c0,35.68,8.14,65.95,15.71,79A2,2,0,0,1,209.71,185Z","user-circle":"M128,26A102,102,0,1,0,230,128,102.12,102.12,0,0,0,128,26ZM71.44,198a66,66,0,0,1,113.12,0,89.8,89.8,0,0,1-113.12,0ZM94,120a34,34,0,1,1,34,34A34,34,0,0,1,94,120Zm99.51,69.64a77.53,77.53,0,0,0-40-31.38,46,46,0,1,0-51,0,77.53,77.53,0,0,0-40,31.38,90,90,0,1,1,131,0Z","speaker-high":"M154.64,26.61a6,6,0,0,0-6.32.65L77.94,82H32A14,14,0,0,0,18,96v64a14,14,0,0,0,14,14H77.94l70.38,54.74A6,6,0,0,0,158,224V32A6,6,0,0,0,154.64,26.61ZM30,160V96a2,2,0,0,1,2-2H74v68H32A2,2,0,0,1,30,160Zm116,51.73L86,165.07V90.93l60-46.66Zm50.53-108.85a38,38,0,0,1,0,50.24,6,6,0,1,1-9-7.94,26,26,0,0,0,0-34.37,6,6,0,0,1,9-7.93ZM246,128a77.86,77.86,0,0,1-19.86,52,6,6,0,1,1-8.94-8,66,66,0,0,0,0-88,6,6,0,1,1,8.94-8A77.86,77.86,0,0,1,246,128Z","speaker-slash":"M52.44,36A6,6,0,0,0,43.56,44L78,81.94l-.08.06H32A14,14,0,0,0,18,96v64a14,14,0,0,0,14,14H77.94l70.38,54.74A6,6,0,0,0,158,224V169.92L203.56,220a6,6,0,0,0,8.88-8.08ZM30,160V96a2,2,0,0,1,2-2H74v68H32A2,2,0,0,1,30,160Zm116,51.73L86,165.07V90.93l.11-.08L146,156.72Zm41.5-66.53a26,26,0,0,0,0-34.37,6,6,0,1,1,9-7.93,38,38,0,0,1,0,50.24,6,6,0,0,1-9-7.94ZM107.41,66.68a6,6,0,0,1,1.06-8.42l39.85-31A6,6,0,0,1,158,32v74.83a6,6,0,0,1-12,0V44.27L115.83,67.73A6,6,0,0,1,107.41,66.68ZM246,128a77.86,77.86,0,0,1-19.86,52,6,6,0,1,1-8.94-8,66,66,0,0,0,0-88,6,6,0,1,1,8.94-8A77.86,77.86,0,0,1,246,128Z","magnifying-glass":"M228.24,219.76l-51.38-51.38a86.15,86.15,0,1,0-8.48,8.48l51.38,51.38a6,6,0,0,0,8.48-8.48ZM38,112a74,74,0,1,1,74,74A74.09,74.09,0,0,1,38,112Z","caret-left":"M164.24,203.76a6,6,0,1,1-8.48,8.48l-80-80a6,6,0,0,1,0-8.48l80-80a6,6,0,0,1,8.48,8.48L88.49,128Z","caret-right":"M180.24,132.24l-80,80a6,6,0,0,1-8.48-8.48L167.51,128,91.76,52.24a6,6,0,0,1,8.48-8.48l80,80A6,6,0,0,1,180.24,132.24Z","caret-down":"M212.24,100.24l-80,80a6,6,0,0,1-8.48,0l-80-80a6,6,0,0,1,8.48-8.48L128,167.51l75.76-75.75a6,6,0,0,1,8.48,8.48Z","sign-in":"M140.24,132.24l-40,40a6,6,0,0,1-8.48-8.48L121.51,134H24a6,6,0,0,1,0-12h97.51L91.76,92.24a6,6,0,0,1,8.48-8.48l40,40A6,6,0,0,1,140.24,132.24ZM200,34H136a6,6,0,0,0,0,12h58V210H136a6,6,0,0,0,0,12h64a6,6,0,0,0,6-6V40A6,6,0,0,0,200,34Z","check":"M228.24,76.24l-128,128a6,6,0,0,1-8.48,0l-56-56a6,6,0,0,1,8.48-8.48L96,191.51,219.76,67.76a6,6,0,0,1,8.48,8.48Z","sparkle":"M196.89,130.94,144.4,111.6,125.06,59.11a13.92,13.92,0,0,0-26.12,0L79.6,111.6,27.11,130.94a13.92,13.92,0,0,0,0,26.12L79.6,176.4l19.34,52.49a13.92,13.92,0,0,0,26.12,0L144.4,176.4l52.49-19.34a13.92,13.92,0,0,0,0-26.12Zm-4.15,14.86-55.08,20.3a6,6,0,0,0-3.56,3.56l-20.3,55.08a1.92,1.92,0,0,1-3.6,0L89.9,169.66a6,6,0,0,0-3.56-3.56L31.26,145.8a1.92,1.92,0,0,1,0-3.6l55.08-20.3a6,6,0,0,0,3.56-3.56l20.3-55.08a1.92,1.92,0,0,1,3.6,0l20.3,55.08a6,6,0,0,0,3.56,3.56l55.08,20.3a1.92,1.92,0,0,1,0,3.6ZM146,40a6,6,0,0,1,6-6h18V16a6,6,0,0,1,12,0V34h18a6,6,0,0,1,0,12H182V64a6,6,0,0,1-12,0V46H152A6,6,0,0,1,146,40ZM246,88a6,6,0,0,1-6,6H230v10a6,6,0,0,1-12,0V94H208a6,6,0,0,1,0-12h10V72a6,6,0,0,1,12,0V82h10A6,6,0,0,1,246,88Z","arrows-out-cardinal":"M91.76,60.24a6,6,0,0,1,0-8.48l32-32a6,6,0,0,1,8.48,0l32,32a6,6,0,1,1-8.48,8.48L134,38.49V96a6,6,0,0,1-12,0V38.49L100.24,60.24A6,6,0,0,1,91.76,60.24Zm64,135.52L134,217.51V160a6,6,0,0,0-12,0v57.51l-21.76-21.75a6,6,0,0,0-8.48,8.48l32,32a6,6,0,0,0,8.48,0l32-32a6,6,0,0,0-8.48-8.48Zm80.48-72-32-32a6,6,0,0,0-8.48,8.48L217.51,122H160a6,6,0,0,0,0,12h57.51l-21.75,21.76a6,6,0,1,0,8.48,8.48l32-32A6,6,0,0,0,236.24,123.76ZM38.49,134H96a6,6,0,0,0,0-12H38.49l21.75-21.76a6,6,0,0,0-8.48-8.48l-32,32a6,6,0,0,0,0,8.48l32,32a6,6,0,0,0,8.48-8.48Z","hand-pointing":"M196,90a25.87,25.87,0,0,0-14.59,4.49A26,26,0,0,0,142,78.1V44a26,26,0,0,0-52,0v87l-7.53-12.1a26,26,0,0,0-45,26.07l4.67,8.25c34,60,48.07,84.77,93.86,84.77a86.1,86.1,0,0,0,86-86V116A26,26,0,0,0,196,90Zm14,62a74.09,74.09,0,0,1-74,74c-38.8,0-50-19.83-83.42-78.69L47.89,139l0,0A14,14,0,0,1,53,119.88,13.87,13.87,0,0,1,60,118a14,14,0,0,1,12.15,7l.1.17,18.68,30A6,6,0,0,0,102,152V44a14,14,0,0,1,28,0v68a6,6,0,0,0,12,0V100a14,14,0,0,1,28,0v20a6,6,0,0,0,12,0v-4a14,14,0,0,1,28,0Z","buildings":"M240,210H222V96a14,14,0,0,0-14-14H142V32a14,14,0,0,0-21.77-11.64l-80,53.33A14,14,0,0,0,34,85.34V210H16a6,6,0,0,0,0,12H240a6,6,0,0,0,0-12ZM208,94a2,2,0,0,1,2,2V210H142V94ZM46,85.34a2,2,0,0,1,.89-1.66l80-53.34A2,2,0,0,1,130,32V210H46ZM110,112v16a6,6,0,0,1-12,0V112a6,6,0,0,1,12,0Zm-32,0v16a6,6,0,0,1-12,0V112a6,6,0,0,1,12,0Zm0,56v16a6,6,0,0,1-12,0V168a6,6,0,0,1,12,0Zm32,0v16a6,6,0,0,1-12,0V168a6,6,0,0,1,12,0Z","student":"M225.9,58.31l-96-32a6,6,0,0,0-3.8,0l-96,32A6,6,0,0,0,26,64v80a6,6,0,0,0,12,0V72.32l38.68,12.9A62,62,0,0,0,99,174.75c-19.25,6.53-36,19.59-48,38A6,6,0,0,0,61,219.28C76.47,195.59,100.88,182,128,182s51.53,13.59,67,37.28A6,6,0,0,0,205,212.72c-12-18.38-28.73-31.44-48-38a62,62,0,0,0,22.27-89.53L225.9,69.69a6,6,0,0,0,0-11.38ZM178,120A50,50,0,1,1,88.63,89.2l37.47,12.49a6,6,0,0,0,3.8,0L167.37,89.2A49.78,49.78,0,0,1,178,120ZM128,89.68,51,64l77-25.68L205,64Z","certificate":"M126,136a6,6,0,0,1-6,6H72a6,6,0,0,1,0-12h48A6,6,0,0,1,126,136Zm-6-38H72a6,6,0,0,0,0,12h48a6,6,0,0,0,0-12Zm110,62.62V224a6,6,0,0,1-9,5.21l-25-14.3-25,14.3a6,6,0,0,1-9-5.21V198H40a14,14,0,0,1-14-14V56A14,14,0,0,1,40,42H216a14,14,0,0,1,14,14V87.38a49.91,49.91,0,0,1,0,73.24ZM196,86a38,38,0,1,0,38,38A38,38,0,0,0,196,86ZM162,186V160.62a50,50,0,0,1,56-81.51V56a2,2,0,0,0-2-2H40a2,2,0,0,0-2,2V184a2,2,0,0,0,2,2Zm56-17.11a49.91,49.91,0,0,1-44,0v44.77l19-10.87a6,6,0,0,1,6,0l19,10.87Z","sign-out":"M118,216a6,6,0,0,1-6,6H48a6,6,0,0,1-6-6V40a6,6,0,0,1,6-6h64a6,6,0,0,1,0,12H54V210h58A6,6,0,0,1,118,216Zm110.24-92.24-40-40a6,6,0,0,0-8.48,8.48L209.51,122H112a6,6,0,0,0,0,12h97.51l-29.75,29.76a6,6,0,1,0,8.48,8.48l40-40A6,6,0,0,0,228.24,123.76Z","tray":"M208,34H48A14,14,0,0,0,34,48V208a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V48A14,14,0,0,0,208,34ZM48,46H208a2,2,0,0,1,2,2V154H179.31a13.94,13.94,0,0,0-9.9,4.1L150.1,177.41a2,2,0,0,1-1.41.59H107.31a2,2,0,0,1-1.41-.58L86.59,158.1a13.94,13.94,0,0,0-9.9-4.1H46V48A2,2,0,0,1,48,46ZM208,210H48a2,2,0,0,1-2-2V166H76.69a2,2,0,0,1,1.41.58L97.41,185.9a13.94,13.94,0,0,0,9.9,4.1h41.38a13.94,13.94,0,0,0,9.9-4.1l19.31-19.31a2,2,0,0,1,1.41-.59H210v42A2,2,0,0,1,208,210Z","info":"M142,176a6,6,0,0,1-6,6,14,14,0,0,1-14-14V128a2,2,0,0,0-2-2,6,6,0,0,1,0-12,14,14,0,0,1,14,14v40a2,2,0,0,0,2,2A6,6,0,0,1,142,176ZM124,94a10,10,0,1,0-10-10A10,10,0,0,0,124,94Zm106,34A102,102,0,1,1,128,26,102.12,102.12,0,0,1,230,128Zm-12,0a90,90,0,1,0-90,90A90.1,90.1,0,0,0,218,128Z"};
+/* ===== R4 UI runtime: icons, media, sound, page transitions, star sea, login, date/time pickers =====
+   Loaded before app.js. Top level holds only declarations and DOM listeners; everything that touches
+   engine globals (S, DB, A, fa, go, render...) runs at call time. */
+function ic(n,s){s=s||20;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="'+(R4IC[n]||'')+'"/></svg>'}
+function media(n){return (typeof MEDIA!=='undefined'&&MEDIA[n])||''}
+function mimg(n,cls,alt){const s=media(n);return s?'<img class="'+(cls||'')+'" src="'+s+'" alt="'+(alt||'')+'" decoding="async">':''}
+const SVC_IMG={kbp:'svc-knowledge',fore:'svc-foresight',fb:'svc-first-batch',fbr:'svc-first-batch',tax:'svc-tax',inv:'svc-invest',need:'svc-needs',plans:'svc-shop',preq:'svc-shop',call:'success-submit'};
+const ROLE_IMG={sub:'role-subsidiary',kb:'role-knowledge',nkb:'role-knowledge',fac:'role-faculty'};
+const R4_REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- sound: off by default, switched on from the account menu (per browser) ---------- */
+const SND={on:false,cache:{}};
+try{SND.on=localStorage.getItem('np-sound')==='1'}catch(e){}
+function sfx(name,vol){
+ if(!SND.on||typeof MEDIA==='undefined')return;
+ const keys=Object.keys(MEDIA).filter(k=>k==='snd:'+name||k.startsWith('snd:'+name+'-'));if(!keys.length)return;
+ const k=keys[Math.floor(Math.random()*keys.length)];
+ try{const a=new Audio(MEDIA[k]);a.volume=vol==null?.45:vol;a.play().catch(()=>{})}catch(e){}
+}
+function soundToggle(){SND.on=!SND.on;try{localStorage.setItem('np-sound',SND.on?'1':'0')}catch(e){}
+ document.querySelectorAll('.r4-sound').forEach(b=>{b.setAttribute('aria-pressed',SND.on);b.innerHTML=soundLabel()});
+ if(SND.on)sfx('ui-toggle',.4)}
+function soundLabel(){return ic(SND.on?'speaker-high':'speaker-slash',18)+'<span>صدای رابط: '+(SND.on?'روشن':'خاموش')+'</span>'}
+function soundButton(){return '<button class="nl r4-sound" type="button" data-a="sound" aria-pressed="'+SND.on+'">'+soundLabel()+'</button>'}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,.opt,.file');if(!b)return;
+ const a=b.dataset&&b.dataset.a;
+ if(['sound','uni','unix','out','calday','caltoday','timeset'].includes(a))return;
+ if(b.matches('.cta,.gh,.nl,.row,.roles button,.tabs button'))sfx('ui-tap',.3);
+},true);
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('input[type=checkbox],input[type=radio]'))sfx('ui-toggle',.32)});
+
+/* ---------- page transitions + per-view hooks (called at the end of render) ---------- */
+let r4LastView=null,r4LastUnread=-1;
+function r4After(){
+ const v=S.v,m=document.querySelector('main');
+ if(m&&v!==r4LastView&&r4LastView!==null&&!R4_REDUCED){m.classList.add('r4-enter');sfx('page-transition',.22)}
+ if(['login','sub','otp'].includes(r4LastView)&&ME&&v!==r4LastView)sfx('login-success',.45);
+ r4LastView=v;
+ document.querySelectorAll('[data-sea]').forEach(seaMount);
+ document.querySelectorAll('[data-stars]').forEach(starsMount);
+ if(v==='login')loginMount();
+ try{const n=ME&&typeof inboxItems==='function'?inboxItems().filter(x=>!x.read).length:0;if(r4LastUnread>=0&&n>r4LastUnread)sfx('inbox-new',.45);r4LastUnread=ME?n:-1}catch(e){}
+}
+function r4ToastSound(t){
+ if(/لازم|اشتباه|خطا|نشد|نامعتبر|نیست|کامل کنید|انتخاب کنید/.test(t))sfx('form-error',.4);
+ else if(/ثبت شد|ارسال شد|ذخیره شد|تأیید شد|ساخته شد|انجام شد/.test(t))sfx('form-success',.45);
+}
+
+/* ---------- calm star sea (home hero). Pointer lifts a soft wave, taps make ripples. ---------- */
+function seaMount(cv){
+ if(cv.dataset.on)return;cv.dataset.on=1;
+ const ctx=cv.getContext('2d');let W=0,H=0,raf=0,T=0,last=performance.now(),px=0,tx=0,pull=0,want=0;
+ const taps=[],sky=[];let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const narrow=()=>W<560,COLS=()=>narrow()?40:64,ROWS=22;
+ const fit=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  sky.length=0;seed=11;for(let i=0;i<(narrow()?50:90);i++)sky.push({x:rnd()*W,y:rnd()*H*.42,s:1+rnd()*1.6,p:rnd()*6.28})};
+ const draw=()=>{ctx.clearRect(0,0,W,H);
+  for(const s of sky){const a=.25+.2*Math.sin(T*.6+s.p);ctx.fillStyle='rgba(56,54,154,'+a.toFixed(3)+')';ctx.beginPath();ctx.arc(s.x,s.y,s.s,0,6.283);ctx.fill()}
+  const hz=H*.44,C=COLS();
+  for(let r=0;r<ROWS;r++){const rr=(r+1)/ROWS,dep=Math.pow(rr,1.6),base=hz+(H-hz)*dep,spread=.8+2*rr,amp=3+16*rr,size=1+2.6*rr;
+   for(let k=0;k<C;k++){const x=W/2+(k/(C-1)-.5)*W*spread;if(x<-10||x>W+10)continue;
+    let y=base-amp*(Math.sin(x*.009+T*.35+r*.4)*.7+Math.sin(x*.017-T*.25)*.3);
+    let glow=pull*Math.exp(-((x-px)**2)/26000)*rr;y-=14*glow;
+    for(const p of taps){const age=T-p.t,R=age*90,f=Math.max(0,1-age/4.5);const b=f*Math.exp(-((Math.hypot(x-p.x,(y-p.y)*1.8)-R)**2)/1400);y-=10*b*rr;glow+=b}
+    const a=Math.min(1,.16+.62*rr+glow*.5);
+    ctx.fillStyle=glow>.12?'rgba(2,8,135,'+a.toFixed(3)+')':'rgba(56,54,154,'+a.toFixed(3)+')';
+    ctx.beginPath();ctx.arc(x,y,size*(1+glow*.6)/2+.4,0,6.283);ctx.fill()}}};
+ const loop=now=>{if(!cv.isConnected){stop();return}const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;px+=(tx-px)*.04;pull+=(want-pull)*.03;
+  for(let i=taps.length-1;i>=0;i--)if(T-taps[i].t>4.5)taps.splice(i,1);draw();raf=requestAnimationFrame(loop)};
+ const at=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ cv.addEventListener('pointermove',e=>{tx=at(e)[0];want=1});cv.addEventListener('pointerleave',()=>{want=0});
+ cv.addEventListener('pointerdown',e=>{const [x,y]=at(e);taps.push({x,y,t:T});if(taps.length>3)taps.shift();sfx('ui-hover-star',.25)});
+ const vis=()=>{cancelAnimationFrame(raf);if(!document.hidden&&!R4_REDUCED&&cv.isConnected){last=performance.now();raf=requestAnimationFrame(loop)}};
+ const ro=new ResizeObserver(()=>{fit();draw()});ro.observe(cv);
+ function stop(){cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('visibilitychange',vis)}
+ document.addEventListener('visibilitychange',vis);fit();px=tx=W/2;
+ if(R4_REDUCED)draw();else raf=requestAnimationFrame(loop);
+}
+/* faint twinkling dots for the dark bands */
+function starsMount(cv){
+ if(cv.dataset.on)return;cv.dataset.on=1;const ctx=cv.getContext('2d');let W=0,H=0,raf=0;const st=[];
+ const fit=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+  st.length=0;let s=5;const rn=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<Math.round(W*H/2600);i++)st.push({x:rn()*W,y:rn()*H,r:.5+rn()*1.3,p:rn()*6.28,g:rn()<.12})};
+ const draw=t=>{ctx.clearRect(0,0,W,H);for(const p of st){const a=.25+.35*(.5+.5*Math.sin(t/1400+p.p));ctx.fillStyle=p.g?'rgba(198,235,190,'+a+')':'rgba(220,228,255,'+a+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}};
+ const loop=t=>{if(!cv.isConnected){cancelAnimationFrame(raf);ro.disconnect();return}draw(t);raf=requestAnimationFrame(loop)};
+ const ro=new ResizeObserver(()=>{fit();draw(performance.now())});ro.observe(cv);fit();
+ if(R4_REDUCED)draw(0);else raf=requestAnimationFrame(loop);
+}
+
+/* ---------- login: typewriter guidance that follows what the person is doing ---------- */
+const TYPE_MSG={idle:'سلام. نام کاربری و رمز عبوری را که هنگام ثبت‌نام ساختید وارد کنید.',
+ user:'نام کاربری همان است که هنگام ثبت‌نام انتخاب کردید.',pass:'رمز را با دقت وارد کنید. با دکمه‌ی چشم می‌توانید آن را ببینید.',
+ ready:'همه‌چیز آماده است. دکمه‌ی ورود را بزنید.'};
+let typeTimer=0;
+function typeTo(el,text){if(!el||el.dataset.t===text)return;el.dataset.t=text;clearTimeout(typeTimer);
+ if(R4_REDUCED){el.textContent=text;return}
+ let cur=el.textContent;const back=()=>{if(cur&&!text.startsWith(cur)){cur=cur.slice(0,-2);el.textContent=cur;typeTimer=setTimeout(back,10)}else fwd()};
+ const fwd=()=>{if(cur.length<text.length){cur=text.slice(0,cur.length+1);el.textContent=cur;typeTimer=setTimeout(fwd,cur.length%9?26:70)}};back()}
+function loginMount(){
+ const f=document.querySelector('.r4-login form');if(!f||f.dataset.on)return;f.dataset.on=1;
+ const lu=f.querySelector('#lu'),lp=f.querySelector('#lp'),t=f.querySelector('.r4-type');
+ try{const last=localStorage.getItem('np-last-user');if(last&&!lu.value)lu.value=last}catch(e){}
+ const state=()=>{const a=document.activeElement;typeTo(t,lu.value.trim()&&lp.value?TYPE_MSG.ready:a===lp?TYPE_MSG.pass:a===lu?TYPE_MSG.user:TYPE_MSG.idle)};
+ [lu,lp].forEach(i=>{i.addEventListener('focus',state);i.addEventListener('input',state);i.addEventListener('blur',()=>setTimeout(state,30))});
+ state();
+ setTimeout(()=>{(lu.value?lp:lu).focus({preventScroll:true})},R4_REDUCED?0:350);
+}
+document.addEventListener('submit',e=>{if(e.target.closest('.r4-login'))e.preventDefault()});
+function rememberLogin(){try{const u=document.querySelector('#lu')?.value.trim();if(u)localStorage.setItem('np-last-user',u)}catch(e){}}
+function loginPhoto(){
+ const P=[['photo-01-petrochem','پتروشیمی در آستانه‌ی شب','نوآوری در قلب صنعت'],['photo-03-copper','معدن مس در سپیده‌دم','از معدن تا محصول دانش‌بنیان'],
+  ['photo-04-power','نیروگاه در مه صبحگاهی','انرژی، با دانش تازه'],['photo-06-cleanroom','اتاق تمیز پژوهش','جایی که ایده‌ها آزموده می‌شوند'],
+  ['photo-07-port','بندر در طلوع آفتاب','پیوند صنعت و بازار'],['photo-09-pharma','خط تولید دارو','دقت، کیفیت، دانش']];
+ let i=0;try{i=(+localStorage.getItem('np-photo')+1||0)%P.length;localStorage.setItem('np-photo',i)}catch(e){i=Math.floor(Math.random()*P.length)}
+ return P[i];
+}
+
+/* ---------- date picker (Jalali) and time picker: one popover layer on <body> so tables never clip it ---------- */
+const PK={el:null,scrim:null,inp:null,kind:null,jy:0,jm:0,sel:null,kb:0,mode:'days',h:null,mi:null};
+function pkEn(s){return String(s||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
+function pkToday(){const d=new Date();return g2j(d.getFullYear(),d.getMonth()+1,d.getDate())}
+function pkPhone(){return innerWidth<=600}
+function pkShell(cls,html){
+ const keep=[PK.inp,PK.kind];pkClose(true);[PK.inp,PK.kind]=keep;
+ if(pkPhone()){PK.scrim=document.createElement('div');PK.scrim.className='pk-scrim';PK.scrim.addEventListener('click',()=>pkClose());document.body.appendChild(PK.scrim)}
+ const el=document.createElement('div');el.className='pk cal '+cls;el.setAttribute('role','dialog');el.setAttribute('aria-modal',pkPhone()?'true':'false');
+ el.innerHTML=html;document.body.appendChild(el);PK.el=el;pkPlace();return el}
+function pkPlace(){
+ const el=PK.el,inp=PK.inp;if(!el||!inp||pkPhone())return;
+ const r=inp.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
+ let left=Math.min(innerWidth-w-12,Math.max(12,r.right-w)),top=r.bottom+8;
+ if(top+h>innerHeight-12&&r.top-h-8>12)top=r.top-h-8;
+ if(top+h>innerHeight-12)top=Math.max(12,innerHeight-h-12);
+ el.style.left=left+'px';el.style.top=top+'px';
+}
+addEventListener('resize',()=>{if(PK.el)pkPlace()});
+addEventListener('scroll',()=>{if(!PK.el)return;const r=PK.inp&&PK.inp.getBoundingClientRect();if(!r||r.bottom<0||r.top>innerHeight)pkClose(true);else pkPlace()},{capture:true,passive:true});
+function pkClose(silent){
+ if(PK.el){PK.el.remove();PK.el=null}if(PK.scrim){PK.scrim.remove();PK.scrim=null}
+ const inp=PK.inp;PK.inp=null;PK.kind=null;
+ if(!silent&&inp&&inp.isConnected)inp.focus({preventScroll:true});
+}
+function pkCommit(inp,value){inp.value=value;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}
+/* date */
+function pkOpenDate(inp){
+ const m=pkEn(inp.value).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);const t=pkToday();
+ PK.inp=inp;PK.kind='date';PK.mode='days';
+ PK.sel=m?[+m[1],+m[2],+m[3]]:null;PK.jy=m?+m[1]:t[0];PK.jm=m?+m[2]:t[1];PK.kb=m?+m[3]:(PK.jy===t[0]&&PK.jm===t[1]?t[2]:1);
+ pkPaintDate(true);
+}
+function pkPaintDate(first){
+ const {jy,jm}=PK,t=pkToday();
+ let body;
+ if(PK.mode==='months'){
+  body='<div class="pk-hd"><button type="button" class="pk-nav" data-a="calprev" aria-label="سال قبل">'+ic('caret-right',18)+'</button><button type="button" class="pk-t" data-a="calmonths">سال '+fa(jy)+'</button><button type="button" class="pk-nav" data-a="calnext" aria-label="سال بعد">'+ic('caret-left',18)+'</button></div>'+
+   '<div class="pk-months">'+JMON.map((n,i)=>'<button type="button" data-a="calmonth" data-m="'+(i+1)+'" class="'+(i+1===jm?'on':'')+'">'+n+'</button>').join('')+'</div>';
+ }else{
+  const len=jLen(jy,jm),g=j2g(jy,jm,1),lead=(new Date(g[0],g[1]-1,g[2]).getDay()+1)%7;
+  let grid='';for(let i=0;i<lead;i++)grid+='<button type="button" disabled tabindex="-1" aria-hidden="true"></button>';
+  for(let d=1;d<=len;d++){const col=(lead+d-1)%7,on=PK.sel&&PK.sel[0]===jy&&PK.sel[1]===jm&&PK.sel[2]===d,today=t[0]===jy&&t[1]===jm&&t[2]===d;
+   grid+='<button type="button" data-a="calday" data-d="'+d+'" class="'+[on?'on':'',today?'today':'',col===6?'fri':'',d===PK.kb?'kb':''].join(' ').trim()+'" tabindex="'+(d===PK.kb?0:-1)+'" aria-label="'+fa(d)+' '+JMON[jm-1]+' '+fa(jy)+'"'+(on?' aria-pressed="true"':'')+'>'+fa(d)+'</button>'}
+  body='<div class="pk-hd"><button type="button" class="pk-nav" data-a="calprev" aria-label="ماه قبل">'+ic('caret-right',18)+'</button><button type="button" class="pk-t" data-a="calmonths" aria-label="انتخاب ماه و سال">'+JMON[jm-1]+' '+fa(jy)+' '+ic('caret-down',14)+'</button><button type="button" class="pk-nav" data-a="calnext" aria-label="ماه بعد">'+ic('caret-left',18)+'</button></div>'+
+   '<div class="cal-week">'+JW.map(x=>'<span>'+x+'</span>').join('')+'</div><div class="cal-grid">'+grid+'</div>';
+ }
+ const foot='<div class="pk-foot"><button type="button" data-a="caltoday">امروز</button><span style="flex:1"></span>'+(PK.inp&&PK.inp.value?'<button type="button" data-a="calclear">پاک کردن</button>':'')+'<button type="button" data-a="calclose">بستن</button></div>';
+ if(first||!PK.el)pkShell('pk-date',body+foot);else{PK.el.innerHTML=body+foot;pkPlace()}
+ const f=PK.el.querySelector(PK.mode==='months'?'.pk-months .on':'.cal-grid .kb');if(f)f.focus({preventScroll:true});
+}
+function pkDay(d){if(!PK.inp)return;pkCommit(PK.inp,fa(PK.jy)+'/'+fa(pad2(PK.jm))+'/'+fa(pad2(d)));sfx('date-pick',.4);pkClose()}
+function pkShift(n){if(PK.mode==='months'){PK.jy+=n}else{PK.jm+=n;if(PK.jm<1){PK.jm=12;PK.jy--}if(PK.jm>12){PK.jm=1;PK.jy++}PK.kb=Math.min(PK.kb||1,jLen(PK.jy,PK.jm))}pkPaintDate()}
+function pkMoveKb(n){let d=(PK.kb||1)+n;const len=jLen(PK.jy,PK.jm);
+ if(d<1){PK.jm--;if(PK.jm<1){PK.jm=12;PK.jy--}d+=jLen(PK.jy,PK.jm)}else if(d>len){d-=len;PK.jm++;if(PK.jm>12){PK.jm=1;PK.jy++}}PK.kb=d;pkPaintDate()}
+/* time */
+function pkNormTime(v){v=pkEn(v).trim().replace(/[^\d:]/g,'');if(!v)return '';let h,m;
+ if(v.includes(':')){[h,m]=v.split(':')}else if(v.length<=2){h=v;m='0'}else{h=v.slice(0,v.length-2);m=v.slice(-2)}
+ h=+h;m=+m;if(!(h>=0&&h<24&&m>=0&&m<60))return null;return pad2(h)+':'+pad2(m)}
+function pkOpenTime(inp){
+ const v=pkNormTime(inp.value)||'';PK.inp=inp;PK.kind='time';PK.h=v?+v.slice(0,2):null;PK.mi=v?+v.slice(3):null;pkPaintTime(true)}
+function pkPaintTime(first){
+ const hrs=[];for(let h=6;h<=22;h++)hrs.push(h);[0,1,2,3,4,5,23].forEach(h=>hrs.push(h));
+ const mins=[];for(let m=0;m<60;m+=5)mins.push(m);if(PK.mi!=null&&PK.mi%5)mins.push(PK.mi),mins.sort((a,b)=>a-b);
+ const col=(lab,list,cur,a)=>'<div class="pk-col"><b>'+lab+'</b><div class="pk-wheel" role="listbox" aria-label="'+lab+'">'+list.map(x=>'<button type="button" role="option" data-a="'+a+'" data-v="'+x+'" class="'+(x===cur?'on':'')+'" aria-selected="'+(x===cur)+'">'+fa(pad2(x))+'</button>').join('')+'</div></div>';
+ const from=PK.inp&&PK.inp.dataset.part==='to'?pkNormTime(PK.inp.closest('.tr')?.querySelector('[data-part=from]')?.value):null;
+ let quick;
+ if(from){const base=+from.slice(0,2)*60+ +from.slice(3);quick=[30,60,90,120,180].map(d=>{const t=base+d;return t<24*60?[pad2(Math.floor(t/60))+':'+pad2(t%60),d<60?fa(d)+' دقیقه بعد':fa(d/60)+' ساعت بعد']:null}).filter(Boolean)}
+ else quick=['08:00','09:00','10:00','11:00','13:00','14:00','15:00','16:00'].map(t=>[t,'']);
+ const html='<div class="pk-hd"><span class="pk-t" style="text-align:center;padding-top:10px">'+(PK.inp&&PK.inp.dataset.part==='to'?'ساعت پایان':'ساعت شروع')+': <span dir="ltr">'+(PK.h!=null?fa(pad2(PK.h))+':'+fa(pad2(PK.mi||0)):'--:--')+'</span></span></div>'+
+  '<div class="pk-time">'+col('ساعت',hrs,PK.h,'timeh')+'<span class="pk-colon">:</span>'+col('دقیقه',mins,PK.mi,'timem')+'</div>'+
+  '<div class="pk-quick">'+quick.map(q=>'<button type="button" data-a="timeset" data-v="'+q[0]+'" title="'+q[1]+'"><span dir="ltr">'+fa(q[0])+'</span>'+(q[1]?' <small>'+q[1]+'</small>':'')+'</button>').join('')+'</div>'+
+  '<div class="pk-foot">'+(PK.inp&&PK.inp.value?'<button type="button" data-a="timeclear">پاک کردن</button>':'')+'<span style="flex:1"></span><button type="button" data-a="calclose">بستن</button><button type="button" class="go" data-a="timeok"'+(PK.h==null?' disabled':'')+'>تأیید</button></div>';
+ if(first||!PK.el)pkShell('pk-clock',html);else{const sc=[...PK.el.querySelectorAll('.pk-wheel')].map(w=>w.scrollTop);PK.el.innerHTML=html;PK.el.querySelectorAll('.pk-wheel').forEach((w,i)=>w.scrollTop=sc[i]);pkPlace();return}
+ PK.el.querySelectorAll('.pk-wheel').forEach(w=>{const on=w.querySelector('.on')||w.querySelector('[data-v="9"],[data-v="0"]');if(on)w.scrollTop=on.offsetTop-w.clientHeight/2+on.offsetHeight/2});
+ const f=PK.el.querySelector('.pk-wheel .on')||PK.el.querySelector('.pk-wheel button');if(f)f.focus({preventScroll:true});
+}
+function pkTimeSet(v){if(!PK.inp)return;pkCommit(PK.inp,v);sfx('date-pick',.4);pkClose()}
+const R4ACT={
+ sound:()=>soundToggle(),
+ calmonths:()=>{if(!PK.el)return;PK.mode=PK.mode==='months'?'days':'months';pkPaintDate()},
+ calmonth:b=>{PK.jm=+b.dataset.m;PK.mode='days';PK.kb=Math.min(PK.kb||1,jLen(PK.jy,PK.jm));pkPaintDate()},
+ calclear:()=>{if(PK.inp)pkCommit(PK.inp,'');pkClose()},
+ timeh:b=>{PK.h=+b.dataset.v;if(PK.mi==null)PK.mi=0;pkPaintTime()},
+ timem:b=>{PK.mi=+b.dataset.v;if(PK.h==null)PK.h=9;pkPaintTime()},
+ timeset:b=>pkTimeSet(b.dataset.v),
+ timeok:()=>{if(PK.h!=null)pkTimeSet(pad2(PK.h)+':'+pad2(PK.mi||0))},
+ timeclear:()=>{if(PK.inp)pkCommit(PK.inp,'');pkClose()},
+ pwtoggle:b=>{const i=document.querySelector('#lp');if(!i)return;const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eye-slash':'eye',22);b.setAttribute('aria-label',show?'پنهان کردن رمز':'نمایش رمز');b.setAttribute('aria-pressed',show);sfx('ui-toggle',.3)},
+ uni:b=>uniOpen(b),unix:()=>uniClose()
+};
+document.addEventListener('click',e=>{const t=e.target.closest('input[data-time]');if(t&&!t.disabled&&!t.readOnly){pkOpenTime(t)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('input[data-time]')&&!PK.el){const n=pkNormTime(t.value);if(n&&n!==t.value)t.value=n}});
+document.addEventListener('keydown',e=>{
+ const t=e.target;
+ if(t.matches&&t.matches('[data-cal]')&&!t.disabled&&['Enter',' ','ArrowDown'].includes(e.key)){e.preventDefault();openCal(t);return}
+ if(t.matches&&t.matches('input[data-time]')&&e.key==='ArrowDown'&&e.altKey){e.preventDefault();pkOpenTime(t);return}
+ if(!PK.el)return;
+ if(e.key==='Escape'){e.preventDefault();pkClose();return}
+ if(e.key==='Tab'&&PK.el.contains(t)){const f=[...PK.el.querySelectorAll('button:not([disabled]):not([tabindex="-1"])')];if(!f.length)return;const i=f.indexOf(t);
+  if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}return}
+ if(PK.kind==='date'&&PK.mode==='days'&&PK.el.contains(t)&&t.closest('.cal-grid')){
+  const m={ArrowLeft:1,ArrowRight:-1,ArrowUp:-7,ArrowDown:7}[e.key];
+  if(m){e.preventDefault();pkMoveKb(m);return}
+  if(e.key==='PageUp'){e.preventDefault();pkShift(-1)}else if(e.key==='PageDown'){e.preventDefault();pkShift(1)}
+ }
+});

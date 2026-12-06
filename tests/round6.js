@@ -50,7 +50,7 @@ module.exports=async function runRound6(H){
     else if(ty==='s'){const s=d.querySelector('select'),manual=d.querySelector('[data-city-text]:not([hidden])');if(manual&&!manual.value)manual.value='نمونه دستی شهر';else if(s&&s.selectedIndex<1&&s.options.length>1)s.selectedIndex=1}
     else if(ty==='d'){const i=d.querySelector('input');if(i&&!i.value)i.value=fa('1404')+'/'+fa('07')+'/'+fa('20')}
     else if(ty==='rl'){const i=d.querySelector('input');if(i&&!i.value){i.value='250000000';i.dispatchEvent(new Event('input',{bubbles:true}))}}
-    else if(ty==='tr'){d.querySelectorAll('input[type=time]').forEach((x,n)=>{if(!x.value)x.value=n?'10:30':'09:30'})}
+    else if(ty==='tr'){d.querySelectorAll('input[data-time]').forEach((x,n)=>{if(!x.value)x.value=n?'10:30':'09:30'})}
     else{
      const i=d.querySelector('input,textarea');if(!i||i.value||i.disabled||i.readOnly)return;
      const k=d.dataset.fk||'';

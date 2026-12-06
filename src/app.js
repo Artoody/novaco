@@ -324,7 +324,7 @@ function syncPlatform(disk) {
 addEventListener('storage', event => {if (event.key === KEY || event.key === null) syncPlatform()});
 if (dbChannel) dbChannel.onmessage = ()=>syncPlatform();
 if(!R4)setInterval(() => {syncPlatform(); logPeriodicScores()}, 3000);
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;const T=$('#toasts');T.appendChild(d);while(T.children.length>2)T.firstChild.remove();setTimeout(()=>d.remove(),3200)}
+function toast(t){r4ToastSound(String(t));const d=document.createElement('div');d.className='toast';d.textContent=t;const T=$('#toasts');T.appendChild(d);while(T.children.length>2)T.firstChild.remove();setTimeout(()=>d.remove(),3200)}
 
 const LV=[[0,'ستاره نوپا'],[80,'ستاره درخشان'],[200,'صورت فلکی'],[400,'کهکشان']];
 function lvl(p){let i=0;LV.forEach((l,k)=>{if(p>=l[0])i=k});const nx=LV[i+1];return{n:LV[i][1],i,pct:nx?Math.round((p-LV[i][0])/(nx[0]-LV[i][0])*100):100,nx}}
@@ -578,7 +578,7 @@ function formHTML(fid,vals,stage,ctx){
  return h+'</div>'}
 function parseTR(v){const m=en(v||'').match(/(\d{1,2}):(\d{2})(?:\s*(?:تا|[-–])\s*(\d{1,2}):(\d{2}))?/);return m?{fh:pad2(m[1]),fm:m[2],th:m[3]?pad2(m[3]):'',tm:m[4]||''}:{fh:'',fm:'',th:'',tm:''}}
 function trHTML(p,ro){
- const input=(key,label,h,m)=>'<label>'+label+' <input dir="ltr" type="time" data-part="'+key+'" value="'+(h&&m?h+':'+m:'')+'"'+(ro?' disabled':'')+'></label>';
+ const input=(key,label,h,m)=>'<label>'+label+' <input dir="ltr" type="text" inputmode="numeric" data-time="1" data-part="'+key+'" value="'+(h&&m?h+':'+m:'')+'" placeholder="--:--" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" autocomplete="off" aria-label="ساعت '+label+'"'+(ro?' disabled':'')+'></label>';
  return '<div class="tr">'+input('from','از',p.fh,p.fm)+input('to','تا',p.th,p.tm)+'</div>';
 }
 function isFileCol(name){return /فایل|رزومه|پیوست/.test(name||'')}
@@ -635,7 +635,7 @@ function check(box){const v=readF(box);let bad=0;
  box.querySelectorAll('.fld').forEach(d=>{const k=d.dataset.fk,ty=d.dataset.ty,x=v[k];let m='';
   const lab=fieldLab(d);
   if(!d.hidden){const empty=Array.isArray(x)?(ty==='tb'?!x.some(r=>r&&r.some(Boolean)):!x.length):!String(x||'').trim();
-   if(ty==='tr'&&d.querySelector('input[type=time]:valid')&&[...d.querySelectorAll('input[type=time]')].some(i=>i.value)&&!x)m='«'+lab+'»: هر دو ساعت لازم است';
+   if(ty==='tr'&&d.querySelector('input[data-time]:valid')&&[...d.querySelectorAll('input[data-time]')].some(i=>i.value)&&!x)m='«'+lab+'»: هر دو ساعت لازم است';
     else if(d.dataset.req&&empty)m='«'+lab+'» لازم است';
    else if(x&&ty==='m'&&!/^09\d{9}$/.test(en(x)))m='«'+lab+'»: شماره همراه ۱۱ رقمی با ۰۹';
    else if(x&&ty==='nid'&&!/^\d{10}$/.test(en(x)))m='«'+lab+'»: کد ملی ۱۰ رقمی';
@@ -693,7 +693,7 @@ function sample1(box){box.querySelectorAll('.fld').forEach(d=>{if(d.hidden||d.da
  else if(ty==='s'){const manual=d.querySelector('[data-city-text]:not([hidden])');if(manual){if(!manual.value)manual.value='نمونه';return}const s=d.querySelector('select');if(!s||s.options.length<2){delete d.dataset.done;return}if(s.selectedIndex<1)s.selectedIndex=1}
  else if(ty==='d'){const i=d.querySelector('input');if(i&&!i.value)i.value=fa('1405')+'/'+fa('09')+'/'+fa('01')}
  else if(ty==='rl'){const i=d.querySelector('input');if(i&&!i.value)i.value=fmtMoney('1000000')}
- else if(ty==='tr'){d.querySelectorAll('input[type=time]').forEach((i,n)=>{i.value=n?'11:00':'10:00'})}
+ else if(ty==='tr'){d.querySelectorAll('input[data-time]').forEach((i,n)=>{i.value=n?'11:00':'10:00'})}
  else{const i=d.querySelector('input,textarea');if(!i||i.value)return;i.value={m:'09120000000',nid:'0012345678',e:/ac/.test(i.placeholder||'')?'test@ut.ac.ir':'test@co.ir',n:'1000000',pw:d.dataset.fk==='etebar_secret'?'test-only-secret-1405':'demo1234',ta:'متن نمونه برای نمایش روند.'}[ty]||'نمونه'}});showIf(box)}
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.matches('[data-import-executors]')){
@@ -801,18 +801,18 @@ function defaultRoute() {
 function inboxItems() {return Object.hasOwn(DB.inbox, ME) ? DB.inbox[ME] : []}
 function platformHeader() {
  if (EX()?.termsPending) return '';
- if (!ME) return '<button class="nl" data-a="support">تماس با پشتیبانی نواکو</button>';
+ if (!ME) return '<button class="nl sup-btn" data-a="support" aria-label="تماس با پشتیبانی نواکو">'+ic('headset',20)+'<span>پشتیبانی</span></button>';
  const count = inboxItems().filter(m => !m.read).length;
- return '<button class="nl" data-a="inbox" aria-label="صندوق پیام"><span aria-hidden="true">🔔</span> صندوق پیام'+
+ return '<button class="nl" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+' صندوق پیام'+
   (count ? ' <span class="platform-badge">'+fa(count)+'</span>' : '')+'</button>'+
-  (isSupport() ? '' : '<button class="nl" data-a="support">تماس با پشتیبانی نواکو</button>')+
+  (isSupport() ? '' : '<button class="nl sup-btn" data-a="support">'+ic('headset',20)+'<span>تماس با پشتیبانی نواکو</span></button>')+
   '<details class="account-menu"><summary>'+esc(account()?.name || 'حساب نواکو')+'</summary><div>'+
   '<button class="nl" data-a="account">پروفایل</button>'+
   (account() ? '<button class="nl" data-a="accountedit">ویرایش اطلاعات</button><button class="nl" data-a="password">تغییر رمز عبور</button>' : '')+
   (isSupport()?'':'<button class="nl" data-a="requests">سوابق درخواست‌ها</button>')+
   '<button class="nl" data-a="inbox">صندوق پیام</button>'+
   (canRank()?'<button class="nl" data-a="rank">رتبه‌بندی شرکت‌های تابعه</button>':'')+
-  '<button class="nl" data-a="out">خروج از حساب</button></div></details>';
+  soundButton()+'<button class="nl" data-a="out">خروج از حساب</button></div></details>';
 }
 function V_inbox() {
  return '<section class="dash"><h2>صندوق پیام</h2><div class="list">'+
@@ -1008,21 +1008,33 @@ function header(){
  const u=U(), x=EX(), s=ST();
  const extras=platformHeader();
  const flow='<button class="nl" data-a="flow">نقشه فرایندها</button>';
+ const uni='<button class="nl uni-btn" type="button" data-a="uni" aria-label="جهان نواکو">'+ic('planet',20)+'<span>جهان نواکو</span></button>';
+ const logo='<img class="logo" src="'+media('logo')+'" alt="">';
  const out='<button class="nl out" data-a="out">خروج</button>';
- if(!ME) return '<header class="pub"><b class="brand" data-a="home"><span class="mark"></span>نواکو</b><nav>'+flow+'<button class="nl" data-a="login">ورود</button>'+extras+'</nav></header>';
- if(isSupport()) return '<header><b class="brand" data-a="support"><span class="mark"></span>نواکو <small>پشتیبان</small></b><nav>'+out+extras+'</nav></header>';
- if(ME==='admin'||s) return '<header><b class="brand" data-a="'+defaultRoute()+'"><span class="mark"></span>نواکو <small>'+
-  (s?(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':'کارشناس'):'پنل کارشناس')+'</small></b><nav>'+flow+out+extras+'</nav>'+whoMini(s?.name)+'</header>';
- if(x) return '<header><b class="brand"><span class="mark"></span>نواکو <small>متخصص</small></b><nav><span class="who-me">'+esc(x.name)+'</span>'+
+ if(!ME) return '<header class="pub"><b class="brand" data-a="home">'+logo+'نواکو</b><nav>'+uni+flow+extras+'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button></nav></header>';
+ if(isSupport()) return '<header><b class="brand" data-a="support">'+logo+'نواکو <small>پشتیبان</small></b><nav>'+out+extras+'</nav></header>';
+ if(ME==='admin'||s) return '<header><b class="brand" data-a="'+defaultRoute()+'">'+logo+'نواکو <small>'+
+  (s?(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':'کارشناس'):'پنل کارشناس')+'</small></b><nav>'+uni+flow+out+extras+'</nav>'+whoMini(s?.name)+'</header>';
+ if(x) return '<header><b class="brand">'+logo+'نواکو <small>متخصص</small></b><nav><span class="who-me">'+esc(x.name)+'</span>'+
   (x.termsPending?'':flow)+out+extras+'</nav>'+whoMini(x.name)+'</header>';
  const l=lvl(u.pts||0);
- return '<header><b class="brand" data-a="dash"><span class="mark"></span>نواکو</b><nav><span class="pts"><i></i>'+
-  fa(u.pts||0)+'، '+l.n+'</span><span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
+ return '<header><b class="brand" data-a="dash">'+logo+'نواکو</b><nav><span class="pts"><i></i>'+
+  fa(u.pts||0)+'، '+l.n+'</span>'+uni+'<span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
   '</small></span>'+out+extras+'</nav>'+whoMini(u.name)+'</header>';
 }
 function ring(p,a,b){const C=326.7;return '<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="rf" cx="60" cy="60" r="52" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-p/100)).toFixed(1)+'"/></svg><div><b>'+fa(p)+'٪</b><small>'+a+'</small>'+(b?'<em>'+b+'</em>':'')+'</div></div>'}
 function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود با کد و رمز اختصاصی نواکو'],['kb','شرکت دانش‌بنیان','فراخوان‌ها، تولید بار اول، اعتبار مالیاتی'],['nkb','شرکت غیر دانش‌بنیان','مسیر دانش‌بنیان شدن و اعتبار مالیاتی'],['fac','عضو هیئت علمی','شرکت در فراخوان‌های پژوهشی']];
- return '<section class="land"><div class="lhero"><div class="eclipse" aria-hidden="true"><i></i></div><p class="eyebrow">بازوی نوآوری هلدینگ اهداف</p><h1>در تاریکی، <em>نورِ تازه</em></h1><p class="lead">جایی که شرکت‌های اهداف، دانش‌بنیان‌ها و دانشگاه به هم می‌رسند. نقش خود را انتخاب کنید تا مسیرتان روشن شود.</p></div><div class="roles">'+R.map((r,i)=>'<button data-a="pick" data-r="'+r[0]+'"><span class="num">'+fa('0'+(i+1))+'</span><b>'+r[1]+'</b><span>'+r[2]+'</span><i class="arr">←</i></button>').join('')+'</div><div class="links"><button data-a="login">حساب دارم، ورود</button><span></span><button data-a="adminlogin">ورود کارشناس نواکو</button></div><p class="demo">نسخه عملیاتی برای بررسی فرم‌ها و روندها</p></section>'}
+ const svc=SVCS.filter(k=>SV[k]).map(k=>'<div>'+mimg(SVC_IMG[k]||'svc-knowledge','','')+'<span><b>'+SV[k].t+'</b><span>'+(SV[k].d||'')+'</span></span></div>').join('');
+ return '<section class="land r4-home">'+
+  '<div class="r4-hero"><div><p class="eyebrow">بازوی نوآوری هلدینگ اهداف</p><h1>نوآوری صنعت، <b>در یک مسیر روشن</b></h1><p class="lead">درخواست خدمات نواکو را ثبت کنید و هر مرحله را همین‌جا دنبال کنید. شرکت‌های اهداف، دانش‌بنیان‌ها و دانشگاه اینجا به هم می‌رسند.</p>'+
+  '<div class="act2"><button class="cta" data-a="login">'+ic('sign-in',20)+'ورود به نواکو</button><button class="gh" data-a="uni">'+ic('planet',20)+'جهان نواکو</button></div></div>'+
+  '<div class="r4-sea"><canvas data-sea role="img" aria-label="دریایی آرام از نقطه‌های نور که با حرکت موس یا لمس، موج ملایمی برمی‌دارد"></canvas><span class="sea-note" aria-hidden="true">موس را حرکت دهید یا لمس کنید</span></div></div>'+
+  '<div><div class="r4-sec-h"><h2>ثبت‌نام بر اساس نقش شما</h2><span>نقش خود را انتخاب کنید</span></div><div class="roles">'+R.map((r,i)=>'<button data-a="pick" data-r="'+r[0]+'">'+mimg(ROLE_IMG[r[0]],'rimg','')+'<span class="num">'+fa('0'+(i+1))+'</span><b>'+r[1]+'</b><span>'+r[2]+'</span><i class="arr" aria-hidden="true">←</i></button>').join('')+'</div></div>'+
+  '<div class="r4-band"><canvas data-stars aria-hidden="true"></canvas><div><h2>جهان نواکو: <b>همه‌ی شرکت‌ها و پیوندهایشان</b></h2><p>ساختار گروه سرمایه‌گذاری اهداف را مثل یک کهکشان ببینید: هر ستاره یک شرکت است و خط‌ها، رابطه‌ی مالکیت.</p>'+
+  '<div class="stats"><span><b>'+fa(139)+'</b>شرکت در ساختار گروه</span><span><b>'+fa(7)+'</b>سطح مالکیت</span><span><b>'+fa(SVCS.length)+'</b>خدمت نواکو</span></div></div><button class="cta" data-a="uni">'+ic('planet',20)+'دیدن جهان نواکو</button></div>'+
+  '<div><div class="r4-sec-h"><h2>خدمات نواکو</h2><span>'+fa(SVCS.length)+' خدمت</span></div><div class="r4-svc-list">'+svc+'</div></div>'+
+  '<div class="links"><button data-a="login">حساب دارم، ورود</button><button data-a="adminlogin">ورود کارشناس نواکو</button><button data-a="flow">نقشه فرایندها</button>'+soundButton()+'</div><p class="demo">نسخه عملیاتی برای بررسی فرم‌ها و روندها</p></section>'}
+
 function V_sub(){return '<section class="box"><h2>ورود شرکت تابعه اهداف</h2><p class="note">نام شرکت را انتخاب کنید. کد شرکت یک‌بارمصرف است؛ پس از آن نام کاربری و رمز خودتان را می‌سازید.</p><div class="g"><div class="fld w"><label>جستجوی نام شرکت</label><input id="sq" list="subl" placeholder="مثلاً: پتروشیمی"><datalist id="subl">'+DB.subs.map(s=>'<option value="'+esc(s.name)+'">').join('')+'</datalist></div><div class="fld"><label>کد شرکت</label><input id="sc" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="sp" type="password" dir="ltr"></div></div>'+(TEST_MODE?'<p class="note">نمایشی: کد و رمز شرکت را کارشناس نواکو می‌سازد (مثلاً ۱۰۰۱ / ۱۲۳۴).</p>':'<p class="note">کد و رمز شرکت را کارشناس نواکو در اختیار شما می‌گذارد.</p>')+'<button class="cta" data-a="sublogin">ادامه</button> </section>'}
 function V_reg(){const fid=S.role==='fac'?'regf':'regc';const lock=S.lockKeys||[];return '<section class="box"><h2>'+FORMS[fid].t+(S.role&&S.role!=='fac'?' ('+ROLES[S.role]+')':'')+'</h2>'+formHTML(fid,S.vals||{},null,{lockKeys:lock})+termsPanel()+'<div class="bar"><button class="cta" data-a="regsend">ادامه و دریافت کد تأیید</button>'+FILL_BTN+'</div></section>'}
 // R1 release: no SMS gateway yet, so the codes are shown in a clearly labelled demo-SMS box instead of a fixed 1234.
@@ -1045,13 +1057,21 @@ function V_otp(){
  const fac=S.role==='fac';
  const rows=fac?[['o1','کد پیامک‌شده به شماره همراه'],['o2','کد ارسال‌شده به ایمیل']]:[['o1','کد پیامک مدیر تحقیق و توسعه'],['o2','کد پیامک رابط'],['o3','کد ایمیل مدیر تحقیق و توسعه'],['o4','کد ایمیل رابط']];
  return '<section class="box"><h2>تأیید</h2>'+(TEST_MODE?'<p class="note">نمایشی: همه کدها ۱۲۳۴ است (پیامک و ایمیل واقعی پس از اتصال سامانه).</p>':otpDemoBox(rows))+'<div class="g">'+rows.map(r=>'<div class="fld"><label>'+r[1]+'</label><input id="'+r[0]+'" dir="ltr"></div>').join('')+'<div class="fld"><label>کپچا: <b class="cap">'+S.cap+'</b></label><input id="oc" dir="ltr"></div></div><button class="cta" data-a="otpok">تأیید و ساخت حساب</button></section>'}
-function V_login(){return '<section class="box"><h2>ورود</h2><div class="g"><div class="fld"><label>نام کاربری</label><input id="lu" dir="ltr"></div><div class="fld"><label>رمز عبور</label><input id="lp" type="password" dir="ltr"></div></div><button class="cta" data-a="dologin">ورود</button> </section>'}
+function V_login(){const ph=loginPhoto();
+ return '<section class="r4-login"><form autocomplete="on" novalidate><h2>ورود به نواکو</h2><p class="r4-type" aria-live="polite"></p>'+
+  '<div class="ff"><input id="lu" name="username" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder=" "><label for="lu">نام کاربری</label></div>'+
+  '<div class="ff pw"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" placeholder=" "><label for="lp">رمز عبور</label><button type="button" class="eye" data-a="pwtoggle" aria-label="نمایش رمز" aria-pressed="false">'+ic('eye',22)+'</button></div>'+
+  '<button class="cta" type="submit" data-a="dologin">'+ic('sign-in',20)+'ورود</button>'+
+  '<div class="r4-alt"><span>حساب ندارید؟</span><button type="button" data-a="home">ثبت‌نام بر اساس نقش</button><button type="button" data-a="pick" data-r="sub">ورود شرکت تابعه با کد</button></div></form>'+
+  '<figure class="r4-photo" style="margin:0">'+mimg(ph[0],'','')+mimg('logo','logo-w','')+'<figcaption><b>'+ph[1]+'</b><span>'+ph[2]+'</span></figcaption></figure></section>'}
+
 function V_dash(){const u=U(),l=lvl(u.pts||0),p=u.prof||{};
  const pct=p.done||p.s2?100:0;
  const meets=DB.cases.filter(c=>fbParticipant(c,u.id)&&c.meet&&c.meet[c.cur]).map(c=>'<li>'+meetTxt(c.meet[c.cur])+' — '+esc(stepOf(c).t)+' <button class="lnk" data-a="case" data-c="'+c.id+'">پرونده</button></li>');
  let h='<section class="dash"><div class="welcome"><div class="wt"><p class="eyebrow">'+ROLES[u.role]+'</p><h1>سلام، '+esc(u.name)+'</h1><p class="lead">'+(l.nx?'تا سطح «'+l.nx[1]+'» '+fa(l.nx[0]-u.pts)+' امتیاز فاصله دارید. با هر فرم، یک قدم نزدیک‌تر.':'به بالاترین سطح رسیده‌اید.')+'</p><div class="prof">';
  if(u.role==='fac')h+=(!p.done?'<button class="cta" data-a="prof">تکمیل پروفایل</button>':'<button class="gh" data-a="prof">تکمیل پروفایل</button>');
  h+='</div></div><div class="rings">'+ring(l.pct,'سطح «'+l.n+'»',fa(u.pts||0)+' امتیاز')+ring(pct,'پروفایل',u.role==='fac'?(p.done?'کامل':'شروع نشده'):(u.s2?'ثبت شده':'در ثبت‌نام'))+'</div></div>';
+ h+='<div class="uni-card"><canvas data-stars aria-hidden="true"></canvas><div><h3>جهان نواکو</h3><p>جایگاه شرکت‌ها در ساختار گروه اهداف و پیوندهایشان را مثل یک کهکشان ببینید.</p></div><button class="cta" data-a="uni">'+ic('planet',20)+'باز کردن جهان</button></div>';
  if(meets.length)h+='<div class="card meets"><h3>قرارهای پیش‌رو</h3><ul class="ml">'+meets.join('')+'</ul></div>';
  h+='<div class="sech"><h2>خدمات شما</h2><span>'+fa(ACCESS[u.role].length)+' خدمت</span></div><div class="svcs">';
  for(const k of ACCESS[u.role]){const sv=SV[k],my=DB.cases.filter(c=>fbParticipant(c,u.id)&&c.svc===k);const open=my.filter(c=>stepOf(c)&&(stepOf(c).k!=='end'||(k==='call'&&caseNotice(c))));
@@ -1062,7 +1082,7 @@ function V_dash(){const u=U(),l=lvl(u.pts||0),p=u.prof||{};
   else if(k==='fb')btn='<button class="cta" data-a="start" data-s="fb">'+(my.length?'درخواست جدید':'شروع درخواست')+'</button>';
   else if((k==='kbp'||k==='inv')&&open.length)btn='';
   else btn='<button class="cta" data-a="start" data-s="'+k+'">'+(my.some(c=>stepOf(c)&&stepOf(c).k==='end')?'درخواست جدید':'شروع')+'</button>';
-  h+='<div class="svc"><b>'+sv.t+'</b><p>'+(sv.d||'')+'</p>'+(st?'<small>'+st+'</small>':'')+my.map(c=>'<button class="row" data-a="case" data-c="'+c.id+'"><span>'+esc(caseTitle(c))+'</span><em>'+esc(pubStepTitle(c))+'</em></button>').join('')+btn+'</div>'}
+  h+='<div class="svc">'+mimg(SVC_IMG[k],'ico','')+'<b>'+sv.t+'</b><p>'+(sv.d||'')+'</p>'+(st?'<small>'+st+'</small>':'')+my.map(c=>'<button class="row" data-a="case" data-c="'+c.id+'"><span>'+esc(caseTitle(c))+'</span><em>'+esc(pubStepTitle(c))+'</em></button>').join('')+btn+'</div>'}
  h+='</div>';const oth=DB.cases.filter(c=>fbParticipant(c,u.id)&&SV[c.svc]&&SV[c.svc].hide);
  if(oth.length)h+='<h3>سایر پرونده‌ها</h3><div class="svcs"><div class="svc">'+oth.map(c=>'<button class="row" data-a="case" data-c="'+c.id+'"><span>'+esc(caseTitle(c))+'</span><em>'+esc(pubStepTitle(c))+'</em></button>').join('')+'</div></div>';
  return h+'</section>'}
@@ -1346,13 +1366,9 @@ function wrapFlowDoc(html){const parts=String(html||'').split(/(?=<h2\b)/i).filt
 function V_flow(){return '<section class="flow"><div class="ch"><h1>نواکو — نقشه استفاده و فرایندها</h1></div>'+wrapFlowDoc(FLOWDOC)+'</section>'}
 
 let CAL=null;
-function openCal(inp){const t=g2j(new Date().getFullYear(),new Date().getMonth()+1,new Date().getDate());CAL={inp,jy:t[0],jm:t[1]};paintCal()}
-function paintCal(){if(!CAL)return;const old=CAL.inp.parentNode.querySelector('.cal');if(old)old.remove();const {jy,jm}=CAL;const len=jLen(jy,jm);const g=j2g(jy,jm,1);const dow=new Date(g[0],g[1]-1,g[2]).getDay();const lead=(dow+1)%7;
- let grid='';for(let i=0;i<lead;i++)grid+='<button type="button" class="out" disabled></button>';
- for(let d=1;d<=len;d++)grid+='<button type="button" data-a="calday" data-d="'+d+'">'+fa(d)+'</button>';
- const el=document.createElement('div');el.className='cal';el.innerHTML='<div class="cal-hd"><button type="button" data-a="calprev">‹</button><b>'+JMON[jm-1]+' '+fa(jy)+'</b><button type="button" data-a="calnext">›</button></div><div class="cal-week">'+JW.map(x=>'<span>'+x+'</span>').join('')+'</div><div class="cal-grid">'+grid+'</div><div class="cal-foot"><button type="button" data-a="caltoday">امروز</button><button type="button" data-a="calclose">بستن</button></div>';
- CAL.inp.parentNode.appendChild(el)}
-function closeCal(){$$('.cal').forEach(n=>n.remove());CAL=null}
+function openCal(inp){CAL={inp};pkOpenDate(inp)}
+function paintCal(){if(PK.kind==='date')pkPaintDate()}
+function closeCal(){if(PK.el)pkClose(true);CAL=null}
 
 function prog(box){paintWordCounts(box);const ds=[...box.querySelectorAll('.fld[data-req="1"]')].filter(d=>!d.hidden);const v=readF(box);const ok=ds.filter(d=>{const x=v[d.dataset.fk];return Array.isArray(x)?x.length||x.some(r=>r&&r.some&&r.some(Boolean)):x}).length;const p=ds.length?Math.round(ok/ds.length*100):100;const e=box.querySelector('.fp');if(e){e.querySelector('i').style.width=p+'%';e.querySelector('small').textContent='پیشرفت این فرم: '+fa(p)+'٪، ذخیره خودکار'}}
 let _t;document.addEventListener('input',()=>{clearTimeout(_t);_t=setTimeout(autosave,400)});
@@ -1484,8 +1500,8 @@ const A={
   const v=S.vals;if(!S.terms)return go('reg',{role:S.role,vals:v,subCode:S.subCode,lockKeys:S.lockKeys});if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');if(S.subCode&&DB.subs.find(s=>s.code===S.subCode)?.used)return toast('این کد یک‌بارمصرف قبلاً استفاده شده است');const u={id:id('u'),role:S.role,name:v.name,user:v.user,pw:v.pw,reg:v,pts:0,prof:{},repo:{},terms:S.terms};DB.users.push(u);remember(u,v,'ثبت‌نام',true);setMe(u.id);pts(u,20,'ثبت‌نام');
   if(S.subCode){const s=DB.subs.find(x=>x.code===S.subCode);if(s){s.used=1;s.uid=u.id}}const otpSms=DB.sms.find(m=>m.id===S.otpSms);if(otpSms){otpSms.uid=u.id;inboxFromSms(otpSms)}notify(u.id,'ثبت‌نام','حساب شما ساخته شد.',undefined,'account');save();go('dash')},
  sublogin:()=>{const s=DB.subs.find(x=>x.name===$('#sq').value.trim());if(!s)return toast('شرکت پیدا نشد؛ از فهرست انتخاب کنید');if(en($('#sc').value)!==s.code||en($('#sp').value)!==s.pw)return toast('کد یا رمز شرکت اشتباه است');if(s.used)return toast('این کد یک‌بارمصرف است و قبلاً استفاده شده. با نام کاربری وارد شوید.');go('reg',{role:'sub',subCode:s.code,vals:{name:s.name},lockKeys:['name']})},
- dologin:()=>{const a=$('#lu').value.trim(),b=$('#lp').value;const u=DB.users.find(x=>x.user===a&&x.pw===b);if(u){setMe(u.id);return go('dash')}const x=DB.experts.find(y=>y.user===a&&y.pw===b);if(x){setMe(x.id);return go(x.termsPending?'terms':'exp')}const s=DB.staff.find(y=>y.user===a&&y.pw===b);if(s){setMe('s:'+s.id);return go(defaultRoute())}toast('نام کاربری یا رمز اشتباه است')},
- out:()=>{routeStates.clear();routeSession=Math.random().toString(36).slice(2);setMe(null);go('home')},dash:()=>go('dash'),
+ dologin:()=>{rememberLogin();const a=$('#lu').value.trim(),b=$('#lp').value;const u=DB.users.find(x=>x.user===a&&x.pw===b);if(u){setMe(u.id);return go('dash')}const x=DB.experts.find(y=>y.user===a&&y.pw===b);if(x){setMe(x.id);return go(x.termsPending?'terms':'exp')}const s=DB.staff.find(y=>y.user===a&&y.pw===b);if(s){setMe('s:'+s.id);return go(defaultRoute())}toast('نام کاربری یا رمز اشتباه است')},
+ out:()=>{sfx('logout',.4);routeStates.clear();routeSession=Math.random().toString(36).slice(2);setMe(null);go('home')},dash:()=>go('dash'),
  prof:()=>go('prof'),
  profsave:()=>{const u=U(),v=check($('.frm'));if(!v)return;u.prof=u.prof||{};u.prof.d=v;u.prof.done=1;u.prof.s1=1;u.prof.s2=1;remember(u,v,'پروفایل',false);if(u.role==='fac'){u.fst='wait';notify('admin','بررسی ثبت‌نام',u.name);pts(u,40,'تکمیل پروفایل');save();confirmSave('درخواست شما برای بررسی نزد کارشناس نواکو است');return go('wait')}pts(u,40,'تکمیل پروفایل');save();confirmSave('پروفایل شما به‌روز شد');go('dash')},
  callprof:()=>{const u=U(),v=check($('.frm'));if(!v)return;u.prof=u.prof||{};u.prof.d=Object.assign(u.prof.d||{},v);u.prof.done=1;u.prof.s2=1;remember(u,v,'پروفایل فراخوان',false);save();confirmSave('اکنون می‌توانید در فراخوان‌ها اعلام آمادگی کنید');go('calls')},
@@ -1593,13 +1609,14 @@ const A={
   },
   editCommitment:e=>{const field=e.closest('.fld');field.querySelector('input').readOnly=false;field.classList.remove('ro');e.remove()},
  fmrm:e=>{const ul=e.closest('.fm-list');let arr=[];try{arr=JSON.parse(decodeURIComponent(ul.dataset.files||'')||'[]')}catch(err){arr=[]}arr.splice(+e.dataset.i,1);ul.dataset.files=encodeURIComponent(JSON.stringify(arr));ul.innerHTML=multiFileItems(arr,false);autosave()},
- calprev:()=>{if(!CAL)return;CAL.jm--;if(CAL.jm<1){CAL.jm=12;CAL.jy--}paintCal()},
- calnext:()=>{if(!CAL)return;CAL.jm++;if(CAL.jm>12){CAL.jm=1;CAL.jy++}paintCal()},
- caltoday:()=>{if(!CAL)return;const t=g2j(new Date().getFullYear(),new Date().getMonth()+1,new Date().getDate());CAL.inp.value=fa(t[0])+'/'+fa(pad2(t[1]))+'/'+fa(pad2(t[2]));closeCal()},
- calday:e=>{if(!CAL)return;CAL.inp.value=fa(CAL.jy)+'/'+fa(pad2(CAL.jm))+'/'+fa(pad2(e.dataset.d));closeCal()},
- calclose:()=>closeCal(),
+ calprev:()=>{if(PK.kind==='date')pkShift(-1)},
+ calnext:()=>{if(PK.kind==='date')pkShift(1)},
+ caltoday:()=>{if(PK.kind!=='date')return;const t=pkToday();PK.jy=t[0];PK.jm=t[1];pkDay(t[2]);CAL=null},
+ calday:e=>{if(PK.kind!=='date')return;pkDay(+e.dataset.d);CAL=null},
+ calclose:()=>{pkClose();CAL=null},
  reset:()=>{if(ME!=='admin'||!TEST_MODE)return;if(confirm('همه داده‌های نمایشی پاک شود؟')){localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-bak');DB=dbDefaults(seed());save(true);render()}},
 };
+Object.assign(A,R4ACT);
 
  // R4 API: the browser's DB is a versioned server projection. The demo retains localStorage.
 let r4Identity=null, r4Stream=null, r4Queued=false, r4Saving=null;
@@ -1763,7 +1780,7 @@ let r4Subsidiary=null;
 function r4WireActions(){
  const handlers={
   adminlogin:r4AdminLogin,
-  dologin:()=>r4Login($('#lu').value,$('#lp').value),
+  dologin:()=>{rememberLogin();return r4Login($('#lu').value,$('#lp').value)},
   out:async()=>{
    if(r4Saving)await r4Saving;
    await r4Request('/logout',{method:'POST',body:{}});
@@ -1841,7 +1858,7 @@ if(R4)r4WireActions();
 document.addEventListener('click',e=>{
  const calInp=e.target.closest('[data-cal]');
  if(calInp&&!calInp.disabled){openCal(calInp);return}
- if(!e.target.closest('.cal'))closeCal();
+ if(!e.target.closest('.cal,input[data-time]'))closeCal();
  const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();
   if(!R4&&['ufrm','udec','uvid','afrm','adec','ado','ateam','mset','chatsend','xsend','xready'].includes(b.dataset.a)){
    const disk=storedDB();const cid=S.c||b.dataset.c;
@@ -1896,6 +1913,7 @@ function render(){
  $('#app').innerHTML=header()+'<main>'+back+v()+back+'</main>';
  $$('.frm').forEach(b=>{bindCities(b);showIf(b);prog(b);bindSelFull(b);bindSecNav(b)});
  refreshCommitment();
+ r4After();
 }
 S=restoreRoute(history.state);
 render();

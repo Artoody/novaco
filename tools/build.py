@@ -9,12 +9,21 @@ Writes a release, a demo and an API-enabled release:
 import os
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd=lambda f:open(os.path.join(R,'src',f),encoding='utf-8').read()
+import base64,json
 t=rd('shell.html')
-for k,f in [('FONTS','fonts.css'),('FORMS','forms.js'),('FLOWS','flows.js'),('DOC','doc.html'),('APP','app.js')]:
+for k,f in [('FONTS','fonts.css'),('THEME','theme.css'),('FORMS','forms.js'),('FLOWS','flows.js'),('DOC','doc.html'),('R4UI','r4ui.js'),('UNIVERSE','universe.js'),('APP','app.js')]:
     s=rd(f)
     if k=='DOC': s=s.replace('`','\\`').replace('${','\\${')
     t=t.replace('%%'+k+'%%',s)
-assert '%%' not in t,'unreplaced placeholder'
+# media: small webp images and mp3 interface sounds from src/media, embedded as data URIs
+MD=os.path.join(R,'src','media');media={}
+for f in sorted(os.listdir(MD)):
+    n,ext=os.path.splitext(f);mime={'.webp':'image/webp','.mp3':'audio/mpeg'}.get(ext)
+    if not mime: continue
+    media[('snd:' if ext=='.mp3' else '')+n]='data:'+mime+';base64,'+base64.b64encode(open(os.path.join(MD,f),'rb').read()).decode()
+t=t.replace('%%MEDIA%%','const MEDIA='+json.dumps(media,separators=(',',':'))+';').replace('%%ICON%%',media.get('logo',''))
+assert '%%' not in t.replace('%%THREE%%',''),'unreplaced placeholder'
+t=t.replace('%%THREE%%',open(os.path.join(R,'src','vendor','three.min.js'),encoding='utf-8').read())
 FLAG='const TEST_MODE=true;'
 assert t.count(FLAG)==1,'TEST_MODE flag missing'
 release=t.replace(FLAG,'const TEST_MODE=false;')
