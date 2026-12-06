@@ -166,7 +166,7 @@ function uniDom(){
   '<div class="unav" aria-live="polite"></div>'+
   '<div class="xfoot"><ul class="lgd" aria-label="راهنما"><li><i class="d-g"></i>گروه</li><li><i class="d-a"></i>فعال</li><li><i class="d-s"></i>پوسته</li><li><i class="d-i"></i>غیرفعال</li></ul></div></aside>'+
   '<div class="uhint" aria-hidden="true"><span>کشیدن برای چرخاندن</span><span>اسکرول یا دو انگشت برای بزرگ‌نمایی</span><span>کلیک روی ستاره برای دیدن زیرمجموعه‌ها</span></div>'+
-  '<div class="utip" role="status" aria-live="polite"></div><div class="ulabs" aria-hidden="true"></div>';
+  '<div class="utip" role="status" aria-live="polite"></div><div class="ulabs" aria-hidden="true"></div><p class="uload">جهان نواکو آماده می‌شود…</p>';
  document.body.appendChild(d);UNI.dom=d;
  d.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();const r=d.querySelector('.ures');if(!r.hidden){r.hidden=true;return}const g=UNI.gl;if(g&&g.E.sel&&g.E.sel!==g.root)g.select(g.E.sel.parent);else uniClose();return}
@@ -180,8 +180,8 @@ function uniOpen(btn){
  const full=Math.hypot(Math.max(UNI.x,innerWidth-UNI.x),Math.max(UNI.y,innerHeight-UNI.y))+20;
  UNI.open=true;UNI.busy=true;d.classList.add('on');
  try{history.pushState(Object.assign({},history.state,{uni:1}),'',location.href)}catch(e){}document.documentElement.style.overflow='hidden';
- if(!UNI.gl)uniBuild();
  if(UNI.gl)UNI.gl.enter();
+ else{d.classList.add('loading');loadThree().then(()=>{if(!UNI.gl)uniBuild();d.classList.remove('loading');if(UNI.open&&UNI.gl)UNI.gl.enter()})}
  sfx('universe-open',.45);
  const c={r:R4_REDUCED?full:0};const paint=()=>{d.style.clipPath='circle('+c.r.toFixed(1)+'px at '+UNI.x+'px '+UNI.y+'px)'};paint();
  uniTween(c,{r:full},R4_REDUCED?0:1.05,{update:paint,done(){d.style.clipPath='none';UNI.busy=false;d.querySelector('.uni-x').focus({preventScroll:true})}});

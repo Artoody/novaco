@@ -1028,7 +1028,9 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
  return '<section class="land r4-home">'+
   '<div class="r4-hero"><div><p class="eyebrow">بازوی نوآوری هلدینگ اهداف</p><h1>نوآوری صنعت، <b>در یک مسیر روشن</b></h1><p class="lead">درخواست خدمات نواکو را ثبت کنید و هر مرحله را همین‌جا دنبال کنید. شرکت‌های اهداف، دانش‌بنیان‌ها و دانشگاه اینجا به هم می‌رسند.</p>'+
   '<div class="act2"><button class="cta" data-a="login">'+ic('sign-in',20)+'ورود به نواکو</button><button class="gh" data-a="uni">'+ic('planet',20)+'جهان نواکو</button></div></div>'+
-  '<div class="r4-sea"><canvas data-sea role="img" aria-label="دریایی آرام از نقطه‌های نور که با حرکت موس یا لمس، موج ملایمی برمی‌دارد"></canvas><span class="sea-note" aria-hidden="true">موس را حرکت دهید یا لمس کنید</span></div></div>'+
+  '<figure class="r4-journey" data-pd-box><canvas data-pd data-interval="7500" role="img" aria-label="عکس‌هایی از سراسر ایران که پایینشان به دریایی از نقطه‌های نور می‌رسد"></canvas>'+
+  '<figcaption class="pd-cap" aria-live="polite"></figcaption><div class="pd-map r4-glass" data-iran></div>'+
+  '<div class="pd-ctl"><button type="button" data-pd="prev" aria-label="عکس قبلی">'+ic('caret-right',18)+'</button><button type="button" data-pd="pause" aria-label="توقف" aria-pressed="false">'+ic('pause',18)+'</button><button type="button" data-pd="next" aria-label="عکس بعدی">'+ic('caret-left',18)+'</button></div></figure></div></div>'+
   '<div><div class="r4-sec-h"><h2>ثبت‌نام بر اساس نقش شما</h2><span>نقش خود را انتخاب کنید</span></div><div class="roles">'+R.map((r,i)=>'<button data-a="pick" data-r="'+r[0]+'">'+mimg(ROLE_IMG[r[0]],'rimg','')+'<span class="num">'+fa('0'+(i+1))+'</span><b>'+r[1]+'</b><span>'+r[2]+'</span><i class="arr" aria-hidden="true">←</i></button>').join('')+'</div></div>'+
   '<div class="r4-band"><canvas data-stars aria-hidden="true"></canvas><div><h2>جهان نواکو: <b>همه‌ی شرکت‌ها و پیوندهایشان</b></h2><p>ساختار گروه سرمایه‌گذاری اهداف را مثل یک کهکشان ببینید: هر ستاره یک شرکت است و خط‌ها، رابطه‌ی مالکیت.</p>'+
   '<div class="stats"><span><b>'+fa(139)+'</b>شرکت در ساختار گروه</span><span><b>'+fa(7)+'</b>سطح مالکیت</span><span><b>'+fa(SVCS.length)+'</b>خدمت نواکو</span></div></div><button class="cta" data-a="uni">'+ic('planet',20)+'دیدن جهان نواکو</button></div>'+
@@ -1057,13 +1059,13 @@ function V_otp(){
  const fac=S.role==='fac';
  const rows=fac?[['o1','کد پیامک‌شده به شماره همراه'],['o2','کد ارسال‌شده به ایمیل']]:[['o1','کد پیامک مدیر تحقیق و توسعه'],['o2','کد پیامک رابط'],['o3','کد ایمیل مدیر تحقیق و توسعه'],['o4','کد ایمیل رابط']];
  return '<section class="box"><h2>تأیید</h2>'+(TEST_MODE?'<p class="note">نمایشی: همه کدها ۱۲۳۴ است (پیامک و ایمیل واقعی پس از اتصال سامانه).</p>':otpDemoBox(rows))+'<div class="g">'+rows.map(r=>'<div class="fld"><label>'+r[1]+'</label><input id="'+r[0]+'" dir="ltr"></div>').join('')+'<div class="fld"><label>کپچا: <b class="cap">'+S.cap+'</b></label><input id="oc" dir="ltr"></div></div><button class="cta" data-a="otpok">تأیید و ساخت حساب</button></section>'}
-function V_login(){const ph=loginPhoto();
- return '<section class="r4-login"><form autocomplete="on" novalidate><h2>ورود به نواکو</h2><p class="r4-type" aria-live="polite"></p>'+
-  '<div class="ff"><input id="lu" name="username" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder=" "><label for="lu">نام کاربری</label></div>'+
+function V_login(){
+ return '<section class="r4-login2" data-pd-box><canvas data-pd data-melt=".5" role="img" aria-label="عکسی از ایران که پایینش به دریایی از نقطه‌های نور می‌رسد"></canvas><figcaption class="pd-cap" aria-live="polite"></figcaption>'+
+  '<form class="r4-hz" autocomplete="on" novalidate><div class="hz-head"><h2>ورود به نواکو</h2><p class="r4-type" aria-live="polite"></p></div>'+
+  '<div class="hz-row"><div class="ff"><input id="lu" name="username" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder=" "><label for="lu">نام کاربری</label></div>'+
   '<div class="ff pw"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" placeholder=" "><label for="lp">رمز عبور</label><button type="button" class="eye" data-a="pwtoggle" aria-label="نمایش رمز" aria-pressed="false">'+ic('eye',22)+'</button></div>'+
-  '<button class="cta" type="submit" data-a="dologin">'+ic('sign-in',20)+'ورود</button>'+
-  '<div class="r4-alt"><span>حساب ندارید؟</span><button type="button" data-a="home">ثبت‌نام بر اساس نقش</button><button type="button" data-a="pick" data-r="sub">ورود شرکت تابعه با کد</button></div></form>'+
-  '<figure class="r4-photo" style="margin:0">'+mimg(ph[0],'','')+mimg('logo','logo-w','')+'<figcaption><b>'+ph[1]+'</b><span>'+ph[2]+'</span></figcaption></figure></section>'}
+  '<button class="cta" type="submit" data-a="dologin">'+ic('sign-in',20)+'ورود</button></div>'+
+  '<div class="r4-alt"><span>حساب ندارید؟</span><button type="button" data-a="home">ثبت‌نام بر اساس نقش</button><button type="button" data-a="pick" data-r="sub">ورود شرکت تابعه با کد</button></div></form></section>'}
 
 function V_dash(){const u=U(),l=lvl(u.pts||0),p=u.prof||{};
  const pct=p.done||p.s2?100:0;

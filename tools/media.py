@@ -23,8 +23,6 @@ img(logo,'logo',176,90)
 for f in glob.glob(A+'/icons/svc-*.png'): img(f,os.path.basename(f)[:-4],208,82)
 for f in glob.glob(A+'/roles/role-*.png'): img(f,os.path.basename(f)[:-4],240,82)
 for f in glob.glob(A+'/states/*.png'): img(f,os.path.basename(f)[:-4],360,80)
-for n in ['01-petrochem','03-copper','04-power','06-cleanroom','07-port','09-pharma']:
-    img(A+'/photos/photo-'+n+'.jpg','photo-'+n,1200,58,800)
 # sounds: name -> (source glob, seconds)
 S={'ui-tap-1':('A_very_soft_single_g_#4*',.32),'ui-tap-2':('A_very_soft_single_g_#1*',.32),'ui-tap-3':('A_very_soft_single_g_#3*',.32),
    'ui-toggle-1':('Gentle_soft_click_of_#2-17965132*',.35),'ui-toggle-2':('Gentle_soft_click_of_#1*',.35),

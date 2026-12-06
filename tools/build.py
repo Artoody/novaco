@@ -22,8 +22,14 @@ for f in sorted(os.listdir(MD)):
     if not mime: continue
     media[('snd:' if ext=='.mp3' else '')+n]='data:'+mime+';base64,'+base64.b64encode(open(os.path.join(MD,f),'rb').read()).decode()
 t=t.replace('%%MEDIA%%','const MEDIA='+json.dumps(media,separators=(',',':'))+';').replace('%%ICON%%',media.get('logo',''))
-assert '%%' not in t.replace('%%THREE%%',''),'unreplaced placeholder'
-t=t.replace('%%THREE%%',open(os.path.join(R,'src','vendor','three.min.js'),encoding='utf-8').read())
+# client photos (manifest with tiny placeholders inline, full images as files) and the Iran outline
+t=t.replace('%%PHOTOS%%','const PHOTOS='+open(os.path.join(R,'src','photos','manifest.json'),encoding='utf-8').read()+';const IRAN='+open(os.path.join(MD,'iran.json')).read()+';')
+assert '%%' not in t,'unreplaced placeholder'
+import shutil
+os.makedirs(os.path.join(R,'dist','media','photos'),exist_ok=True)
+shutil.copy(os.path.join(R,'src','vendor','three.min.js'),os.path.join(R,'dist','media','three.min.js'))
+for f in os.listdir(os.path.join(R,'src','photos')):
+    if f.endswith('.webp'):shutil.copy(os.path.join(R,'src','photos',f),os.path.join(R,'dist','media','photos',f))
 FLAG='const TEST_MODE=true;'
 assert t.count(FLAG)==1,'TEST_MODE flag missing'
 release=t.replace(FLAG,'const TEST_MODE=false;')
