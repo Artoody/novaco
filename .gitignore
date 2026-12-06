@@ -5,3 +5,4 @@ test-results/
 docs/client-files/
 debug.log
 __pycache__/
+dist/media/
