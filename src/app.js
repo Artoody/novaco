@@ -845,7 +845,7 @@ function V_requests() {
    const last = [...(c.log || [])].reverse().find(l => !isStaffStep(SVt(c).st.find(x => x.id === l.s)));
    const status = s.k !== 'end' ? 'در جریان' : s.id === 'xrej' ? 'رد شده' : 'پایان‌یافته';
    return '<article class="row"><div><strong>'+esc(caseTitle(c))+'</strong><p>'+
-    esc(status+'، '+c.at+'، '+pubStepTitle(c))+'</p>'+(last?.st ? '<small>آخرین اقدام: '+esc(last.st)+'</small>' : '')+'</div>'+
+    esc(status+'، '+fdt(c.at)+'، '+pubStepTitle(c))+'</p>'+(last?.st ? '<small>آخرین اقدام: '+esc(last.st)+'</small>' : '')+'</div>'+
     caseLink(c)+'</article>';
   }).join('') || '<p class="muted">درخواستی ثبت نشده است.</p>')+'</div></section>';
 }
@@ -911,7 +911,7 @@ function V_sms() {
    const recipient = DB.users.find(u => u.id === m.uid) || DB.experts.find(x => x.id === m.uid) ||
     DB.staff.find(s => 's:'+s.id === m.uid);
    return '<article class="row"><div><strong>'+esc(m.title)+'</strong><p>'+esc(m.text)+'</p></div><small>'+
-    esc([recipient?.name, ...(m.mobiles || []).map(fa), m.at].filter(Boolean).join('، '))+'</small></article>';
+    esc([recipient?.name, ...(m.mobiles || []).map(fa), fdt(m.at)].filter(Boolean).join('، '))+'</small></article>';
   }).join('') || '<p class="muted">گزارشی نیست.</p>')+'</div></section>';
 }
 
@@ -932,7 +932,7 @@ function V_support() {
  }).join('');
  const conversation = selected ? '<div class="chat">'+selected.messages.map(m =>
   '<div class="msg '+(m.support?'n':'u')+'">'+esc(m.text)+'<span class="when">'+
-  esc(m.by+'، '+m.at)+'</span></div>').join('')+'</div>' : '';
+  esc(m.by+'، '+fdt(m.at))+'</span></div>').join('')+'</div>' : '';
  const subject = !selected ? '<label for="support-topic">موضوع</label><select id="support-topic">'+
   topics.map(([key,label]) => '<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select>' : '';
  return '<section class="dash"><h2>تماس با پشتیبانی نواکو</h2><dl class="dsheet">'+
@@ -1130,10 +1130,10 @@ function V_pdp(){const p=DB.plans.find(x=>x.id===S.p);if(!p)return '<section cla
  const slide='<div class="slides"><div class="slides-main">'+(src?'<'+( /^data:video/.test(src)?'video controls':'img')+' src="'+esc(src)+'" alt=""></'+( /^data:video/.test(src)?'video':'img')+'>':esc(cur?blobOf(cur).n:(p.t||'')))+'</div><button type="button" class="prev" data-a="slidenav" data-dir="-1">›</button><button type="button" class="next" data-a="slidenav" data-dir="1">‹</button><div class="slides-dots">'+media.map((_,n)=>'<button type="button" data-a="slide" data-i="'+n+'" class="'+(n===i?'on':'')+'"></button>').join('')+'</div></div>';
  return '<section class="pdp"><div class="pdp-info"><div class="meta"><span>'+esc(d.ptype||'')+'</span><span>'+esc(d.ind||'')+'</span><span>ارائه‌دهنده: '+esc(p.co||'')+'</span></div><h2>'+esc(p.t)+'</h2><p class="desc">'+esc(d.txt||'')+'</p>'+(d.extra?'<p class="desc">'+esc(d.extra)+'</p>':'')+'<div class="bar">'+(d.cat?fileA(d.cat).replace('دانلود','دانلود کاتالوگ'):'')+(own?'<button class="gh" data-a="pedit" data-p="'+p.id+'">ویرایش</button><button class="gh" data-a="pdel" data-p="'+p.id+'">حذف</button>':'<button class="cta ok" data-a="preqgo">ثبت درخواست</button>')+'</div></div>'+slide+'</section>'}
 function V_order(){const p=DB.plans.find(x=>x.id===S.p)||{};const d=p.d||{};return '<section class="box"><h2>ثبت درخواست</h2><p>شما در حال ثبت سفارش برای '+esc(p.t||'')+' ('+esc(d.ptype||'محصول')+') از شرکت '+esc(p.co||'')+' هستید.</p>'+(d.cat?'<p>'+fileA(d.cat)+'</p>':'')+'<div class="fld w"><label>توضیحات تکمیلی خود را وارد نمایید</label><textarea id="onote" rows="3"></textarea></div><div class="bar"><button class="cta" data-a="orderok">ثبت نهایی درخواست</button><button class="gh" data-a="pdp" data-p="'+p.id+'">بازگشت به صفحه محصول</button></div><p class="note">پس از ثبت نهایی، درخواست شما توسط کارشناسان نواکو بررسی شده و به زودی با شما تماس گرفته می‌شود.</p></section>'}
-function V_orders(){const u=U();const rows=DB.cases.filter(c=>fbParticipant(c,u.id)&&c.svc==='preq');return '<section class="dash"><h2>سفارش‌های من</h2><div class="list">'+(rows.map(c=>{const p=DB.plans.find(x=>x.id===c.plan);return '<button class="row" data-a="case" data-c="'+c.id+'"><span>'+esc(c.at)+'، '+esc(p?p.t:'')+'</span><em>'+esc(pubStepTitle(c))+'</em></button>'}).join('')||'<p class="muted">سفارشی نیست.</p>')+'</div></section>'}
+function V_orders(){const u=U();const rows=DB.cases.filter(c=>fbParticipant(c,u.id)&&c.svc==='preq');return '<section class="dash"><h2>سفارش‌های من</h2><div class="list">'+(rows.map(c=>{const p=DB.plans.find(x=>x.id===c.plan);return '<button class="row" data-a="case" data-c="'+c.id+'"><span>'+esc(fdt(c.at))+'، '+esc(p?p.t:'')+'</span><em>'+esc(pubStepTitle(c))+'</em></button>'}).join('')||'<p class="muted">سفارشی نیست.</p>')+'</div></section>'}
 function V_pedit(){const p=DB.plans.find(x=>x.id===S.p);if(!p)return '';return '<section class="box"><h2>ویرایش</h2>'+formHTML('pl1',p.d||{},null,{user:U(),lock:false})+'<div class="bar"><button class="cta" data-a="psave">ذخیره</button>'+FILL_BTN+'</div></section>'}
 function V_prof(){const u=U(),fid=needProfile(u);return '<section class="box"><h2>تکمیل پروفایل</h2><p class="note">اطلاعات هویتی قبلاً در ثبت‌نام گرفته شده است.</p>'+formHTML(fid,(u.prof||{}).d,null,{user:u,lock:true})+'<div class="bar"><button class="cta" data-a="profsave">ذخیره</button>'+FILL_BTN+'</div></section>'}
-function chatBox(c,s,admin){const th=(c.thread&&c.thread[s.id])||[];let h='<div class="act"><h3>'+esc(s.t)+'</h3><div class="chat">'+th.map(m=>'<div class="msg '+(m.by==='n'?'n':'u')+'">'+esc(m.t||'')+(m.file?'<div class="att">'+fileA(m.file)+'</div>':'')+'<span class="when">'+esc(m.at)+'</span></div>').join('')+'</div><div class="chat-compose"><textarea id="chatt" placeholder="پیام"></textarea><label class="file"><input type="file" id="chatf" data-fn=""><b>پیوست</b><em></em></label><button class="cta" data-a="chatsend">ارسال</button></div>';
+function chatBox(c,s,admin){const th=(c.thread&&c.thread[s.id])||[];let h='<div class="act"><h3>'+esc(s.t)+'</h3><div class="chat">'+th.map(m=>'<div class="msg '+(m.by==='n'?'n':'u')+'">'+esc(m.t||'')+(m.file?'<div class="att">'+fileA(m.file)+'</div>':'')+'<span class="when">'+esc(fdt(m.at))+'</span></div>').join('')+'</div><div class="chat-compose"><textarea id="chatt" placeholder="پیام"></textarea><label class="file"><input type="file" id="chatf" data-fn=""><b>پیوست</b><em></em></label><button class="cta" data-a="chatsend">ارسال</button></div>';
  if(admin&&s.o&&canEdit(c.svc))h+='<div class="bar">'+s.o.map((o,i)=>'<button class="'+(i?'gh':'cta')+'" data-a="adec" data-i="'+i+'">'+esc(o[0])+'</button>').join('')+'</div>';
  else if(admin&&s.o)h+='<p class="note ro">مشاهده گفتگو؛ پایان حلقه فقط برای کارشناس مسئول.</p>';
  return h+'</div>'}
