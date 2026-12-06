@@ -440,16 +440,34 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
 @media(max-width:600px){.flow{padding:24px 18px}button.flow-sum{padding:14px 16px}}
 
 /* ===== edge chrome: shared navy glass, glued to the right screen edge with curved fillets ===== */
-:root{--dk1:#0B1078;--dk2:#020887;--dk3:#01055C}
-@media(min-width:901px){
- body.edge-on main{max-width:min(1180px,calc(100vw - 152px))}
- body.dock-on main{max-width:min(1180px,calc(100vw - 210px))}
+:root{--dk1:#0B1078;--dk2:#020887;--dk3:#01055C;--dock-width:88px;--edge-gap:10px;--back-bottom:28px;--back-height:58px}
+/* Reserve space in the document; the fixed controls remain outside #app. */
+@media screen{
+ body.edge-on #app{
+  --back-gutter:calc(var(--back-width,60px) + var(--edge-gap));
+  --back-depth:calc(var(--back-height) + var(--back-bottom) + env(safe-area-inset-bottom,0px));
+ }
+ body.dock-on #app{
+  --dock-gutter:calc(var(--dock-width) + var(--edge-gap));
+  --dock-right:var(--dock-gutter);
+  --dock-depth:var(--dock-height,0px);
+ }
+ body.dock-on:has(> .dock.l) #app{--dock-left:var(--dock-gutter);--dock-right:0px}
+ body.edge-on.dock-on:has(> .dock.merged) #app{--dock-depth:calc(var(--dock-height,0px) + var(--back-depth))}
+ body:is(.edge-on,.dock-on) #app{
+  padding-left:var(--dock-left,0px);
+  padding-right:max(var(--dock-right,0px),var(--back-gutter,0px));
+  padding-bottom:calc(max(var(--back-depth,0px),var(--dock-depth,0px)) + var(--edge-gap));
+ }
+ body:is(.edge-on,.dock-on) #app .tabs[aria-label]>button{
+  max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;
+ }
 }
 /* back button: a notch that slides out of the edge; the label opens on hover and peeks once on arrival */
-.edge-back{position:fixed;z-index:44;right:0;bottom:calc(28px + env(safe-area-inset-bottom,0px));margin:0;transform:translateX(110%);visibility:hidden;
+.edge-back{position:fixed;z-index:44;right:0;bottom:calc(var(--back-bottom) + env(safe-area-inset-bottom,0px));margin:0;transform:translateX(110%);visibility:hidden;
  transition:transform .6s var(--ease),visibility 0s linear .6s}
 .edge-back.on{transform:none;visibility:visible;transition:transform .6s var(--ease)}
-.eb{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;height:58px;padding:0 18px 0 20px;border-radius:29px 0 0 29px;cursor:pointer;color:#fff;
+.eb{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;height:var(--back-height);padding:0 18px 0 20px;border-radius:29px 0 0 29px;cursor:pointer;color:#fff;
  background:linear-gradient(180deg,var(--dk1),var(--dk2) 60%,var(--dk3));box-shadow:inset 1px 1px 0 rgba(255,255,255,.16),-16px 14px 36px -18px rgba(2,8,135,.7);transition:padding .45s var(--ease)}
 .eb::before,.eb::after{content:'';position:absolute;right:0;width:20px;height:20px;pointer-events:none}
 .eb::before{bottom:100%;background:radial-gradient(circle at 0 0,transparent 19.5px,var(--dk1) 20px)}
@@ -473,7 +491,7 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
 .dk-bar::before,.dk-bar::after{content:'';position:absolute;right:0;width:24px;height:24px;pointer-events:none}
 .dk-bar::before{bottom:100%;background:radial-gradient(circle at 0 0,transparent 23.5px,var(--dk1) 24px)}
 .dk-bar::after{top:100%;background:radial-gradient(circle at 0 100%,transparent 23.5px,var(--dk3) 24px)}
-.dock.open .dk-bar{width:88px;padding:16px 0 6px}
+.dock.open .dk-bar{width:var(--dock-width);padding:16px 0 6px}
 .dk-cover{all:unset;position:absolute;inset:0;z-index:2;cursor:pointer;border-radius:inherit}
 .dk-cover:focus-visible{outline:2px solid var(--tea);outline-offset:-4px}
 .dk-list{display:flex;flex-direction:column}
@@ -528,11 +546,10 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
 .dk-panel [aria-checked=true] .sw::after{transform:translateX(-16px)}
 .dock:not(.ready),.dock:not(.ready) *{transition:none!important}
 @media(max-width:600px){
+ :root{--dock-width:80px;--back-bottom:18px;--back-height:54px}
  .dock{top:52%;gap:26px}
- .dock.open .dk-bar{width:80px}
  .dk-panel{width:220px;right:calc(100% + 10px)}
- .edge-back{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
- .eb{height:54px;padding:0 15px 0 17px}
+ .eb{padding:0 15px 0 17px}
 }
 @media (prefers-reduced-motion:reduce){.dock,.edge-back,.dk-bar,.dk-rest,.dk-rest .dk-item,.dk-ring,.dk-ring .fl,.dk-panel,.eb span,.dk-moreWrap{transition:none!important}.dk-item.hot .dk-ring::after,.dk-item.bump .dk-ring{animation:none!important}}
 @media print{.dock,.edge-back{display:none!important}}

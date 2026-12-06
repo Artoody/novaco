@@ -350,14 +350,19 @@ function iranMap(box){
 /* ---------- edge chrome: one floating back button and the side dock, both glued to the right screen edge ----------
    They live on <body>, outside #app, so a re-render never rebuilds them: rings animate from the old value to the new
    one and open/close states survive navigation. The engine contracts stay: the back button is data-a="routeback". */
-const EDGE={back:null,dock:null,open:null,items:[],sig:'',panel:false,view:null,prev:{}};
+const EDGE={back:null,dock:null,open:null,items:[],sig:'',panel:false,view:null,prev:{},dockClearance:0};
 const DK_C=132; // circumference of the ring (r=21)
 function edgeNarrow(){return innerWidth<=900}
 function edgeEl(html){const d=document.createElement('div');d.innerHTML=html;const el=d.firstElementChild;document.body.appendChild(el);return el}
 function edgeUpdate(){
  if(typeof S==='undefined'||!S)return;
  const showBack=!(S.v==='home'||S.v===defaultRoute());
- if(!EDGE.back){EDGE.back=edgeEl('<nav class="route-back edge-back noprint" aria-label="بازگشت"><button type="button" class="eb" data-a="routeback" title="بازگشت به صفحه‌ی قبل">'+ic('arrow-right',22)+'<span>بازگشت</span></button></nav>')}
+ if(!EDGE.back){
+  EDGE.back=edgeEl('<nav class="route-back edge-back noprint" aria-label="بازگشت"><button type="button" class="eb" data-a="routeback" title="بازگشت به صفحه‌ی قبل">'+ic('arrow-right',22)+'<span>بازگشت</span></button></nav>');
+  if(window.ResizeObserver)new ResizeObserver(()=>{
+   document.body.style.setProperty('--back-width',EDGE.back.offsetWidth+'px');
+  }).observe(EDGE.back);
+ }
  const was=EDGE.back.classList.contains('on');EDGE.back.classList.toggle('on',showBack);EDGE.back.inert=!showBack;
  if(showBack&&!was&&!R4_REDUCED){EDGE.back.classList.add('peek');clearTimeout(EDGE.peekT);EDGE.peekT=setTimeout(()=>EDGE.back.classList.remove('peek'),1700)}
  document.body.classList.toggle('edge-on',showBack);
@@ -398,7 +403,7 @@ function dkPanel(on){EDGE.panel=on;const d=EDGE.dock;if(!d)return;d.classList.to
  if(on){d.querySelector('[data-dk=sound]').setAttribute('aria-checked',SND.on);setTimeout(()=>d.querySelector('.dk-panel button')?.focus({preventScroll:true}),60)}}
 function dockUpdate(){
  const items=dockData();
- if(!items){if(EDGE.dock){EDGE.dock.classList.remove('on');delete EDGE.dock.dataset.want;EDGE.dock.inert=true;dkPanel(false)}document.body.classList.remove('dock-on');return}
+ if(!items){if(EDGE.dock){EDGE.dock.classList.remove('on');delete EDGE.dock.dataset.want;EDGE.dock.inert=true;dkPanel(false)}document.body.classList.remove('dock-on');EDGE.dockClearance=0;return}
  if(!EDGE.dock){
   EDGE.dock=edgeEl('<div class="dock noprint" role="complementary" aria-label="وضعیت من"><div class="dk-bar"><button type="button" class="dk-cover" data-dk="toggle" aria-label="باز کردن نوار وضعیت"></button><div class="dk-list"></div>'+
    '<button type="button" class="dk-grip" data-dk="toggle"><i></i></button></div>'+
@@ -451,8 +456,12 @@ function dkPlace(){
  const m=narrow&&EDGE.pos.merged&&!!EDGE.back;
  d.classList.toggle('merged',m);if(EDGE.back)EDGE.back.classList.toggle('merged',m);
  d.classList.toggle('l',narrow&&!m&&EDGE.pos.side==='l');
+ const h=d.offsetHeight;
+ // Outside pointerdown closes the dock. Keep the scroll range stable through the ensuing click.
+ EDGE.dockClearance=Math.max(EDGE.dockClearance,h);
+ document.body.style.setProperty('--dock-height',EDGE.dockClearance+'px');
  if(!narrow){d.style.top='';return}
- const h=d.offsetHeight;let y;
+ let y;
  if(m)y=EDGE.back.getBoundingClientRect().top-h/2;
  else y=Math.min(innerHeight-h/2-8,Math.max(h/2+8,EDGE.pos.fy*innerHeight));
  d.style.top=Math.round(y)+'px';
