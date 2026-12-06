@@ -1,0 +1,18 @@
+{
+  "name": "novaco-r4-server",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test ../tests/server/*.test.js"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^9.4.0",
+    "bcryptjs": "^3.0.2",
+    "better-sqlite3": "12.4.1",
+    "fastify": "^5.6.1"
+  }
+}

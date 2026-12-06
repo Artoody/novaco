@@ -1,0 +1,10 @@
+*
+!Dockerfile.r4
+!src/
+!src/**
+!tools/
+!tools/build.py
+!server/
+!server/**
+server/node_modules/
+server/**/*.db

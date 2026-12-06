@@ -1,0 +1,168 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test,before,after}=require('node:test');
+const fs=require('node:fs/promises');
+const os=require('node:os');
+const path=require('node:path');
+const {createApp}=require('../../server');
+const {addAccount,passwordHash}=require('../../server/auth');
+const {decode}=require('../../server/db');
+const {backup}=require('../../server/db');
+
+const password='unit-test-password-r4';
+const resetPassword='reset-replacement-r4';
+const setupToken='test-setup-token-more-than-24-letters';
+let dir,app,clock=Date.now();
+const cookies={};
+const write=(method,url,payload,cookie)=>app.inject({method,url,payload,headers:{'x-novaco':'1',...(cookie?{cookie}:{})}});
+const state=async cookie=>(await app.inject({url:'/api/state',headers:{cookie}})).json().state;
+const patch=(cookie,collection,id,version,data)=>write('PATCH','/api/records',{collection,id,version,data},cookie);
+const account=(id,kind,role,data={})=>({id,username:id,kind,role,name:id,data});
+const session=async (username,passwordValue=password)=>{
+ const response=await write('POST','/api/login',{username,password:passwordValue});
+ assert.equal(response.statusCode,200,response.body);
+ return response.headers['set-cookie'].split(';')[0];
+};
+const fixtureCase=(id,svc,owner,cur,data={})=>{
+ app.db.prepare('INSERT INTO cases VALUES(?,?,?,?,?,?,?,1)').run(id,svc,owner,cur,JSON.stringify({d:{},dr:{},xs:{},thread:{},ready:{},vis:[cur],...data}),new Date().toISOString(),new Date().toISOString());
+ app.db.prepare("INSERT INTO case_participants VALUES(?,?,'owner')").run(id,owner);
+};
+before(async()=>{
+ dir=await fs.mkdtemp(path.join(os.tmpdir(),'novaco-api-'));
+ app=await createApp({directory:dir,env:{DEMO_OTP:'1',ADMIN_SETUP_TOKEN:setupToken},clock:()=>clock,jobs:false});
+ const hash=await passwordHash(password);
+ for(const row of [
+  account('company','user','sub',{s2:1,reg:{name:'company',mob:'09123456789'}}),
+  account('other','user','kb',{s2:1}),account('tax','staff','unit',{perm:{tax:'expert'}}),
+  account('need','staff','unit',{perm:{need:'expert'}}),
+  account('manager','staff','unit',{perm:{tax:'manager'}}),account('observer','staff','unit',{perm:{tax:'observer'}}),
+  account('sup','staff','sup'),account('ceo','staff','ceo'),account('support','support','support'),
+  account('specialist','expert','expert'),account('unassigned','expert','expert')
+ ]) addAccount(app.db,{...row,passwordHash:hash,termsAt:new Date().toISOString(),termsVersion:'r3-demo-1'});
+ for(const user of ['company','other','tax','need','manager','observer','sup','ceo','support','specialist','unassigned'])
+  cookies[user]=await session(user);
+ fixtureCase('need-case','need','company','n8');
+ fixtureCase('tax-case','tax','company','t1');
+ fixtureCase('private-case','inv','company','i1x',{d:{i1x:{invx_track:'STAFF-PRIVATE'}}});
+ fixtureCase('linked-case','fb','company','m3a');
+ app.db.prepare("INSERT INTO case_participants VALUES('need-case','specialist','team')").run();
+ app.db.prepare("INSERT INTO case_participants VALUES('linked-case','other','party')").run();
+});
+after(async()=>{if(app)await app.close();if(dir)await fs.rm(dir,{recursive:true,force:true})});
+
+test('secure bootstrap, login, CSRF, cookie policy and IP + username rate limit',async()=>{
+ const denied=await write('POST','/api/login',{username:'admin',password,setupToken:'wrong'});
+ assert.equal(denied.statusCode,403);
+ const boot=await write('POST','/api/login',{username:'admin',password,setupToken});
+ assert.equal(boot.statusCode,200,boot.body);
+ assert.match(boot.headers['set-cookie'],/HttpOnly; Secure; SameSite=Lax; Max-Age=43200/);
+ cookies.admin=boot.headers['set-cookie'].split(';')[0];
+ const noCsrf=await app.inject({method:'POST',url:'/api/logout',headers:{cookie:cookies.admin},payload:{}});
+ assert.equal(noCsrf.statusCode,403);
+ for(let i=0;i<5;i++)assert.equal((await write('POST','/api/login',{username:'wrong',password})).statusCode,401);
+ assert.equal((await write('POST','/api/login',{username:'wrong',password})).statusCode,429);
+ assert.equal((await app.inject({url:'/health'})).json().db,'ok');
+});
+test('role-specific projections keep other profiles and internal case fields private',async()=>{
+ const own=await state(cookies.company);
+ assert.ok(own.cases.some(c=>c.id==='tax-case'));
+ assert.equal(own.users.find(u=>u.id==='other')?.repo,undefined);
+ assert.ok(!JSON.stringify(own).includes('STAFF-PRIVATE'));
+ const other=await state(cookies.other);
+ assert.deepEqual(other.cases.map(c=>c.id),['linked-case']);
+ assert.deepEqual((await state(cookies.tax)).cases.map(c=>c.id),['tax-case']);
+ assert.deepEqual((await state(cookies.need)).cases.map(c=>c.id),['need-case']);
+ for(const user of ['manager','observer'])assert.deepEqual((await state(cookies[user])).cases.map(c=>c.id),['tax-case']);
+ for(const user of ['ceo','sup'])assert.equal((await state(cookies[user])).cases.length,4);
+ assert.equal((await state(cookies.support)).cases.length,0);
+ assert.deepEqual((await state(cookies.specialist)).cases.map(c=>c.id),['need-case']);
+ assert.equal((await state(cookies.unassigned)).cases.length,0);
+});
+test('case writes enforce current step, participants, staff permission and optimistic concurrency',async()=>{
+ const move={cur:'t2',vis:['t1','t2']};
+ for(const user of ['ceo','sup','manager','observer','tax','need','other','specialist','support'])
+  assert.equal((await patch(cookies[user],'cases','tax-case',1,move)).statusCode,403,user);
+ assert.equal((await patch(cookies.company,'cases','tax-case',1,{cur:'xok'})).statusCode,403);
+ const ok=await patch(cookies.company,'cases','tax-case',1,move);
+ assert.equal(ok.statusCode,200,ok.body);
+ assert.equal((await patch(cookies.company,'cases','tax-case',1,move)).statusCode,409);
+ assert.equal((await patch(cookies.company,'cases','tax-case',2,{cur:'t6',d:{t2:{rd:'خیر'}}})).statusCode!==200,true);
+ const owner=await state(cookies.company);
+ assert.ok(owner.inbox.company.length);
+ assert.ok(app.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action LIKE '%denied'").get().n>=10);
+ const link=(await state(cookies.other)).cases[0];
+ assert.equal(link.fbCounterparty,'other');
+ assert.equal((await patch(cookies.other,'cases','linked-case',1,{team:['specialist']})).statusCode,403);
+});
+test('file uploads restrict format and owner, and authorized downloads return exact bytes',async()=>{
+ const pdf=Buffer.from('%PDF-1.0\nmock attachment');
+ const boundary='novaco-file-test';
+ const payload=Buffer.concat([Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="proposal.pdf"\r\nContent-Type: application/pdf\r\n\r\n'),pdf,Buffer.from('\r\n--'+boundary+'--\r\n')]);
+ const response=await app.inject({method:'POST',url:'/api/files?caseId=tax-case',headers:{'x-novaco':'1',cookie:cookies.company,'content-type':'multipart/form-data; boundary='+boundary},payload});
+ assert.equal(response.statusCode,201,response.body);
+ const href=response.json().file.url;
+ for(const actor of ['company','tax','manager','observer','sup','ceo']){
+  const read=await app.inject({url:href,headers:{cookie:cookies[actor]}});
+  assert.equal(read.statusCode,200,actor);assert.deepEqual(read.rawPayload,pdf);
+ }
+ for(const actor of ['need','support','other','specialist'])
+  assert.equal((await app.inject({url:href,headers:{cookie:cookies[actor]}})).statusCode,403,actor);
+ assert.equal((await app.inject({method:'POST',url:'/api/files?caseId=tax-case',headers:{'x-novaco':'1',cookie:cookies.company,'content-type':'multipart/form-data; boundary='+boundary},payload:Buffer.from(payload.toString().replace('proposal.pdf','proposal.exe'))})).statusCode,415);
+});
+test('OTP fails after three attempts and after expiry, registration stores only a hash',async()=>{
+ const enroll={username:'new-user',password,profile:{name:'New Company',mob:'09124444444'},role:'kb',termsAccepted:true};
+ const begin=async()=>{const r=await write('POST','/api/otp',{mobile:enroll.profile.mob});assert.equal(r.statusCode,200,r.body);return r.json()};
+ const first=await begin();
+ assert.match(first.code,/^\d{5}$/);
+ for(let i=0;i<3;i++)assert.equal((await write('POST','/api/register',{...enroll,challenge:first.challenge,code:'00000'})).statusCode,403);
+ assert.equal((await write('POST','/api/register',{...enroll,challenge:first.challenge,code:first.code})).statusCode,403);
+ const expired=await begin();
+ clock+=300001;
+ assert.equal((await write('POST','/api/register',{...enroll,challenge:expired.challenge,code:expired.code})).statusCode,403);
+ const fresh=await begin();
+ const created=await write('POST','/api/register',{...enroll,challenge:fresh.challenge,code:fresh.code});
+ assert.equal(created.statusCode,200,created.body);
+ assert.ok(!created.body.includes(password));
+ assert.ok(!JSON.stringify((await state(cookies.admin)).sms).includes(fresh.code));
+ const row=app.db.prepare("SELECT * FROM accounts WHERE username='new-user'").get();
+ assert.match(row.password_hash,/^\$2[ab]\$12\$/);
+ assert.match(row.terms_at,/T/);
+});
+test('reset is one-time, forces a change, and secrets are absent from stored data and response projections',async()=>{
+ const requested=await write('POST','/api/password/reset',{id:'other'},cookies.admin);
+ assert.equal(requested.statusCode,200,requested.body);
+ const temporary=requested.json().temporaryPassword;
+ const token=await session('other',temporary);
+ assert.equal((await app.inject({url:'/api/me',headers:{cookie:token}})).json().account.forceChange,true);
+ assert.equal((await patch(token,'cases','linked-case',1,{})).statusCode,403);
+ assert.equal((await write('POST','/api/password/change',{current:temporary,password:resetPassword},token)).statusCode,200);
+ assert.equal((await write('POST','/api/login',{username:'other',password:temporary})).statusCode,401);
+ const newCookie=await session('other',resetPassword);
+ assert.equal((await app.inject({url:'/api/me',headers:{cookie:newCookie}})).json().account.forceChange,false);
+ const text=JSON.stringify(await state(cookies.admin));
+ const log=JSON.stringify(app.db.prepare('SELECT * FROM audit_log').all());
+ const files=await Promise.all(['novaco.db','novaco.db-wal'].map(file=>fs.readFile(path.join(dir,file),'utf8')));
+ for(const secret of [password,temporary,resetPassword,setupToken]) {
+  for(const sample of [text,log,...files])assert.ok(!sample.includes(secret));
+ }
+});
+test('support conversations, SMS policy and online SQLite backup',async()=>{
+ const message={id:'reply-1',by:'ignored',text:'Question'};
+ assert.equal((await patch(cookies.company,'chats','chat-case',0,{topic:'tax',messages:[message]})).statusCode,200);
+ const support=(await state(cookies.support)).chats['chat-case'];
+ assert.equal(support.messages[0].by,'company');
+ assert.equal((await state(cookies.tax)).chats['chat-case'],undefined);
+ assert.equal((await patch(cookies.tax,'chats','chat-case',2,{messages:support.messages})).statusCode,403);
+ assert.equal((await patch(cookies.support,'chats','chat-case',2,{messages:[...support.messages,{id:'reply-2',text:'Reply'}]})).statusCode,200);
+ assert.equal((await state(cookies.company)).chats['chat-case'].messages.length,2);
+ const settings={version:0,settings:{events:{start:false},period:'quarterly'}};
+ assert.equal((await write('PATCH','/api/sms/settings',settings,cookies.support)).statusCode,403);
+ assert.equal((await write('PATCH','/api/sms/settings',settings,cookies.admin)).statusCode,200);
+ assert.equal((await write('PATCH','/api/sms/settings',settings,cookies.admin)).statusCode,409);
+ const {scores}=require('../../server/jobs');
+ scores(app.db,new Date(clock));scores(app.db,new Date(clock));
+ assert.equal(app.db.prepare("SELECT COUNT(*) AS n FROM sms_log WHERE kind='score'").get().n,1);
+ await backup(app.db,dir,new Date(clock));
+ const names=await fs.readdir(path.join(dir,'backups'));
+ assert.ok(names.some(name=>/^novaco-\d{8}\.db$/.test(name)));
+});

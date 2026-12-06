@@ -1,0 +1,62 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+const {check,id} = require('./db');
+const {required,audit} = require('./auth');
+const {support,supervisory,canPerform,stepOf} = require('./policy');
+const {getCase} = require('./cases');
+const {downloadable} = require('./records');
+
+const MAX=20*1024*1024;
+const prefix=(b,hex)=> b.subarray(0,hex.length/2).toString('hex')===hex;
+const isZip=b=>prefix(b,'504b0304')||prefix(b,'504b0506');
+const office=b=>prefix(b,'d0cf11e0a1b11ae1');
+const formats={
+  pdf:['application/pdf', b=>prefix(b,'255044462d')],
+  doc:['application/msword',office],
+  docx:['application/vnd.openxmlformats-officedocument.wordprocessingml.document',isZip],
+  xls:['application/vnd.ms-excel',office],
+  xlsx:['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',isZip],
+  csv:['text/csv',b=>!b.includes(0)],
+  png:['image/png',b=>prefix(b,'89504e470d0a1a0a')],
+  jpg:['image/jpeg',b=>prefix(b,'ffd8ff')],
+  jpeg:['image/jpeg',b=>prefix(b,'ffd8ff')],
+  webp:['image/webp',b=>b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP'],
+  zip:['application/zip',isZip]
+};
+async function files(app,{db,directory}) {
+  await app.register(require('@fastify/multipart'),{limits:{files:1,fields:0,parts:2,fileSize:MAX,headerPairs:32}});
+  app.post('/api/files',async (request,reply)=>{
+    const a=required(request);check(!support(a)&&!supervisory(a));
+    const caseId=request.query?.caseId;
+    if(caseId) {
+      const row=getCase(db,caseId);
+      check(row&&canPerform(db,a,row,stepOf(row.svc,row.cur)));
+    }
+    const upload=await request.file();
+    check(upload,400,'file_required');
+    const data=await upload.toBuffer();
+    check(!upload.file.truncated&&data.length<=MAX,413,'file_too_large');
+    const name=String(upload.filename||'').split(/[\\/]/).at(-1).replace(/[\x00-\x1f\x7f]/g,'').slice(0,240);
+    const ext=path.extname(name).slice(1).toLowerCase();
+    const format=Object.hasOwn(formats,ext)?formats[ext]:null;
+    check(format&&data.length>0&&format[1](data),415,'unsupported_file');
+    const checksum=createHash('sha256').update(data).digest('hex');
+    const filename=path.join(directory,'files',checksum);
+    try {fs.writeFileSync(filename,data,{flag:'wx',mode:0o600})}
+    catch(error){if(error.code!=='EEXIST')throw error}
+    const fileId=id('file');
+    db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(fileId,a.id,caseId||null,name,format[0],data.length,checksum,checksum);
+    audit(db,request,'file.upload');
+    return reply.code(201).send({id:fileId,file:{n:name,url:'/api/files/'+fileId,mime:format[0]}});
+  });
+  app.get('/api/files/:id',async (request,reply)=>{
+    const a=required(request);
+    const file=db.prepare('SELECT * FROM files WHERE id=?').get(request.params.id);
+    check(file&&downloadable(db,a,file));
+    reply.header('content-disposition',"attachment; filename*=UTF-8''"+encodeURIComponent(file.name).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16)));
+    return reply.type(file.mime).send(fs.createReadStream(path.join(directory,'files',file.path)));
+  });
+}
+module.exports={files,MAX};
