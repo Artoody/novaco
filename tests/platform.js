@@ -107,7 +107,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
 
   await nav(page,'inbox');
   await view(page,'inbox');
-  assert.equal(await page.locator('.route-back [data-a=routeback]').count(),2);
+  assert.equal(await page.locator('.route-back [data-a=routeback]').count(),1); // R4: one floating back button on the screen edge
   await page.goBack();
   await view(page,'case');
   await page.goForward();

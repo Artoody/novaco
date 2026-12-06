@@ -799,13 +799,15 @@ function defaultRoute() {
  return U() ? 'dash' : 'home';
 }
 function inboxItems() {return Object.hasOwn(DB.inbox, ME) ? DB.inbox[ME] : []}
+// R4: the header item for the page on screen is the only one that looks selected.
+function navOn(v){return S.v===v?' on" aria-current="page':''}
 function platformHeader() {
  if (EX()?.termsPending) return '';
- if (!ME) return '<button class="nl sup-btn" data-a="support" aria-label="تماس با پشتیبانی نواکو">'+ic('headset',20)+'<span>پشتیبانی</span></button>';
+ if (!ME) return '<button class="nl sup-btn'+navOn('support')+'" data-a="support" aria-label="تماس با پشتیبانی نواکو">'+ic('headset',20)+'<span>پشتیبانی</span></button>';
  const count = inboxItems().filter(m => !m.read).length;
- return '<button class="nl" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+' صندوق پیام'+
+ return '<button class="nl'+navOn('inbox')+'" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+' صندوق پیام'+
   (count ? ' <span class="platform-badge">'+fa(count)+'</span>' : '')+'</button>'+
-  (isSupport() ? '' : '<button class="nl sup-btn" data-a="support">'+ic('headset',20)+'<span>تماس با پشتیبانی نواکو</span></button>')+
+  (isSupport() ? '' : '<button class="nl sup-btn'+navOn('support')+'" data-a="support">'+ic('headset',20)+'<span>تماس با پشتیبانی نواکو</span></button>')+
   '<details class="account-menu"><summary>'+esc(account()?.name || 'حساب نواکو')+'</summary><div>'+
   '<button class="nl" data-a="account">پروفایل</button>'+
   (account() ? '<button class="nl" data-a="accountedit">ویرایش اطلاعات</button><button class="nl" data-a="password">تغییر رمز عبور</button>' : '')+
@@ -929,7 +931,7 @@ function V_support() {
  const subject = !selected ? '<label for="support-topic">موضوع</label><select id="support-topic">'+
   topics.map(([key,label]) => '<option value="'+key+'">'+esc(label)+'</option>').join('')+'</select>' : '';
  return '<section class="dash"><h2>تماس با پشتیبانی نواکو</h2><dl class="dsheet">'+
-  [['phone','تلفن'],['email','ایمیل'],['bale','بله'],['whatsapp','واتس‌اپ']].map(([key,title]) =>
+  [['phone','تلفن'],['email','ایمیل'],['bale','پیام‌رسان بله'],['whatsapp','واتس‌اپ']].map(([key,title]) =>
    '<div><dt>'+title+'</dt><dd>'+esc(SUPPORT_CONTACT[key])+'</dd></div>').join('')+'</dl>'+
   '<div class="list">'+threadRows+'</div>'+(!ME ? '<button class="cta" data-a="login">ورود برای ارسال پیام</button>' :
    ((!isSupport() || selected) ? '<section class="card platform-compose"><h3>'+
@@ -1007,8 +1009,9 @@ function setPassword(u, password) {
 function header(){
  const u=U(), x=EX(), s=ST();
  const extras=platformHeader();
- const flow='<button class="nl" data-a="flow">نقشه فرایندها</button>';
- const uni='<button class="nl uni-btn" type="button" data-a="uni" aria-label="جهان نواکو">'+ic('planet',20)+'<span>جهان نواکو</span></button>';
+ const flow='<button class="nl'+navOn('flow')+'" data-a="flow">نقشه فرایندها</button>';
+ const uniOn=typeof UNI!=='undefined'&&UNI.open;
+ const uni='<button class="nl uni-btn'+(uniOn?' on" aria-current="true':'')+'" type="button" data-a="uni" aria-label="جهان نواکو">'+ic('planet',20)+'<span>جهان نواکو</span></button>';
  const logo='<img class="logo" src="'+media('logo')+'" alt="">';
  const out='<button class="nl out" data-a="out">خروج</button>';
  if(!ME) return '<header class="pub"><b class="brand" data-a="home">'+logo+'نواکو</b><nav>'+uni+flow+extras+'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button></nav></header>';
@@ -1035,7 +1038,13 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
   '<div class="r4-band"><canvas data-stars aria-hidden="true"></canvas><div><h2>جهان نواکو: <b>همه‌ی شرکت‌ها و پیوندهایشان</b></h2><p>ساختار گروه سرمایه‌گذاری اهداف را مثل یک کهکشان ببینید: هر ستاره یک شرکت است و خط‌ها، رابطه‌ی مالکیت.</p>'+
   '<div class="stats"><span><b>'+fa(139)+'</b>شرکت در ساختار گروه</span><span><b>'+fa(7)+'</b>سطح مالکیت</span><span><b>'+fa(SVCS.length)+'</b>خدمت نواکو</span></div></div><button class="cta" data-a="uni">'+ic('planet',20)+'دیدن جهان نواکو</button></div>'+
   '<div><div class="r4-sec-h"><h2>خدمات نواکو</h2><span>'+fa(SVCS.length)+' خدمت</span></div><div class="r4-svc-list">'+svc+'</div></div>'+
-  '<div class="links"><button data-a="login">حساب دارم، ورود</button><button data-a="adminlogin">ورود کارشناس نواکو</button><button data-a="flow">نقشه فرایندها</button>'+soundButton()+'</div><p class="demo">نسخه عملیاتی برای بررسی فرم‌ها و روندها</p></section>'}
+  '</section>'+homeFooter()}
+// R4 footer: quiet brand, plain text links in two groups, the sound switch and the year. No pills.
+function homeFooter(){const d=new Date(),jy=g2j(d.getFullYear(),d.getMonth()+1,d.getDate())[0];
+ return '<footer class="r4-foot"><div class="ft-in"><div class="ft-brand"><img src="'+media('logo')+'" alt=""><div><b>نواکو</b><p>بازوی نوآوری هلدینگ اهداف. از ثبت درخواست تا نتیجه، هر مرحله را همین‌جا دنبال کنید.</p></div></div>'+
+  '<nav class="ft-col" aria-label="حساب کاربری"><h3>حساب کاربری</h3><button data-a="login">حساب دارم، ورود</button><button data-a="adminlogin">ورود کارشناس نواکو</button></nav>'+
+  '<nav class="ft-col" aria-label="راهنما"><h3>راهنما</h3><button data-a="flow">نقشه فرایندها</button><button data-a="uni">جهان نواکو</button><button data-a="support">پشتیبانی</button></nav></div>'+
+  '<div class="ft-base"><span>© '+fa(jy)+' نواکو، هلدینگ اهداف</span>'+soundButton()+'</div></footer>'}
 
 function V_sub(){return '<section class="box"><h2>ورود شرکت تابعه اهداف</h2><p class="note">نام شرکت را انتخاب کنید. کد شرکت یک‌بارمصرف است؛ پس از آن نام کاربری و رمز خودتان را می‌سازید.</p><div class="g"><div class="fld w"><label>جستجوی نام شرکت</label><input id="sq" list="subl" placeholder="مثلاً: پتروشیمی"><datalist id="subl">'+DB.subs.map(s=>'<option value="'+esc(s.name)+'">').join('')+'</datalist></div><div class="fld"><label>کد شرکت</label><input id="sc" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="sp" type="password" dir="ltr"></div></div>'+(TEST_MODE?'<p class="note">نمایشی: کد و رمز شرکت را کارشناس نواکو می‌سازد (مثلاً ۱۰۰۱ / ۱۲۳۴).</p>':'<p class="note">کد و رمز شرکت را کارشناس نواکو در اختیار شما می‌گذارد.</p>')+'<button class="cta" data-a="sublogin">ادامه</button> </section>'}
 function V_reg(){const fid=S.role==='fac'?'regf':'regc';const lock=S.lockKeys||[];return '<section class="box"><h2>'+FORMS[fid].t+(S.role&&S.role!=='fac'?' ('+ROLES[S.role]+')':'')+'</h2>'+formHTML(fid,S.vals||{},null,{lockKeys:lock})+termsPanel()+'<div class="bar"><button class="cta" data-a="regsend">ادامه و دریافت کد تأیید</button>'+FILL_BTN+'</div></section>'}
@@ -1060,7 +1069,7 @@ function V_otp(){
  const rows=fac?[['o1','کد پیامک‌شده به شماره همراه'],['o2','کد ارسال‌شده به ایمیل']]:[['o1','کد پیامک مدیر تحقیق و توسعه'],['o2','کد پیامک رابط'],['o3','کد ایمیل مدیر تحقیق و توسعه'],['o4','کد ایمیل رابط']];
  return '<section class="box"><h2>تأیید</h2>'+(TEST_MODE?'<p class="note">نمایشی: همه کدها ۱۲۳۴ است (پیامک و ایمیل واقعی پس از اتصال سامانه).</p>':otpDemoBox(rows))+'<div class="g">'+rows.map(r=>'<div class="fld"><label>'+r[1]+'</label><input id="'+r[0]+'" dir="ltr"></div>').join('')+'<div class="fld"><label>کپچا: <b class="cap">'+S.cap+'</b></label><input id="oc" dir="ltr"></div></div><button class="cta" data-a="otpok">تأیید و ساخت حساب</button></section>'}
 function V_login(){
- return '<section class="r4-login2" data-pd-box><canvas data-pd data-melt=".5" role="img" aria-label="عکسی از ایران که پایینش به دریایی از نقطه‌های نور می‌رسد"></canvas><figcaption class="pd-cap" aria-live="polite"></figcaption>'+
+ return '<section class="r4-login2" data-pd-box><canvas data-pd data-melt=".66" role="img" aria-label="عکسی از ایران که پایینش به دریایی از نقطه‌های نور می‌رسد"></canvas><figcaption class="pd-cap" aria-live="polite"></figcaption>'+
   '<form class="r4-hz" autocomplete="on" novalidate><div class="hz-head"><h2>ورود به نواکو</h2><p class="r4-type" aria-live="polite"></p></div>'+
   '<div class="hz-row"><div class="ff"><input id="lu" name="username" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder=" "><label for="lu">نام کاربری</label></div>'+
   '<div class="ff pw"><input id="lp" name="password" type="password" dir="ltr" autocomplete="current-password" placeholder=" "><label for="lp">رمز عبور</label><button type="button" class="eye" data-a="pwtoggle" aria-label="نمایش رمز" aria-pressed="false">'+ic('eye',22)+'</button></div>'+
@@ -1910,9 +1919,9 @@ function render(){
  if (S.v==='terms'&&!expert?.termsPending) S={v:defaultRoute()};
  if (S.v==='otp'&&!S.vals) S={v:'home'};
  const v={home:V_home,sub:V_sub,reg:V_reg,otp:V_otp,login:V_login,dash:V_dash,calls:V_calls,plist:V_plist,myshop:V_myshop,pdp:V_pdp,order:V_order,orders:V_orders,pedit:V_pedit,prof:V_prof,case:()=>V_case(false),admin:V_admin,acase:()=>V_case(true),exp:V_exp,flow:V_flow,s2gate:V_s2gate,wait:V_wait,dsheet:V_dsheet,sup:V_sup,...platformViews}[S.v]||V_home;
- // G11: one «بازگشت» at the top and one at the bottom of every inner page; none on a role's own home screen.
- const back = (S.v==='home' || S.v===defaultRoute()) ? '' :'<nav class="route-back noprint"><button class="gh" data-a="routeback">بازگشت</button></nav>';
- $('#app').innerHTML=header()+'<main>'+back+v()+back+'</main>';
+ // G11 (R4): one floating «بازگشت» glued to the screen edge, always in reach on every inner page; none on a role's
+ // own home screen. It lives outside #app (see edgeUpdate in r4ui.js) so it can slide in and out smoothly.
+ $('#app').innerHTML=header()+'<main>'+v()+'</main>';
  $$('.frm').forEach(b=>{bindCities(b);showIf(b);prog(b);bindSelFull(b);bindSecNav(b)});
  refreshCommitment();
  r4After();
