@@ -287,7 +287,7 @@ module.exports=async function runRound6(H){
   if(await p.evaluate(()=>S.v)!=='wait')crash('kb2 wait');
   ids.kb2=await p.evaluate(()=>U().id);
   await out();await adminIn();
-  await A('[data-a=userok][data-u="'+ids.kb2+'"]');
+  await A('[data-a=uask][data-k=userok][data-u="'+ids.kb2+'"]');await A('[data-a=userok][data-u="'+ids.kb2+'"]');
   mark('knowledge-based hand registration','typed regc → OTP → regs2 → wait → admin approve','ok');
   await out();
 
@@ -319,7 +319,7 @@ module.exports=async function runRound6(H){
   if(await p.evaluate(()=>S.v)!=='wait')crash('fac2 wait after profile');
   ids.fac2=await p.evaluate(()=>U().id);
   await out();await adminIn();
-  await A('[data-a=userok][data-u="'+ids.fac2+'"]');
+  await A('[data-a=uask][data-k=userok][data-u="'+ids.fac2+'"]');await A('[data-a=userok][data-u="'+ids.fac2+'"]');
   mark('faculty hand registration + profile','typed regf → OTP → hand pfac (table/file) → approve','ok');
   await out();await adminIn();
  }

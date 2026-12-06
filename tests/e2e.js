@@ -165,7 +165,7 @@ async function adminIn(){await A('[data-a=adminlogin]')}
 async function uid(){return p.evaluate(()=>U().id)}
 async function approve(id){
  await out();await adminIn();
- await A('[data-a=userok][data-u="'+id+'"]');
+ await A('[data-a=uask][data-k=userok][data-u="'+id+'"]');await A('[data-a=userok][data-u="'+id+'"]');
  await out();
 }
 async function newCase(uid,svc,extra){
@@ -385,7 +385,7 @@ try{
  await out();await adminIn();
  const facHtml=await p.content();
  if(!facHtml.includes('دانلود'))crash('admin cannot download faculty proof');
- await A('[data-a=userok][data-u="'+ids.fac+'"]');
+ await A('[data-a=uask][data-k=userok][data-u="'+ids.fac+'"]');await A('[data-a=userok][data-u="'+ids.fac+'"]');
  await out();
  const sawFile=await p.evaluate(()=>true);
  res.gates.facNoGate=1;res.gates.facFile=sawFile;
