@@ -29,14 +29,14 @@ function viewCase(db,row,actor) {
   delete result.etebarAudit;
   return result;
 }
-function inbox(db,uid,{title,text,caseId,threadId,event}) {
+function inbox(db,uid,{title,text,caseId,threadId,event,smsText=text}) {
   const actor=getAccount(db,uid);
   if(!actor)return;
   const notice=id('msg');
   db.prepare('INSERT INTO inbox(id,account_id,case_id,data) VALUES (?,?,?,?)')
     .run(notice,uid,caseId || null,encode({id:notice,title,text,caseId,threadId,created:Date.now(),at:iso()}));
   const cfg=sms.config(db);
-  if(actor.kind==='user'&&event&&cfg.events[event])sms.enqueue(db,{uid,kind:event,title,text,mobiles:sms.recipients(db,actor,cfg)});
+  if(actor.kind==='user'&&event&&cfg.events[event])sms.enqueue(db,{uid,kind:event,title,text:smsText,mobiles:sms.recipients(db,actor,cfg)});
 }
 function staffAssigned(db,svc) {
   return db.prepare("SELECT * FROM accounts WHERE kind IN ('admin','staff')").all().filter(a=>canEditService(a,svc));

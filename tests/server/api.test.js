@@ -78,6 +78,25 @@ test('role-specific projections keep other profiles and internal case fields pri
  assert.deepEqual((await state(cookies.specialist)).cases.map(c=>c.id),['need-case']);
  assert.equal((await state(cookies.unassigned)).cases.length,0);
 });
+for(const [scenario,reason,suffix] of [
+ ['given','  مدرک <b>خوانا</b> لازم است  ',' دلیل: مدرک <b>خوانا</b> لازم است'],
+ ['empty','','']
+]) test(`registration rejection with ${scenario} reason delivers the correct user notice`,async()=>{
+ const hash=await passwordHash(password);
+ for(const [role,statusKey,noteKey] of [['kb','ast','anote'],['fac','fst','fnote']]){
+  const uid=`reject-${role}-${scenario}`;
+  addAccount(app.db,{...account(uid,'user',role,{[statusKey]:'wait'}),status:'pending',passwordHash:hash});
+  const rejected=await patch(cookies.admin,'users',uid,1,{[statusKey]:'rej',[noteKey]:reason});
+  assert.equal(rejected.statusCode,200,rejected.body);
+  const own=await state(await session(uid));
+  assert.equal(own.users.find(u=>u.id===uid)[noteKey],reason);
+  const [notice]=own.inbox[uid];
+  assert.equal(notice.title,'نتیجه بررسی ثبت‌نام');
+  assert.equal(notice.text,'حساب شما تأیید نشد.'+suffix);
+  const sms=decode(app.db.prepare('SELECT data FROM sms_log WHERE account_id=?').pluck().get(uid));
+  assert.equal(sms.text,'حساب شما تأیید نشد.');
+ }
+});
 test('case writes enforce current step, participants, staff permission and optimistic concurrency',async()=>{
  const move={cur:'t2',vis:['t1','t2']};
  for(const user of ['ceo','sup','manager','observer','tax','need','other','specialist','support'])

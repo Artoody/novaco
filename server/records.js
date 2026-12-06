@@ -106,8 +106,12 @@ function applyAccount(db,a,record) {
     check(['ok','rej'].includes(next[statusKey])&&current[statusKey]==='wait');
     Object.assign(current,next);
     const status=next[statusKey]==='ok'?'active':'rejected';
+    const reason=next[row.role==='fac'?'fnote':'anote'];
+    const note=status==='rejected'&&typeof reason==='string'?reason.trim():'';
+    const outcome=status==='active'?'حساب شما تأیید شد.':'حساب شما تأیید نشد.';
+    const text=outcome+(note?' دلیل: '+note:'');
     db.prepare('UPDATE accounts SET status=?,data=?,version=version+1 WHERE id=?').run(status,encode(current),row.id);
-    inbox(db,row.id,{title:'نتیجه بررسی ثبت‌نام',text:status==='active'?'حساب شما تأیید شد.':'حساب شما تأیید نشد.',event:'account'});
+    inbox(db,row.id,{title:'نتیجه بررسی ثبت‌نام',text,event:'account',smsText:outcome});
     return;
   }
   const allowed=user(a)?['name','reg','repo','s2','s2d','s2dr','prof','ast','fst']:specialist(a)?['name','terms','termsPending']:['name'];
