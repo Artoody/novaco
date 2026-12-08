@@ -553,13 +553,13 @@ function formHTML(fid,vals,stage,ctx){
    const req=String(fl).includes('*'),w=String(fl).includes('w')||ty==='ta'||ty==='tb'||ty==='h'||ty==='nda'||ty==='r'||ty==='c'||ty==='tr'||ty==='fm';
    if(req&&ty!=='h'&&valEmpty(v,ty))todo++;
    let c='';const nm='data-k="'+k+'"';const dis=ro?' disabled':'';const rd=ro?' readonly':'';
-   if(ty==='h'){let note=l;if(note.indexOf('[نام شرکت]')>=0){const nm=(u&&(repoGet(u,'co_name')||repoGet(u,'name')))||'';if(nm)note=note.split('[نام شرکت]').join(nm)}inner+='<p class="note w">'+esc(note)+'</p>';continue}
+   if(ty==='h'){let note=l;if(note.indexOf('[نام شرکت]')>=0){const nm=(u&&(repoGet(u,'co_name')||repoGet(u,'name')))||'';if(nm)note=note.split('[نام شرکت]').join(nm)}inner+='<p class="note w"'+(sh?' data-sh="'+esc(sh)+'"':'')+'>'+esc(note)+'</p>';continue}
    if(ty==='ta')c='<textarea '+nm+rd+(o?.words?' data-words="'+o.words+'"':'')+' rows="3">'+esc(v)+'</textarea>'+(o?.words?'<small class="word-count" aria-live="polite"></small>':'');
    else if(ty==='s'){let opts=o||'';if(typeof DEP_OPTS!=='undefined'&&DEP_OPTS[k]){const pv=(vals&&vals[DEP_OPTS[k]])||(u&&repoGet(u,DEP_OPTS[k]))||'';const list=(pv&&typeof IR_CITY!=='undefined'&&IR_CITY[pv])||(typeof CITIES_ALL!=='undefined'?CITIES_ALL.split('|'):[]);opts=list.join('|')}c='<select '+nm+dis+(DEP_OPTS[k]?' data-city-value="'+esc(v||'')+'"':'')+'><option value="">انتخاب کنید</option>'+String(opts).split('|').filter(Boolean).map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'+selHint(v)}
    else if(ty==='r'||ty==='y')c='<div class="opts">'+(o||YN).split('|').map(x=>'<label class="opt"><input type="radio" name="'+k+'" '+nm+' value="'+esc(x)+'"'+(x===v?' checked':'')+dis+'> '+esc(x)+'</label>').join('')+'</div>';
    else if(ty==='c')c='<div class="opts">'+(o||'').split('|').map(x=>'<label class="opt"><input type="checkbox" '+nm+' value="'+esc(x)+'"'+((v||[]).includes(x)?' checked':'')+dis+'> '+esc(x)+'</label>').join('')+'</div>';
    else if(ty==='nda')c='<label class="opt"><input type="checkbox" '+nm+' value="1"'+(v?' checked':'')+dis+'> '+esc(l)+'</label>';
-   else if(ty==='f'){const b=blobOf(v);c='<label class="file"><input type="file" '+nm+' data-fn="'+esc(b?b.n:'')+'" data-bid="'+esc(typeof v==='string'&&DB.blobs&&DB.blobs[v]?v:'')+'"'+dis+'><b>انتخاب فایل</b><em>'+(b?esc(b.n):'فایلی انتخاب نشده')+'</em></label>'+(b?fileA(b):'')}
+   else if(ty==='f'){const b=blobOf(v);c='<label class="file"><input type="file" '+nm+(k==='fin_y1'||k==='fin_y2'?' accept=".pdf,.zip"':'')+' data-fn="'+esc(b?b.n:'')+'" data-bid="'+esc(typeof v==='string'&&DB.blobs&&DB.blobs[v]?v:'')+'"'+dis+'><b>انتخاب فایل</b><em>'+(b?esc(b.n):'فایلی انتخاب نشده')+'</em></label>'+(b?fileA(b):'')}
    else if(ty==='fm'){const arr=Array.isArray(v)?v:[];c='<div class="fm"'+(ro?' data-ro="1"':'')+'><label class="file"><input type="file" multiple '+nm+dis+'><b>افزودن فایل</b><em>چند فایل</em></label><ul class="fm-list" data-files="'+esc(encodeURIComponent(JSON.stringify(arr)))+'">'+multiFileItems(arr,ro)+'</ul></div>'}
    else if(ty==='d')c='<input '+nm+(ro?' disabled':' data-cal="1"')+' readonly value="'+esc(v||'')+'" placeholder="انتخاب از تقویم">';
    else if(ty==='rl')c='<input class="money" dir="ltr" '+nm+' inputmode="numeric" '+rd+' value="'+esc(fmtMoney(v))+'" placeholder="۰">';
@@ -1091,7 +1091,7 @@ function V_login(){
   '<button class="cta" type="submit" data-a="dologin">'+ic('sign-in',20)+'ورود</button></div>'+
   '<div class="r4-alt"><span>حساب ندارید؟</span><button type="button" data-a="home">ثبت‌نام بر اساس نقش</button><button type="button" data-a="pick" data-r="sub">ورود شرکت تابعه با کد</button></div></form></section>'}
 
-function mandLeft(u){const m=u&&u.mand;if(!m)return [];return [m.fore&&'fore',m.inv&&'inv'].filter(Boolean).filter(k=>!DB.cases.some(c=>c.uid===u.id&&c.svc===k))}
+function mandLeft(u){const m=u&&u.mand;if(!m)return [];return [m.fore&&'fore',m.inv&&'inv'].filter(Boolean).filter(k=>!DB.cases.some(c=>c.uid===u.id&&c.svc===k&&c.cur!==SV[k].st[0].id))}
 function V_points(){const u=U();if(!u)return '';const p=u.pts||0,l=lvl(p),log=(u.plog||[]).slice().reverse();
  const ladder=LV.map((x,i)=>'<li class="'+(i<l.i?'done':i===l.i?'now':'')+'"><span class="lk" aria-hidden="true">'+(i<l.i?ic('check',16):fa(i+1))+'</span><div><b>'+x[1]+'</b><small>'+(x[0]?'از '+fa(x[0])+' امتیاز':'شروع مسیر')+'</small></div></li>').join('');
  const next=l.nx?'<div class="pt-next"><b>قدم بعدی</b><p>'+fa(l.nx[0]-p)+' امتیاز تا «'+l.nx[1]+'». هر فرم تکمیل‌شده و هر درخواست ثبت‌شده امتیاز دارد.</p></div>':'<div class="pt-next"><b>بالاترین سطح</b><p>به آخرین سطح رسیده‌اید. از اینجا به بعد، هر فعالیت در تاریخچه ثبت می‌شود.</p></div>';

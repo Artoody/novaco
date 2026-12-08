@@ -90,5 +90,27 @@ function privateStep(svc,id) {
   const step = stepOf(svc,id);
   return !!(step && (step.staff || step.priv || step.f==='invx' || step.f==='txHandoff' || FORMS[step.f]?.staffOnly));
 }
-module.exports = {SV,ACCESS,FORMS,stepOf,user,admin,specialist,support,supervisory,canSeeService,canEditService,
+// Server-side completion check for the company-information form (regs2): drops answers that the
+// conditional rules hide, requires the conditional follow-ups, and accepts only PDF/ZIP financial files.
+function cleanS2(db, a, d) {
+  const form = FORMS.regs2, out = {...d};
+  const fields = form.s.flatMap(s=>s[2]);
+  const val = k => (Array.isArray(out[k]) ? out[k].length : String(out[k] ?? '').trim());
+  for (const [i,f] of fields.entries()) {
+    const k = fieldKey('regs2',f,i), sh = f[5];
+    if (!sh || !k) continue;
+    const [pk,pv] = sh.split('=');
+    if (out[pk] !== pv) { delete out[k]; continue; }
+    if (String(f[3]||'').includes('*') && f[1] !== 'h') check(val(k),400,'missing_conditional_answer');
+  }
+  for (const k of ['eco_reg','tech_need','ind4']) check(val(k),400,'missing_answer');
+  for (const k of ['fin_y1','fin_y2','cbs_wbs']) {
+    check(val(k),400,'missing_file');
+    const f = db.prepare('SELECT mime,owner_id FROM files WHERE id=?').get(out[k]);
+    check(f && f.owner_id === a.id,403,'invalid_file_reference');
+    if (k !== 'cbs_wbs') check(['application/pdf','application/zip'].includes(f.mime),415,'financial_pdf_or_zip');
+  }
+  return out;
+}
+module.exports = {cleanS2,SV,ACCESS,FORMS,stepOf,user,admin,specialist,support,supervisory,canSeeService,canEditService,
   canRead,canPerform,canStart,validId,verifyForm,defaultTarget,privateStep};

@@ -120,6 +120,7 @@ function applyAccount(db,a,record) {
   check(goodText(name,200));
   let status=row.status,termsAt=row.terms_at,termsVersion=row.terms_version;
   if(user(a)){
+    if(next.s2===1&&object(next.s2d)&&row.role!=='fac')next.s2d=require('./policy').cleanS2(db,a,next.s2d);
     for(const key of ['reg','s2d','s2dr','prof'])if(Object.hasOwn(next,key)){
       check(object(next[key]));current[key]=next[key];
     }

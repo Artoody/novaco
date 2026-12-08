@@ -18,6 +18,7 @@ function viewCase(db,row,actor) {
   if(!policy.canSeeService(actor,row.svc)) {
     const hidePrivate = obj => Object.fromEntries(Object.entries(obj || {}).filter(([step])=>!privateStep(row.svc,step)));
     result.d=hidePrivate(result.d);
+    result.meet=hidePrivate(result.meet);
     result.log=result.log.filter(l=>!privateStep(row.svc,l.s));
     if(actor.id!==row.owner_id) result.dr={};
     if(policy.specialist(actor)) {
@@ -60,7 +61,7 @@ function mandatoryDone(db,a,svc) {
   if(!m)return true;
   const need=[m.fore&&'fore',m.inv&&'inv'].filter(Boolean);
   if(!need.length||need.includes(svc))return true;
-  return need.every(s=>db.prepare('SELECT 1 FROM cases WHERE owner_id=? AND svc=?').get(a.id,s));
+  return need.every(s=>db.prepare('SELECT 1 FROM cases WHERE owner_id=? AND svc=? AND cur<>?').get(a.id,s,SV[s].st[0].id));
 }
 function insertCase(db,a,record) {
   const {data, id:caseId}=record;
@@ -68,8 +69,6 @@ function insertCase(db,a,record) {
   check(mandatoryDone(db,a,data.svc),403,'mandatory_first');
   const svc=data.svc, cur=SV[svc].st[0].id;
   check(data.uid===a.id && data.cur===cur && record.version===0);
-  {const acc=getAccount(db,a.id),d=decode(acc.data);award(d,10,'ثبت درخواست '+SV[svc].t);
-   db.prepare('UPDATE accounts SET data=? WHERE id=?').run(encode(d),a.id);}
   const extra={};
   if(svc==='call') {
     const call=db.prepare('SELECT data FROM calls WHERE id=?').get(data.call);
@@ -269,6 +268,11 @@ function updateCase(db,a,row,record) {
       next=defaultTarget(row,step);check(next);
       (data.vis ||= [row.cur]).push(next);event='status';
     }
+  }
+  if(moving&&row.cur===SV[row.svc].st[0].id&&a.id===row.owner_id&&!data.pts) {
+    // points and the mandatory-first gate count a request only once the applicant has actually submitted it
+    const acc=getAccount(db,a.id),d=decode(acc.data);award(d,10,'ارسال درخواست '+SV[row.svc].t);data.pts=1;
+    db.prepare('UPDATE accounts SET data=? WHERE id=?').run(encode(d),a.id);
   }
   if(actionText)appendLog(db,row,a,step,actionText,attachment);
   db.prepare('UPDATE cases SET cur=?,data=?,updated_at=?,version=version+1 WHERE id=?').run(next,encode(data),iso(),row.id);
