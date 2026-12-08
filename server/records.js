@@ -125,7 +125,7 @@ function applyAccount(db,a,record) {
     }
     if(next.s2===1&&object(next.s2d)&&row.role!=='fac')current.s2=1;
     if(next.ast!==undefined) {
-      check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&object(next.s2d));
+      check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&object(next.s2d)&&(!current.ast||current.ast==='wait'));
       current.ast='wait';status='pending';
     }
     if(next.fst!==undefined) {
@@ -197,7 +197,7 @@ function apply(db,a,record) {
     db.prepare('UPDATE inbox SET read=?,version=version+1 WHERE id=?').run(data.read?1:0,rid);return;
   }
   if(collection==='calls') {
-    check(canEditService(a,'call')&&version===0&&goodText(data.title,300)&&goodText(data.code,150)&&
+    check(canEditService(a,'call')&&version===0&&goodText(data.title,300)&&goodText(data.code,150)&&/^[\p{L}\p{N}\-_ ./]{1,60}$/u.test(data.code)&&
       ['هر دو','فقط شرکت‌ها','فقط اعضای هیئت علمی'].includes(data.who));
     check(!db.prepare('SELECT 1 FROM calls WHERE id=?').get(rid),409,'stale_record');
     const {title,code,who,dl,desc}=data;

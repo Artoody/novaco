@@ -9,6 +9,8 @@ const {getCase} = require('./cases');
 const {downloadable} = require('./records');
 
 const MAX=20*1024*1024;
+const ACCOUNT_QUOTA=Number(process.env.UPLOAD_ACCOUNT_QUOTA_MB||300)*1024*1024;
+const VOLUME_QUOTA=Number(process.env.UPLOAD_VOLUME_QUOTA_MB||4096)*1024*1024;
 const prefix=(b,hex)=> b.subarray(0,hex.length/2).toString('hex')===hex;
 const isZip=b=>prefix(b,'504b0304')||prefix(b,'504b0506');
 const office=b=>prefix(b,'d0cf11e0a1b11ae1');
@@ -42,6 +44,9 @@ async function files(app,{db,directory}) {
     const ext=path.extname(name).slice(1).toLowerCase();
     const format=Object.hasOwn(formats,ext)?formats[ext]:null;
     check(format&&data.length>0&&format[1](data),415,'unsupported_file');
+    const used=db.prepare('SELECT COALESCE(SUM(size),0) FROM files WHERE owner_id=?').pluck().get(a.id);
+    const total=db.prepare('SELECT COALESCE(SUM(size),0) FROM files').pluck().get();
+    check(used+data.length<=ACCOUNT_QUOTA&&total+data.length<=VOLUME_QUOTA,413,'upload_quota_exceeded');
     const checksum=createHash('sha256').update(data).digest('hex');
     const filename=path.join(directory,'files',checksum);
     try {fs.writeFileSync(filename,data,{flag:'wx',mode:0o600})}

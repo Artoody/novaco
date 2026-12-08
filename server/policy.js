@@ -34,6 +34,7 @@ function canStart(a,svc) {
   const profile = decode(a.data);
   if (svc === 'inv' && a.role === 'sub') return true;
   if (a.status !== 'active' || (a.role !== 'fac' && !profile.s2)) return false;
+  if (['kb','nkb'].includes(a.role) && profile.ast !== 'ok') return false;
   return ACCESS[a.role]?.includes(svc) || (svc === 'preq' && a.role === 'sub') ||
     (svc === 'fbr' && ['kb','sub'].includes(a.role));
 }
