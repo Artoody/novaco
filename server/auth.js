@@ -186,7 +186,7 @@ function auth(app, {db,env,clock,transport,broadcast}) {
       }
       check(!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(user),409,'username_taken');
       addAccount(db,{id:newId,kind:'user',role:b.role,username:user,passwordHash:hashed,name:reg.name,
-        termsAt:iso(),termsVersion:'r3-demo-1',status:b.role==='fac'?'pending':'active',data:{reg,vmob:reg.mob,pts:20,prof:{}}});
+        termsAt:iso(),termsVersion:'r3-demo-1',status:b.role==='fac'?'pending':'active',data:{reg,vmob:reg.mob,pts:20,prof:{},...(sub&&(sub.need_fore||sub.need_inv)?{mand:{fore:sub.need_fore?1:0,inv:sub.need_inv?1:0}}:{})}});
       if(sub)check(db.prepare('UPDATE sub_codes SET used_by=? WHERE code=? AND used_by IS NULL').run(newId,sub.code).changes,409,'code_used');
       const aliases={name:'co_name',mob:'rd_mob',mail:'rd_mail',mob2:'liaison_mob'};
       const put=db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)');

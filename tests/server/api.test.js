@@ -42,7 +42,7 @@ before(async()=>{
  for(const user of ['company','other','tax','need','manager','observer','sup','ceo','support','specialist','unassigned'])
   cookies[user]=await session(user);
  fixtureCase('need-case','need','company','n8');
- fixtureCase('tax-case','tax','company','t1');
+ fixtureCase('tax-case','tax','company','t5');
  fixtureCase('private-case','inv','company','i1x',{d:{i1x:{invx_track:'STAFF-PRIVATE'}}});
  fixtureCase('linked-case','fb','company','m3a');
  app.db.prepare("INSERT INTO case_participants VALUES('need-case','specialist','team')").run();
@@ -98,14 +98,14 @@ for(const [scenario,reason,suffix] of [
  }
 });
 test('case writes enforce current step, participants, staff permission and optimistic concurrency',async()=>{
- const move={cur:'t2',vis:['t1','t2']};
+ const move={cur:'t6',vis:['t5','t6']};
  for(const user of ['ceo','sup','manager','observer','tax','need','other','specialist','support'])
   assert.equal((await patch(cookies[user],'cases','tax-case',1,move)).statusCode,403,user);
  assert.equal((await patch(cookies.company,'cases','tax-case',1,{cur:'xok'})).statusCode,403);
  const ok=await patch(cookies.company,'cases','tax-case',1,move);
  assert.equal(ok.statusCode,200,ok.body);
  assert.equal((await patch(cookies.company,'cases','tax-case',1,move)).statusCode,409);
- assert.equal((await patch(cookies.company,'cases','tax-case',2,{cur:'t6',d:{t2:{rd:'خیر'}}})).statusCode!==200,true);
+ assert.equal((await patch(cookies.company,'cases','tax-case',2,{cur:'t7',d:{t5:{}}})).statusCode!==200,true);
  const owner=await state(cookies.company);
  assert.ok(owner.inbox.company.length);
  assert.ok(app.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action LIKE '%denied'").get().n>=10);

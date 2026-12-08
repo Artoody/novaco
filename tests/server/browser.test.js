@@ -31,7 +31,6 @@ test('two isolated browser contexts submit, review and receive a decision within
  await customer.waitForFunction(()=>S.v==='dash');
  await expert.waitForFunction(()=>S.v==='admin');
  await click(customer,'start','[data-s=tax]');
- await click(customer,'uvid');
  await customer.waitForFunction(()=>currentCase()?.cur==='t2' && !r4Saving);
  await customer.locator('[data-fk=aw] input[value="بله"]').check();
  await customer.locator('[data-fk=rd] input[value="بله"]').check();

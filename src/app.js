@@ -328,7 +328,7 @@ function toast(t){r4ToastSound(String(t));const d=document.createElement('div');
 
 const LV=[[0,'ستاره نوپا'],[80,'ستاره درخشان'],[200,'صورت فلکی'],[400,'کهکشان']];
 function lvl(p){let i=0;LV.forEach((l,k)=>{if(p>=l[0])i=k});const nx=LV[i+1];return{n:LV[i][1],i,pct:nx?Math.round((p-LV[i][0])/(nx[0]-LV[i][0])*100):100,nx}}
-function pts(u,n,why){if(!u)return;const b=lvl(u.pts||0).i;u.pts=(u.pts||0)+n;toast('+'+fa(n)+' امتیاز، '+why);if(lvl(u.pts).i>b)setTimeout(()=>toast('سطح جدید: '+lvl(u.pts).n),600)}
+function pts(u,n,why){if(!u)return;const b=lvl(u.pts||0).i;u.pts=(u.pts||0)+n;(u.plog=u.plog||[]).push({n,why,at:new Date().toISOString()});if(u.plog.length>200)u.plog.shift();toast('+'+fa(n)+' امتیاز، '+why);if(lvl(u.pts).i>b)setTimeout(()=>toast('سطح جدید: '+lvl(u.pts).n),600)}
 
 function g2j(gy,gm,gd){const g_d_n=[0,31,59,90,120,151,181,212,243,273,304,334];let jy=gy<=1600?0:979;gy-=gy<=1600?621:1600;const gy2=gm>2?gy+1:gy;let days=365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)-80+gd+g_d_n[gm-1];jy+=33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365}const jm=days<186?1+Math.floor(days/31):7+Math.floor((days-186)/30);const jd=1+(days<186?days%31:(days-186)%30);return[jy,jm,jd]}
 function j2g(jy,jm,jd){let gy=jy<=979?621:1600;jy-=jy<=979?0:979;let days=365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4)+78+jd+(jm<7?(jm-1)*31:(jm-7)*30+186);gy+=400*Math.floor(days/146097);days%=146097;if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++}gy+=4*Math.floor(days/1461);days%=1461;if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365}let gd=days+1;const sal=[0,31,((gy%4===0&&gy%100!==0)||gy%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];let gm=1;for(;gm<=12&&gd>sal[gm];gm++)gd-=sal[gm];return[gy,gm,gd]}
@@ -736,7 +736,7 @@ document.addEventListener('change',async e=>{const t=e.target;
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('money')){if(/[^\d/,٬]/.test(en(e.target.value)))return;const v=fmtMoney(e.target.value);if(e.target.value!==v)e.target.value=v}});
 
 const SVt=c=>SV[c.svc];
-function stepOf(c){if(!c||!SV[c.svc])return null;const legacy={call:{c15:'c15b'},need:{n11b:'n12',n17b:'xok'}};const mapped=legacy[c.svc]?.[c.cur];if(mapped)c.cur=mapped;const st=SV[c.svc].st;let s=st.find(x=>x.id===c.cur);if(!s){const back=(c.vis||[]).slice().reverse().find(i=>st.some(x=>x.id===i));c.cur=back||st[0].id;s=st.find(x=>x.id===c.cur)}return s}
+function stepOf(c){if(!c||!SV[c.svc])return null;const legacy={call:{c15:'c15b'},need:{n11b:'n12',n17b:'xok'},tax:{t1:'t2'}};const mapped=legacy[c.svc]?.[c.cur];if(mapped)c.cur=mapped;const st=SV[c.svc].st;let s=st.find(x=>x.id===c.cur);if(!s){const back=(c.vis||[]).slice().reverse().find(i=>st.some(x=>x.id===i));c.cur=back||st[0].id;s=st.find(x=>x.id===c.cur)}return s}
 function caseNew(uid,svc,x){const c=Object.assign({id:id('c'),uid,svc,cur:SV[svc].st[0].id,vis:[SV[svc].st[0].id],log:[],d:{},meet:{},xs:{},team:[],thread:{},at:now()},x||{});DB.cases.push(c);notifyNext(c);save();return c}
 function nextOf(c,s){if(!s)return null;if(c.svc==='tax'&&s.id==='t13'&&c.etebarCipher)return 't12';if(s.next)return s.next;const a=SVt(c).st,i=a.indexOf(s);return a[i+1]&&a[i+1].id}
 function publishPlan(c){const u=DB.users.find(x=>x.id===c.uid),d=c.d.p1||{};if(DB.plans.some(p=>p.cid===c.id))return;DB.plans.push({id:id('p'),cid:c.id,uid:c.uid,co:u&&u.name,t:d.title||'طرح',d})}
@@ -811,7 +811,7 @@ function platformHeader() {
   (isSupport() ? '' : '<button class="nl sup-btn'+navOn('support')+'" data-a="support">'+ic('headset',20)+'<span>تماس با پشتیبانی نواکو</span></button>')+
   '<details class="account-menu"><summary>'+esc(account()?.name || 'حساب نواکو')+'</summary><div>'+
   '<button class="nl" data-a="account">پروفایل</button>'+
-  (account() ? '<button class="nl" data-a="accountedit">ویرایش اطلاعات</button><button class="nl" data-a="password">تغییر رمز عبور</button>' : '')+
+  (account() ? '<button class="nl" data-a="accountedit">ویرایش اطلاعات</button><button class="nl" data-a="password">تغییر رمز عبور</button>' : ME==='admin' ? '<button class="nl" data-a="password">تغییر رمز عبور</button>' : '')+
   (isSupport()?'':'<button class="nl" data-a="requests">سوابق درخواست‌ها</button>')+
   '<button class="nl" data-a="inbox">صندوق پیام</button>'+
   (canRank()?'<button class="nl" data-a="rank">رتبه‌بندی شرکت‌های تابعه</button>':'')+
@@ -957,7 +957,7 @@ function V_account() {
  const role = u?.role ? ROLES[u.role] : (EX() ? 'متخصص' : ST() ? 'کارکنان نواکو' : 'مدیر نواکو');
  return '<section class="dash prof"><h2>پروفایل</h2><div class="pcard2"><span class="av" aria-hidden="true">'+esc(String(nm).trim().charAt(0)||'ن')+'</span><div class="pi"><strong>'+esc(nm)+'</strong><span class="pr">'+esc(role)+'</span></div>'+
   (u?.user ? '<div class="pu"><small>نام کاربری</small><bdi>'+esc(u.user)+'</bdi></div>' : '')+'</div>'+
-  (u ? '<div class="pact"><button class="cta sm" data-a="accountedit">'+(typeof ic==='function'?ic('pencil',18):'')+' ویرایش اطلاعات</button><button class="gh sm" data-a="password">تغییر رمز عبور</button>'+(isSupport()?'':'<button class="gh sm" data-a="requests">سوابق درخواست‌ها</button>')+'</div>' : '')+
+  (u ? '<div class="pact"><button class="cta sm" data-a="accountedit">'+(typeof ic==='function'?ic('pencil',18):'')+' ویرایش اطلاعات</button><button class="gh sm" data-a="password">تغییر رمز عبور</button>'+(isSupport()?'':'<button class="gh sm" data-a="requests">سوابق درخواست‌ها</button>')+'</div>' : ME==='admin' ? '<div class="pact"><button class="gh sm" data-a="password">تغییر رمز عبور</button></div>' : '')+
   (U() ? dumpUser(u,true) : '')+'</section>';
 }
 const accountFields = [
@@ -1020,16 +1020,17 @@ function header(){
  const uniOn=typeof UNI!=='undefined'&&UNI.open;
  const uni='<button class="nl uni-btn'+(uniOn?' on" aria-current="true':'')+'" type="button" data-a="uni" aria-label="جهان نواکو">'+ic('planet',20)+'<span>جهان نواکو</span></button>';
  const logo='<img class="logo" src="'+media('logo')+'" alt="">';
+ const bsw=(t)=>'<span class="bsw"><span class="bsw-a">'+logo+t+'</span><span class="bsw-b"><img class="ahd" src="'+media('ahdaf')+'" alt="اهداف"></span></span>';
  const out=extras.includes('account-menu')?'':'<button class="nl out" data-a="out">خروج</button>';
- if(!ME) return '<header class="pub"><b class="brand" data-a="home">'+logo+'نواکو</b><nav>'+uni+flow+extras+'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button></nav></header>';
- if(isSupport()) return '<header><b class="brand" data-a="support">'+logo+'نواکو <small>پشتیبان</small></b><nav>'+out+extras+'</nav></header>';
- if(ME==='admin'||s) return '<header><b class="brand" data-a="'+defaultRoute()+'">'+logo+'نواکو <small>'+
+ if(!ME) return '<header class="pub"><b class="brand" data-a="home">'+bsw('نواکو')+'</b><nav>'+uni+flow+extras+'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button></nav></header>';
+ if(isSupport()) return '<header><b class="brand" data-a="support">'+bsw('نواکو')+' <small>پشتیبان</small></b><nav>'+out+extras+'</nav></header>';
+ if(ME==='admin'||s) return '<header><b class="brand" data-a="'+defaultRoute()+'">'+bsw('نواکو')+' <small>'+
   (s?(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':'کارشناس'):'پنل کارشناس')+'</small></b><nav>'+uni+flow+out+extras+'</nav>'+whoMini(s?.name)+'</header>';
- if(x) return '<header><b class="brand">'+logo+'نواکو <small>متخصص</small></b><nav><span class="who-me">'+esc(x.name)+'</span>'+
+ if(x) return '<header><b class="brand">'+bsw('نواکو')+' <small>متخصص</small></b><nav><span class="who-me">'+esc(x.name)+'</span>'+
   (x.termsPending?'':flow)+out+extras+'</nav>'+whoMini(x.name)+'</header>';
  const l=lvl(u.pts||0);
- return '<header><b class="brand" data-a="dash">'+logo+'نواکو</b><nav><span class="pts"><i></i>'+
-  fa(u.pts||0)+'، '+l.n+'</span>'+uni+'<span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
+ return '<header><b class="brand" data-a="dash">'+bsw('نواکو')+'</b><nav><button class="pts" type="button" data-a="points" aria-label="امتیاز و سطح"><i></i>'+
+  fa(u.pts||0)+'، '+l.n+'</button>'+uni+'<span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
   '</small></span>'+out+extras+'</nav>'+whoMini(u.name)+'</header>';
 }
 function ring(p,a,b){const C=326.7;return '<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="rf" cx="60" cy="60" r="52" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-p/100)).toFixed(1)+'"/></svg><div><b>'+fa(p)+'٪</b><small>'+a+'</small>'+(b?'<em>'+b+'</em>':'')+'</div></div>'}
@@ -1042,8 +1043,8 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
   '<div class="ss"><small>مراحل کار ('+fa(st.length)+' گام، '+fa(mine)+' گام با شما)</small><ol>'+st.slice(0,8).map(x=>'<li><span class="al '+x.a+'">'+((AL[x.a]||[''])[0])+'</span><span class="tt">'+esc(x.t)+'</span></li>').join('')+(st.length>8?'<li class="more">و '+fa(st.length-8)+' گام دیگر…</li>':'')+'</ol></div>'+
   '<button class="cta sm" data-a="login">ورود و شروع این خدمت</button></div></details>'}).join('');
  return '<section class="land r4-home">'+
-  '<div class="r4-hero"><div><p class="eyebrow">بازوی نوآوری هلدینگ اهداف</p><h1>نوآوری صنعت، <b>در یک مسیر روشن</b></h1><p class="lead">درخواست خدمات نواکو را ثبت کنید و هر مرحله را همین‌جا دنبال کنید. شرکت‌های اهداف، دانش‌بنیان‌ها و دانشگاه اینجا به هم می‌رسند.</p>'+
-  '<div class="act2"><button class="cta" data-a="login">'+ic('sign-in',20)+'ورود به نواکو</button><button class="gh" data-a="uni">'+ic('planet',20)+'جهان نواکو</button></div></div>'+
+  '<div class="r4-hero"><div><p class="eyebrow">پلتفرم نوآوری اهداف</p><h1>نوآوری صنعت، <b>در یک مسیر روشن</b></h1><p class="lead">درخواست خدمات نواکو را ثبت کنید و هر مرحله را همین‌جا دنبال کنید. شرکت‌های اهداف، دانش‌بنیان‌ها و دانشگاه اینجا به هم می‌رسند.</p>'+
+  '<div class="act2"><button class="cta" data-a="login">'+ic('sign-in',20)+'ورود به پلتفرم</button><button class="gh" data-a="uni">'+ic('planet',20)+'جهان نواکو</button></div></div>'+
   '<figure class="r4-journey" data-pd-box><canvas data-pd data-interval="7500" role="img" aria-label="عکس‌هایی از سراسر ایران که پایینشان به دریایی از نقطه‌های نور می‌رسد"></canvas>'+
   '<figcaption class="pd-cap" aria-live="polite"></figcaption><div class="pd-map r4-glass" data-iran></div>'+
   '<div class="pd-ctl"><button type="button" data-pd="prev" aria-label="عکس قبلی">'+ic('caret-right',18)+'</button><button type="button" data-pd="pause" aria-label="توقف" aria-pressed="false">'+ic('pause',18)+'</button><button type="button" data-pd="next" aria-label="عکس بعدی">'+ic('caret-left',18)+'</button></div></figure></div></div>'+
@@ -1054,7 +1055,7 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
   '</section>'+homeFooter()}
 // R4 footer: quiet brand, plain text links in two groups, the sound switch and the year. No pills.
 function homeFooter(){const d=new Date(),jy=g2j(d.getFullYear(),d.getMonth()+1,d.getDate())[0];
- return '<footer class="r4-foot"><div class="ft-in"><div class="ft-brand"><img src="'+media('logo')+'" alt=""><div><b>نواکو</b><p>بازوی نوآوری هلدینگ اهداف. از ثبت درخواست تا نتیجه، هر مرحله را همین‌جا دنبال کنید.</p></div></div>'+
+ return '<footer class="r4-foot"><div class="ft-in"><div class="ft-brand"><img src="'+media('logo')+'" alt=""><img class="ahd" src="'+media('ahdaf')+'" alt="اهداف"><div><b>پلتفرم نوآوری اهداف</b><p>بازوی نوآوری هلدینگ اهداف. از ثبت درخواست تا نتیجه، هر مرحله را همین‌جا دنبال کنید.</p></div></div>'+
   '<nav class="ft-col" aria-label="حساب کاربری"><h3>حساب کاربری</h3><button data-a="login">حساب دارم، ورود</button><button data-a="adminlogin">ورود کارشناس نواکو</button></nav>'+
   '<nav class="ft-col" aria-label="راهنما"><h3>راهنما</h3><button data-a="flow">نقشه فرایندها</button><button data-a="uni">جهان نواکو</button><button data-a="support">پشتیبانی</button></nav></div>'+
   '<div class="ft-base"><span>© '+fa(jy)+' نواکو، هلدینگ اهداف</span>'+soundButton()+'</div></footer>'}
@@ -1090,10 +1091,18 @@ function V_login(){
   '<button class="cta" type="submit" data-a="dologin">'+ic('sign-in',20)+'ورود</button></div>'+
   '<div class="r4-alt"><span>حساب ندارید؟</span><button type="button" data-a="home">ثبت‌نام بر اساس نقش</button><button type="button" data-a="pick" data-r="sub">ورود شرکت تابعه با کد</button></div></form></section>'}
 
+function mandLeft(u){const m=u&&u.mand;if(!m)return [];return [m.fore&&'fore',m.inv&&'inv'].filter(Boolean).filter(k=>!DB.cases.some(c=>c.uid===u.id&&c.svc===k))}
+function V_points(){const u=U();if(!u)return '';const p=u.pts||0,l=lvl(p),log=(u.plog||[]).slice().reverse();
+ const ladder=LV.map((x,i)=>'<li class="'+(i<l.i?'done':i===l.i?'now':'')+'"><span class="lk" aria-hidden="true">'+(i<l.i?ic('check',16):fa(i+1))+'</span><div><b>'+x[1]+'</b><small>'+(x[0]?'از '+fa(x[0])+' امتیاز':'شروع مسیر')+'</small></div></li>').join('');
+ const next=l.nx?'<div class="pt-next"><b>قدم بعدی</b><p>'+fa(l.nx[0]-p)+' امتیاز تا «'+l.nx[1]+'». هر فرم تکمیل‌شده و هر درخواست ثبت‌شده امتیاز دارد.</p></div>':'<div class="pt-next"><b>بالاترین سطح</b><p>به آخرین سطح رسیده‌اید. از اینجا به بعد، هر فعالیت در تاریخچه ثبت می‌شود.</p></div>';
+ return '<section class="dash pt-page"><h2>امتیاز و سطح</h2><div class="pt-hero">'+ring(l.pct,'سطح «'+l.n+'»',fa(p)+' امتیاز')+next+'</div>'+
+  '<div class="card"><h3>مسیر سطح‌ها</h3><ol class="pt-ladder">'+ladder+'</ol></div>'+
+  '<div class="card"><h3>تاریخچه امتیاز</h3>'+(log.length?'<ul class="pt-log">'+log.map(r=>'<li><span>'+esc(r.why||'')+'<small>'+esc(fdt(r.at))+'</small></span><b>+'+fa(r.n)+'</b></li>').join('')+'</ul>':'<p class="muted">هنوز امتیازی ثبت نشده. با تکمیل اطلاعات شرکت و ثبت اولین درخواست شروع می‌شود.</p>')+'</div></section>'}
 function V_dash(){const u=U(),l=lvl(u.pts||0),p=u.prof||{};
  const pct=p.done||p.s2?100:0;
  const meets=DB.cases.filter(c=>fbParticipant(c,u.id)&&c.meet&&c.meet[c.cur]).map(c=>'<li>'+meetTxt(c.meet[c.cur])+' — '+esc(stepOf(c).t)+' <button class="lnk" data-a="case" data-c="'+c.id+'">پرونده</button></li>');
- let h='<section class="dash"><div class="welcome"><div class="wt"><p class="eyebrow">'+ROLES[u.role]+'</p><h1>سلام، '+esc(u.name)+'</h1><p class="lead">'+(l.nx?'تا سطح «'+l.nx[1]+'» '+fa(l.nx[0]-u.pts)+' امتیاز فاصله دارید. با هر فرم، یک قدم نزدیک‌تر.':'به بالاترین سطح رسیده‌اید.')+'</p><div class="prof">';
+ const ml=mandLeft(u);
+ let h=(ml.length?'<div class="gate" role="status"><b>قبل از شروع سایر خدمات</b><p>برای شرکت شما ثبت درخواست‌های زیر الزامی است. تا ثبت آن‌ها سایر خدمات قفل است.</p><div class="gate-b">'+ml.map(k=>'<button class="cta sm" data-a="start" data-s="'+k+'">'+esc(SV[k].t)+'</button>').join('')+'</div></div>':'')+'<section class="dash"><div class="welcome"><div class="wt"><p class="eyebrow">'+ROLES[u.role]+'</p><h1>سلام، '+esc(u.name)+'</h1><p class="lead">'+(l.nx?'تا سطح «'+l.nx[1]+'» '+fa(l.nx[0]-u.pts)+' امتیاز فاصله دارید. با هر فرم، یک قدم نزدیک‌تر.':'به بالاترین سطح رسیده‌اید.')+'</p><div class="prof">';
  if(u.role==='fac')h+=(!p.done?'<button class="cta" data-a="prof">تکمیل پروفایل</button>':'<button class="gh" data-a="prof">تکمیل پروفایل</button>');
  h+='</div></div><div class="rings">'+ring(l.pct,'سطح «'+l.n+'»',fa(u.pts||0)+' امتیاز')+ring(pct,'پروفایل',u.role==='fac'?(p.done?'کامل':'شروع نشده'):(u.s2?'ثبت شده':'در ثبت‌نام'))+'</div></div>';
  h+='<div class="uni-card"><canvas data-stars aria-hidden="true"></canvas><div><h3>جهان نواکو</h3><p>جایگاه شرکت‌ها در ساختار گروه اهداف و پیوندهایشان را مثل یک کهکشان ببینید.</p></div><button class="cta" data-a="uni">'+ic('planet',20)+'باز کردن جهان</button></div>';
@@ -1371,7 +1380,7 @@ function V_admin(){const t=S.t||'q';const tabs=[['q','کارتابل'],['all','�
    (q.filter(c=>current==='all'||c.svc===current).map(row).join('')||'<p class="muted">کاری در صف نیست.</p>')+'</div>'}
  if(t==='all')h+='<div class="list">'+(DB.cases.filter(c=>canSee(c.svc)).slice().reverse().map(row).join('')||'<p class="muted">پرونده‌ای نیست.</p>')+'</div>';
  if(t==='calls'&&canSee('call'))h+='<div class="list">'+DB.calls.map(c=>'<div class="row"><span>'+esc(c.title)+'، '+esc(fa(c.code))+'</span><em>'+esc(c.who)+'، مهلت '+esc(c.dl)+'، '+fa(DB.cases.filter(x=>x.call===c.id&&callSubmitted(x)).length)+' متقاضی</em><button class="gh" data-a="callzip" data-i="'+esc(c.id)+'">دانلود همه (ZIP)</button></div>').join('')+'</div>'+(canEdit('call')?'<div class="card"><h3>تعریف فراخوان جدید</h3>'+formHTML('call')+'<div class="bar"><button class="cta" data-a="newcall">انتشار فراخوان</button>'+FILL_BTN+'</div></div>':'');
- if(t==='subs')h+='<div class="list">'+DB.subs.map(s=>'<div class="row"><span>'+esc(s.name)+'</span><em>کد '+esc(fa(s.code))+'، رمز شرکت '+esc(fa(s.pw))+(s.used?'، مصرف‌شده':'، آزاد')+'</em></div>').join('')+'</div>'+(ME==='admin'?'<div class="card"><h3>ساخت کد ورود برای شرکت تابعه</h3><div class="g"><div class="fld"><label>نام شرکت</label><input id="snm" list="subl2" placeholder="از فهرست انتخاب کنید"><datalist id="subl2">'+holdingNames().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label>کد</label><input id="scd" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="spw" dir="ltr"></div></div><div class="bar"><button class="cta" data-a="newsub">ساخت</button></div></div>':'');
+ if(t==='subs')h+='<div class="list">'+DB.subs.map(s=>'<div class="row"><span>'+esc(s.name)+'</span><em>کد '+esc(fa(s.code))+'، رمز شرکت '+esc(fa(s.pw))+(s.used?'، مصرف‌شده':'، آزاد')+(s.fore?'، آینده‌پژوهی الزامی':'')+(s.inv?'، سرمایه‌گذاری الزامی':'')+'</em></div>').join('')+'</div>'+(ME==='admin'?'<div class="card"><h3>ساخت کد ورود برای شرکت تابعه</h3><div class="g"><div class="fld"><label>نام شرکت</label><input id="snm" list="subl2" placeholder="از فهرست انتخاب کنید"><datalist id="subl2">'+holdingNames().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label>کد</label><input id="scd" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="spw" dir="ltr"></div></div><div class="mandchk"><label><input type="checkbox" id="sfore"> ثبت درخواست آینده‌پژوهی برای این شرکت الزامی است</label><label><input type="checkbox" id="sinv"> ثبت درخواست سرمایه‌گذاری برای این شرکت الزامی است</label></div><div class="bar"><button class="cta" data-a="newsub">ساخت</button></div></div>':'');
  if(t==='ex')h+='<div class="list">'+(DB.experts.map(x=>'<div class="row"><span>'+esc(x.name)+'</span><em>'+(x.ok?'فعال':'در انتظار')+'</em>'+credentialButton(x,'experts')+'</div>').join('')||'<p class="muted">متخصصی نیست.</p>')+'</div>'+(ME==='admin'?'<div class="card"><h3>'+FORMS.exf.t+'</h3><p class="note">نام کاربری و رمز را به متخصص بدهید. ثبت‌نام عمومی متخصص حذف شده است.</p>'+formHTML('exf')+'<div class="bar"><button class="cta" data-a="expmake">ساخت حساب</button>'+FILL_BTN+'</div></div>':'');
  if(t==='users')h+='<div class="list">'+(DB.users.map(u=>'<div class="row"><span>'+esc(u.name)+'، '+ROLES[u.role]+'</span><em>'+fa(u.pts||0)+' امتیاز</em><button class="gh sm" data-a="dsheet" data-u="'+u.id+'">دیتاشیت شرکت</button>'+credentialButton(u,'users')+'</div>').join('')||'<p class="muted">کاربری نیست.</p>')+'</div>';
  if(t==='staff'&&ME==='admin'){h+='<div class="staff"><table><tr><th>نام</th><th>نقش</th><th>دسترسی</th></tr>'+DB.staff.map(s=>'<tr><td data-label="نام">'+esc(s.name)+'</td><td data-label="نقش">'+esc(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':s.kind==='support'?ROLES.support:'کارشناس')+'</td><td data-label="دسترسی">'+SVCS.map(k=>{const p=(s.perm||{})[k];return p?'<span class="lvl '+(p==='expert'?'exp':p==='manager'?'mgr':'obs')+'">'+SV[k].t+' '+esc(p)+'</span> ':''}).join('')+credentialButton(s,'staff')+'</td></tr>').join('')+'</table></div>';
@@ -1448,6 +1457,7 @@ const A={
   save();go('support',{thread:thread.id});
  },
  account:()=>{if(ME)go('account')},
+ points:()=>{if(U())go('points')},
  accountedit:()=>{if(account())go('accountedit')},
  accountsave:()=>{
   const u=account();
@@ -1486,10 +1496,11 @@ const A={
   }
   save();go('account');
  },
- password:()=>{if(account())go('password')},
+ password:()=>{if(account()||ME==='admin')go('password')},
  passwordsave:()=>{
   const u=account(), password=$('#pw-new')?.value;
-  if(!u||$('#pw-current')?.value!==u.pw)return toast('رمز فعلی درست نیست');
+  if(!u)return toast('تغییر رمز مدیر اصلی فقط در نسخه سرور ممکن است');
+  if($('#pw-current')?.value!==u.pw)return toast('رمز فعلی درست نیست');
   if(password.length<6||password!==$('#pw-confirm').value)return toast('رمز جدید و تکرار آن باید یکسان و حداقل ۶ نویسه باشند');
   setPassword(u,password);save();go('account');toast('رمز تغییر کرد');
  },
@@ -1527,14 +1538,14 @@ const A={
  regsend:()=>{const v=check($('.frm'));if(!v)return;if(!termsAccepted())return toast('قوانین و مقررات را مطالعه و بپذیرید');if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');S.vals=v;S.termsChecked=true; const terms=termsReceipt();if(!TEST_MODE)['o1','o2','o3','o4'].forEach(k=>OTP_CODES[k]=String(10000+Math.floor(Math.random()*90000)));const otpSms=sendSms(null,'کد تأیید ثبت‌نام',TEST_MODE?'کد تأیید نسخه نمایشی':'کدهای تأیید ارسال شد',{mobile:[v.mob,v.mob2].filter(Boolean)});save();go('otp',{role:S.role,vals:v,terms,otpSms:otpSms.id,cap:String(Math.floor(10000+Math.random()*89999)),subCode:S.subCode,lockKeys:S.lockKeys})},
  otpok:()=>{const ids=S.role==='fac'?['o1','o2']:['o1','o2','o3','o4'];if(ids.some(i=>en($('#'+i).value)!==(TEST_MODE?'1234':OTP_CODES[i])))return toast(TEST_MODE?'کد تأیید اشتباه است (نمایشی: ۱۲۳۴)':'کد تأیید اشتباه است');if(en($('#oc').value)!==String(S.cap))return toast('کپچا اشتباه است');
   const v=S.vals;if(!S.terms)return go('reg',{role:S.role,vals:v,subCode:S.subCode,lockKeys:S.lockKeys});if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');if(S.subCode&&DB.subs.find(s=>s.code===S.subCode)?.used)return toast('این کد یک‌بارمصرف قبلاً استفاده شده است');const u={id:id('u'),role:S.role,name:v.name,user:v.user,pw:v.pw,reg:v,pts:0,prof:{},repo:{},terms:S.terms};DB.users.push(u);remember(u,v,'ثبت‌نام',true);setMe(u.id);pts(u,20,'ثبت‌نام');
-  if(S.subCode){const s=DB.subs.find(x=>x.code===S.subCode);if(s){s.used=1;s.uid=u.id}}const otpSms=DB.sms.find(m=>m.id===S.otpSms);if(otpSms){otpSms.uid=u.id;inboxFromSms(otpSms)}notify(u.id,'ثبت‌نام','حساب شما ساخته شد.',undefined,'account');save();go('dash')},
+  if(S.subCode){const s=DB.subs.find(x=>x.code===S.subCode);if(s){s.used=1;s.uid=u.id;if(s.fore||s.inv)u.mand={fore:s.fore?1:0,inv:s.inv?1:0}}}const otpSms=DB.sms.find(m=>m.id===S.otpSms);if(otpSms){otpSms.uid=u.id;inboxFromSms(otpSms)}notify(u.id,'ثبت‌نام','حساب شما ساخته شد.',undefined,'account');save();go('dash')},
  sublogin:()=>{const s=DB.subs.find(x=>x.name===$('#sq').value.trim());if(!s)return toast(holdingNames().includes($('#sq').value.trim())?'برای این شرکت هنوز کد ورود صادر نشده؛ با کارشناس نواکو تماس بگیرید':'شرکت پیدا نشد؛ از فهرست انتخاب کنید');if(en($('#sc').value)!==s.code||en($('#sp').value)!==s.pw)return toast('کد یا رمز شرکت اشتباه است');if(s.used)return toast('این کد یک‌بارمصرف است و قبلاً استفاده شده. با نام کاربری وارد شوید.');go('reg',{role:'sub',subCode:s.code,vals:{name:s.name},lockKeys:['name']})},
  dologin:()=>{rememberLogin();const a=$('#lu').value.trim(),b=$('#lp').value;const u=DB.users.find(x=>x.user===a&&x.pw===b);if(u){setMe(u.id);return go('dash')}const x=DB.experts.find(y=>y.user===a&&y.pw===b);if(x){setMe(x.id);return go(x.termsPending?'terms':'exp')}const s=DB.staff.find(y=>y.user===a&&y.pw===b);if(s){setMe('s:'+s.id);return go(defaultRoute())}toast('نام کاربری یا رمز اشتباه است')},
  out:()=>{sfx('logout',.4);routeStates.clear();routeSession=Math.random().toString(36).slice(2);setMe(null);go('home')},dash:()=>go('dash'),
  prof:()=>go('prof'),
  profsave:()=>{const u=U(),v=check($('.frm'));if(!v)return;u.prof=u.prof||{};u.prof.d=v;u.prof.done=1;u.prof.s1=1;u.prof.s2=1;remember(u,v,'پروفایل',false);if(u.role==='fac'){u.fst='wait';notify('admin','بررسی ثبت‌نام',u.name);pts(u,40,'تکمیل پروفایل');save();confirmSave('درخواست شما برای بررسی نزد کارشناس نواکو است');return go('wait')}pts(u,40,'تکمیل پروفایل');save();confirmSave('پروفایل شما به‌روز شد');go('dash')},
  callprof:()=>{const u=U(),v=check($('.frm'));if(!v)return;u.prof=u.prof||{};u.prof.d=Object.assign(u.prof.d||{},v);u.prof.done=1;u.prof.s2=1;remember(u,v,'پروفایل فراخوان',false);save();confirmSave('اکنون می‌توانید در فراخوان‌ها اعلام آمادگی کنید');go('calls')},
- start:e=>{const u=U(),k=e.dataset.s;if(!u||!ACCESS[u.role]?.includes(k))return toast('این خدمت برای حساب شما در دسترس نیست');const open=(k==='kbp'||k==='inv')&&DB.cases.find(c=>c.uid===u.id&&c.svc===k&&stepOf(c).k!=='end');if(open){if(k==='inv'&&!u.s2)return go('case',{c:open.id});return toast('یک درخواست باز دارید')}const c=caseNew(u.id,k);go('case',{c:c.id})},
+ start:e=>{const u=U(),k=e.dataset.s;if(!u||!ACCESS[u.role]?.includes(k))return toast('این خدمت برای حساب شما در دسترس نیست');{const ml=mandLeft(u);if(ml.length&&!ml.includes(k))return toast('ابتدا درخواست الزامی «'+SV[ml[0]].t+'» را ثبت کنید')}const open=(k==='kbp'||k==='inv')&&DB.cases.find(c=>c.uid===u.id&&c.svc===k&&stepOf(c).k!=='end');if(open){if(k==='inv'&&!u.s2)return go('case',{c:open.id});return toast('یک درخواست باز دارید')}const c=caseNew(u.id,k);go('case',{c:c.id})},
  calls:()=>go('calls'),plist:()=>go('plist'),myshop:()=>go('myshop'),orders:()=>go('orders'),
  apply:e=>{const u=U();if(u.role==='nkb')return toast('شرکت غیر دانش‌بنیان در فراخوان شرکت نمی‌کند');if(u.role==='fac'&&u.fst!=='ok')return toast('پس از تأیید نواکو می‌توانید در فراخوان شرکت کنید');if(u.role==='kb'&&!(u.prof&&u.prof.done))return go('calls');if(u.role==='fac'&&!(u.prof&&u.prof.done))return go('prof');const c=caseNew(u.id,'call',{call:e.dataset.c});go('case',{c:c.id})},
  preqgo:()=>go('order',{p:S.p}),
@@ -1603,7 +1614,7 @@ const A={
  xsend:e=>{const x=EX(),c=DB.cases.find(y=>y.id===e.dataset.c),s=stepOf(c),box=e.closest('div[data-c]').querySelector('.frm'),v=check(box);if(!v)return;c.xs[s.id]=c.xs[s.id]||{};c.xs[s.id][x.id]=v;const file=Object.values(v).find(z=>typeof z==='string'&&DB.blobs&&DB.blobs[z]);c.log.push({s:s.id,who:x.name,txt:'ارسال شد',at:now(),file:file||''});if(c.team.every(t=>c.xs[s.id][t]))adv(c,null,'تیم متخصصین','همه متخصصین ارسال کردند');save();render()},
  expmake:()=>{if(ME!=='admin')return toast('فقط مدیر اصلی');const v=check($('.frm'));if(!v)return;if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');const name=[v.honorific,v.title_prefix,v.name].filter(Boolean).join(' ');DB.experts.push({id:id('x'),name,user:v.user,pw:v.pw,d:v,ok:true,sc:[],termsPending:true});save();toast('حساب متخصص ساخته شد');render()},
  newcall:()=>{if(!canEdit('call'))return guard('call');const v=check($('.frm'));if(!v)return;DB.calls.push({id:id('cl'),title:v.call_title||v.title||'',code:v.code,who:v.who,dl:v.dl,desc:v.desc});save();toast('فراخوان منتشر شد');render()},
- newsub:()=>{if(ME!=='admin')return;const n=$('#snm').value.trim(),c=en($('#scd').value),p=en($('#spw').value);if(!n||!c||!p)return toast('هر سه مورد لازم است');DB.subs.push({name:n,code:c,pw:p,uid:null,used:0});save();render()},
+ newsub:()=>{if(ME!=='admin')return;const n=$('#snm').value.trim(),c=en($('#scd').value),p=en($('#spw').value);if(!n||!c||!p)return toast('هر سه مورد لازم است');DB.subs.push({name:n,code:c,pw:p,uid:null,used:0,fore:!!$('#sfore')?.checked,inv:!!$('#sinv')?.checked});save();render()},
  s2save:()=>{const u=U(),v=check($('.frm'));if(!v)return;u.s2d=v;u.s2=1;u.prof=u.prof||{};u.prof.s2=1;remember(u,v,'اطلاعات شرکت',false);pts(u,30,'اطلاعات شرکت');if(u.role==='kb'||u.role==='nkb'){u.ast='wait';notify('admin','بررسی ثبت‌نام',u.name);save();confirmSave('درخواست شما برای بررسی نزد کارشناس نواکو است');return go('wait')}save();confirmSave('اکنون می‌توانید خدمات داشبورد را شروع کنید');go('dash')},
  userok:e=>{if(ME!=='admin')return;const u=DB.users.find(x=>x.id===e.dataset.u);if(!u)return;if(u.role==='fac')u.fst='ok';else u.ast='ok';notify(u.id,'نتیجه بررسی ثبت‌نام','حساب شما تأیید شد.',undefined,'account');save();toast('تأیید شد');render()},
  uask:e=>{if(ME!=='admin')return;const id=e.dataset.u,k=e.dataset.k,bar=e.closest('.apv-bar');if(!bar)return;const ok=k==='userok';bar.classList.add('ask');bar.innerHTML='<p class="q">'+(ok?'آیا از تأیید این کاربر مطمئن هستید؟':'آیا از رد این کاربر مطمئن هستید؟')+'</p>'+(ok?'':'<textarea class="rn" rows="2" placeholder="دلیل رد (اختیاری؛ برای کاربر ارسال می‌شود)"></textarea>')+'<div class="btns"><button class="'+(ok?'cta':'cta bad')+' sm" data-a="'+k+'" data-u="'+esc(id)+'">'+(ok?'بله، تأیید شود':'بله، رد شود')+'</button><button class="gh sm" data-a="uback" data-u="'+esc(id)+'">انصراف</button></div>'},
@@ -1683,7 +1694,7 @@ function r4Changes(base,current){
   for(const row of r4Rows(current,collection)){
    const before=old.get(row.id);
    if(!before&&['plans','inbox','users','staff','experts'].includes(collection))continue;
-   const data=Object.fromEntries(Object.entries(row).filter(([key,value])=>!['version','id','pts'].includes(key)&&!equalDB(before?.[key],value)));
+   const data=Object.fromEntries(Object.entries(row).filter(([key,value])=>!['version','id','pts','plog','mand','vmob'].includes(key)&&!equalDB(before?.[key],value)));
    if(collection==='users'&&before&&before.id!==ME) {
     for(const key of Object.keys(data))if(!['ast','fst','anote','fnote'].includes(key))delete data[key];
    }
@@ -1854,7 +1865,7 @@ function r4WireActions(){
    prompt('رمز موقت را اکنون کپی کنید. هنگام ورود باید تغییر کند.',temporaryPassword);
   },
   newsub:async()=>{
-   await r4Request('/subs',{method:'POST',body:{name:$('#snm').value.trim(),code:en($('#scd').value),password:en($('#spw').value)}});
+   await r4Request('/subs',{method:'POST',body:{name:$('#snm').value.trim(),code:en($('#scd').value),password:en($('#spw').value),fore:!!$('#sfore')?.checked,inv:!!$('#sinv')?.checked}});
    await r4Refresh();render();
   },
   staffadd:async()=>{
@@ -1912,7 +1923,7 @@ const platformViews = {
  support:V_support, inbox:V_inbox, requests:V_requests, rank:V_rank, sms:V_sms, terms:V_terms,
  account:V_account, accountedit:V_accountedit, password:V_password, credentials:V_credentials
 };
-const sharedViews = ['inbox','support','requests','account','accountedit','password','rank'];
+const sharedViews = ['inbox','support','requests','account','accountedit','password','rank','points'];
 function render(){
  if(R4&&r4Identity?.forceChange){$('#app').innerHTML='<main>'+V_password()+'<button class="gh" data-a="out">خروج</button></main>';return}
  const u=U(), st=ST(), expert=EX();
@@ -1938,7 +1949,7 @@ function render(){
  if (S.v==='accountedit'||S.v==='password') if (!account()) S={v:'account'};
  if (S.v==='terms'&&!expert?.termsPending) S={v:defaultRoute()};
  if (S.v==='otp'&&!S.vals) S={v:'home'};
- const v={home:V_home,sub:V_sub,reg:V_reg,otp:V_otp,login:V_login,dash:V_dash,calls:V_calls,plist:V_plist,myshop:V_myshop,pdp:V_pdp,order:V_order,orders:V_orders,pedit:V_pedit,prof:V_prof,case:()=>V_case(false),admin:V_admin,acase:()=>V_case(true),exp:V_exp,flow:V_flow,s2gate:V_s2gate,wait:V_wait,dsheet:V_dsheet,sup:V_sup,...platformViews}[S.v]||V_home;
+ const v={home:V_home,sub:V_sub,reg:V_reg,otp:V_otp,login:V_login,dash:V_dash,points:V_points,calls:V_calls,plist:V_plist,myshop:V_myshop,pdp:V_pdp,order:V_order,orders:V_orders,pedit:V_pedit,prof:V_prof,case:()=>V_case(false),admin:V_admin,acase:()=>V_case(true),exp:V_exp,flow:V_flow,s2gate:V_s2gate,wait:V_wait,dsheet:V_dsheet,sup:V_sup,...platformViews}[S.v]||V_home;
  // G11 (R4): one floating «بازگشت» glued to the screen edge, always in reach on every inner page; none on a role's
  // own home screen. It lives outside #app (see edgeUpdate in r4ui.js) so it can slide in and out smoothly.
  $('#app').innerHTML=header()+'<main>'+v()+'</main>';

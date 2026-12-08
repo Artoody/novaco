@@ -54,9 +54,18 @@ function notifyCase(db,row,data,previous,text,event) {
   if(next.a==='n')for(const a of staffAssigned(db,row.svc))inbox(db,a.id,{title,text:next.t,caseId:row.id});
   if(next.a==='x')for(const uid of data.team || [])inbox(db,uid,{title,text:next.t,caseId:row.id});
 }
+// A subsidiary whose invite carries mandatory flags must open those requests first (foresight, investment).
+function mandatoryDone(db,a,svc) {
+  const m=decode(a.data).mand;
+  if(!m)return true;
+  const need=[m.fore&&'fore',m.inv&&'inv'].filter(Boolean);
+  if(!need.length||need.includes(svc))return true;
+  return need.every(s=>db.prepare('SELECT 1 FROM cases WHERE owner_id=? AND svc=?').get(a.id,s));
+}
 function insertCase(db,a,record) {
   const {data, id:caseId}=record;
   check(policy.validId(caseId) && Object.hasOwn(SV,data.svc) && canStart(a,data.svc));
+  check(mandatoryDone(db,a,data.svc),403,'mandatory_first');
   const svc=data.svc, cur=SV[svc].st[0].id;
   check(data.uid===a.id && data.cur===cur && record.version===0);
   const extra={};

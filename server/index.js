@@ -86,6 +86,7 @@ async function createApp(options={}) {
     });
   }
   if(env.SEED_DEMO==='1')await seedDemo(db);
+  if(env.SEED_SAMPLE_SUBS)await seedSampleSubs(db,env.SEED_SAMPLE_SUBS);
   jobs(app,{db,directory,transport,clock,enabled:options.jobs!==false,broadcast});
   app.addHook('preClose',async()=>{for(const client of clients)client.reply.end()});
   app.addHook('onClose',async()=>db.close());
@@ -99,6 +100,15 @@ async function seedDemo(db) {
       data:{reg:{name:'شرکت نمونه',mob:'09120000000'},s2:1,prof:{done:1},pts:20},termsVersion:'r3-demo-1',termsAt:new Date().toISOString()});
     addAccount(db,{id:'s-demo-tax',kind:'staff',role:'unit',username:'demo-tax',name:'کارشناس نمونه',passwordHash:hashed,data:{perm:{tax:'expert'}}});
   })();
+}
+// SEED_SAMPLE_SUBS="name|code|password|fore|inv;name2|code2|password2" creates subsidiary invite codes for testers (idempotent).
+async function seedSampleSubs(db,spec) {
+  for(const part of String(spec||'').split(';').map(x=>x.trim()).filter(Boolean)) {
+    const [name,code,password,fore,inv]=part.split('|').map(x=>x?.trim());
+    if(!name||!code||!password||password.length<8)continue;
+    const hashed=await passwordHash(password);
+    db.prepare('INSERT OR IGNORE INTO sub_codes(code,name,password_hash,need_fore,need_inv) VALUES(?,?,?,?,?)').run(code,name,hashed,fore==='1'?1:0,inv==='1'?1:0);
+  }
 }
 if(require.main===module)createApp({logger:true}).then(async app=>{
   await app.listen({host:'0.0.0.0',port:Number(process.env.PORT||3000)});

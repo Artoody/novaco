@@ -79,7 +79,7 @@ function projected(db,a) {
   empty.cases=cases.map(c=>viewCase(db,c,a));
   if(canSeeService(a,'call')||(user(a)&&ACCESS[a.role]?.includes('call')))
     empty.calls=db.prepare('SELECT * FROM calls').all().map(r=>({...decode(r.data),id:r.id,version:r.version}));
-  if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version FROM sub_codes').all().map(({used_by,...r})=>({...r,uid:used_by,used:!!used_by}));
+  if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version,need_fore,need_inv FROM sub_codes').all().map(({used_by,need_fore,need_inv,...r})=>({...r,fore:!!need_fore,inv:!!need_inv,uid:used_by,used:!!used_by}));
   if(canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans')))
     empty.plans=db.prepare('SELECT * FROM plans').all().map(r=>({...decode(r.data),version:r.version}));
   empty.inbox[browserId(a)]=db.prepare('SELECT * FROM inbox WHERE account_id=? ORDER BY rowid DESC').all(a.id)
@@ -275,7 +275,7 @@ function records(app,{db,broadcast}) {
     const b=r.body||{};
     check(goodText(b.code,80)&&goodText(b.name,200),400,'invalid_subsidiary');
     const hashed=await passwordHash(b.password);
-    check(db.prepare('INSERT OR IGNORE INTO sub_codes(code,name,password_hash) VALUES(?,?,?)').run(b.code,b.name,hashed).changes,409,'code_exists');
+    check(db.prepare('INSERT OR IGNORE INTO sub_codes(code,name,password_hash,need_fore,need_inv) VALUES(?,?,?,?,?)').run(b.code,b.name,hashed,b.fore===true?1:0,b.inv===true?1:0).changes,409,'code_exists');
     audit(db,r,'subs.create');
     return {state:projected(db,a)};
   });

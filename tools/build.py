@@ -22,7 +22,7 @@ for k,f in [('FONTS','fonts.css'),('THEME','theme.css'),('FORMS','forms.js'),('F
 MD=os.path.join(R,'src','media');media={};media_api={}
 LAZY=lambda n,ext:ext=='.mp3' or n.startswith(('success-','empty-'))
 for f in sorted(os.listdir(MD)):
-    n,ext=os.path.splitext(f);mime={'.webp':'image/webp','.mp3':'audio/mpeg'}.get(ext)
+    n,ext=os.path.splitext(f);mime={'.webp':'image/webp','.mp3':'audio/mpeg','.svg':'image/svg+xml'}.get(ext)
     if not mime: continue
     key=('snd:' if ext=='.mp3' else '')+n
     uri='data:'+mime+';base64,'+base64.b64encode(open(os.path.join(MD,f),'rb').read()).decode()
