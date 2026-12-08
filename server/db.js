@@ -63,4 +63,10 @@ async function backup(db, directory, date = new Date()) {
   fs.readdirSync(root).filter(name => /^novaco-\d{8}\.db$/.test(name)&&name.slice(7,15)<oldest)
     .forEach(name => fs.unlinkSync(path.join(root,name)));
 }
-module.exports = {open, backup, check, HttpError, object, clean, iso, encode, decode, id};
+// Points are server-owned: a ledger kept inside the account data (pts total + plog list).
+function award(data,n,why) {
+  data.pts=(data.pts||0)+n;
+  (data.plog ||= []).push({n,why,at:iso()});
+  if(data.plog.length>200)data.plog.shift();
+}
+module.exports = {award, open, backup, check, HttpError, object, clean, iso, encode, decode, id};

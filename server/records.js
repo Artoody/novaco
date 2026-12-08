@@ -1,5 +1,5 @@
 'use strict';
-const {check,clean,object,encode,decode,id,iso} = require('./db');
+const {check,clean,object,encode,decode,id,iso,award} = require('./db');
 const {required,browserId,getAccount,addAccount,passwordHash,username,audit,goodText} = require('./auth');
 const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,validId} = require('./policy');
 const {getCase,viewCase,insertCase,updateCase,same,inbox,fileIds} = require('./cases');
@@ -123,7 +123,7 @@ function applyAccount(db,a,record) {
     for(const key of ['reg','s2d','s2dr','prof'])if(Object.hasOwn(next,key)){
       check(object(next[key]));current[key]=next[key];
     }
-    if(next.s2===1&&object(next.s2d)&&row.role!=='fac')current.s2=1;
+    if(next.s2===1&&object(next.s2d)&&row.role!=='fac'){if(!current.s2)award(current,30,'اطلاعات شرکت');current.s2=1}
     if(next.ast!==undefined) {
       check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&object(next.s2d)&&(!current.ast||current.ast==='wait'));
       current.ast='wait';status='pending';

@@ -1,5 +1,5 @@
 'use strict';
-const {check,object,encode,decode,id,iso} = require('./db');
+const {check,object,encode,decode,id,iso,award} = require('./db');
 const {getAccount} = require('./auth');
 const policy = require('./policy');
 const {SV,canRead,canPerform,canEditService,canStart,stepOf,verifyForm,defaultTarget,privateStep} = policy;
@@ -68,6 +68,8 @@ function insertCase(db,a,record) {
   check(mandatoryDone(db,a,data.svc),403,'mandatory_first');
   const svc=data.svc, cur=SV[svc].st[0].id;
   check(data.uid===a.id && data.cur===cur && record.version===0);
+  {const acc=getAccount(db,a.id),d=decode(acc.data);award(d,10,'ثبت درخواست '+SV[svc].t);
+   db.prepare('UPDATE accounts SET data=? WHERE id=?').run(encode(d),a.id);}
   const extra={};
   if(svc==='call') {
     const call=db.prepare('SELECT data FROM calls WHERE id=?').get(data.call);
