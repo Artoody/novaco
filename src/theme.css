@@ -822,3 +822,10 @@ button.pts:hover{background:rgba(2,8,135,.06)}
 .pt-log{list-style:none;margin:0;padding:0}.pt-log li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#eceff5)}
 .pt-log small{display:block;color:#5b6475}.pt-log b{color:#0a7d4b}
 @media (max-width:520px){.pt-hero{grid-template-columns:1fr;justify-items:center;text-align:center}.pt-next{border-inline-start:0;border-top:3px solid #b88a1b;padding:10px 0 0}}
+/* hero: the photo reel is the hero background (C16) */
+.r4-hero{position:relative;isolation:isolate;min-height:min(620px,78vh);padding:44px 40px;border-radius:32px;overflow:hidden;grid-template-columns:1fr}
+.r4-hero>div:first-child{position:relative;z-index:2;max-width:560px}
+.r4-hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to left,rgba(255,255,255,.95) 0%,rgba(255,255,255,.88) 40%,rgba(255,255,255,.1) 78%,rgba(255,255,255,0) 100%)}
+.r4-hero .r4-journey{position:absolute;inset:0;height:auto;min-height:0;border-radius:0;box-shadow:none;z-index:0}
+.r4-hero .pd-ctl,.r4-hero .pd-cap,.r4-hero .pd-map{z-index:3}
+@media(max-width:900px){.r4-hero{padding:28px 20px;min-height:520px}.r4-hero::before{background:linear-gradient(to bottom,rgba(255,255,255,.93),rgba(255,255,255,.78))}.r4-hero .r4-journey{height:auto}}
