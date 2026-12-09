@@ -924,3 +924,41 @@ html[data-theme=dark] [class*="r4-hero"] .gh{color:#fff}
 html[data-theme=dark] .r4-svc-list .r4-svc .sb span.al.u{color:#8FE3B5}html[data-theme=dark] .r4-svc-list .r4-svc .sb span.al.n{color:#C9D1FF}html[data-theme=dark] .r4-svc-list .r4-svc .sb span.al.x{color:#F3C969}
 html[data-theme=dark] .bar2{background:rgba(168,180,255,.2)}
 html[data-theme=dark] .bar2 i{background:linear-gradient(90deg,#6C7BFF,var(--tea))}
+
+/* ===== round 3 ===== */
+/* services: every row the same height, nothing hangs short */
+.r4-svc-list{align-items:stretch}
+.r4-svc-list>.r4-svc{height:100%}
+.r4-svc-list .r4-svc>summary{min-height:112px}
+/* hero: photo, scrim, then chip/map/controls above the scrim (journey no longer makes its own stacking layer) */
+.r4-hero .r4-journey{z-index:auto}
+.r4-hero .r4-journey canvas{z-index:0}
+.r4-hero .pd-cap{background:rgba(5,9,56,.72);color:#fff;border-color:rgba(255,255,255,.45);font-weight:600;text-shadow:none}
+.r4-hero .pd-cap span{opacity:.9}
+.r4-hero .pd-map{background:rgba(5,9,56,.62);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 20px 50px -20px rgba(0,0,0,.6)}
+.r4-hero .pd-map .im-dots circle{fill:rgba(255,255,255,.38)}
+.r4-hero .pd-map .im-pin .dot{fill:#E8F7E4}
+.r4-hero .pd-map .im-pin.on .dot{fill:var(--tea)}
+.r4-hero .pd-map .im-pin .ring{stroke:var(--tea)}
+.r4-hero .pd-map .im-arc{stroke:var(--tea)}
+.r4-hero .pd-map .im-lab{fill:#fff;stroke:rgba(5,9,56,.9);stroke-width:5px}
+/* map variants (preview with ?map=a|b|c, default a) */
+html[data-map=a] .r4-hero .pd-map{inset-inline-start:auto;inset-inline-end:24px;bottom:92px;width:min(250px,28%)}
+html[data-map=b] .r4-hero .pd-map{inset-inline-start:auto;inset-inline-end:28px;top:50%;bottom:auto;transform:translateY(-50%);width:min(300px,30%);padding:16px}
+html[data-map=b] .r4-hero>div:first-child{max-width:520px;margin-inline-start:0}
+html[data-map=c] .r4-hero .pd-map{inset-inline-start:auto;inset-inline-end:24px;bottom:92px;width:min(360px,36%);background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-map=c] .r4-hero .pd-map .im-dots circle{fill:rgba(255,255,255,.55)}
+@media(max-width:900px){html[data-map] .r4-hero .pd-map{display:none}}
+/* footer */
+.ft-brand{flex-direction:column;gap:18px;align-items:flex-start}
+.ft-logos{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.ft-logos::before{content:none}
+.ft-brand .ft-logos img.nvfull{height:76px;width:auto}
+.ft-brand .ft-logos img.ahd{height:46px;width:auto;margin:0;padding:8px 14px;background:#fff;border-radius:14px;box-sizing:content-box;box-shadow:0 0 0 1px var(--line);filter:none}
+.ft-logos i{width:1px;height:48px;background:var(--line2)}
+.ft-brand b{font-size:21px}
+.ft-brand p{max-width:46ch}
+/* logout always visible next to the account menu */
+header nav>.nl.out{display:inline-flex!important;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding-inline:14px;color:var(--ink);background:transparent}
+header nav>.nl.out:hover{background:rgba(198,235,190,.45)}
+header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini{display:none}

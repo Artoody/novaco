@@ -232,7 +232,10 @@ function goBack() {
 }
 addEventListener('popstate', event => {
  clearTimeout(_t);
-  S = restoreRoute(event.state);
+  // Back must never drop a signed-in person out of their account: an entry from before sign-in (or from another session) lands on their home and is re-pushed.
+  const stale=!!ME&&(!event.state||event.state.novaco!==routeSession||event.state.me!==ME);
+  S = stale?{v:defaultRoute()}:restoreRoute(event.state);
+  if(stale)rememberRoute(false);
  render();
  scrollTo(0,0);
 });
@@ -1014,6 +1017,7 @@ function setPassword(u, password) {
 }
 
 // Theme: saved choice, else the system setting. Wrapped in try/catch because storage can be blocked.
+try{const mv=(new URLSearchParams(location.search).get('map')||localStorage.getItem('nv-map')||'a').slice(0,1);document.documentElement.dataset.map=/[abc]/.test(mv)?mv:'a';if(new URLSearchParams(location.search).get('map'))localStorage.setItem('nv-map',mv)}catch(e){document.documentElement.dataset.map='a'}
 function themeNow(){let t='';try{t=localStorage.getItem('nv-theme')||''}catch(e){}if(t==='dark'||t==='light')return t;try{return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}}
 function applyTheme(t){document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0A0E24':'#FBFCFE')}
 applyTheme(themeNow());
@@ -1027,7 +1031,7 @@ function header0(){
  const uni='<button class="nl uni-btn'+(uniOn?' on" aria-current="true':'')+'" type="button" data-a="uni" aria-label="جهان نواکو">'+ic('planet',20)+'<span>جهان نواکو</span></button>';
  const logo='<img class="logo" src="'+media('logo')+'" alt="">';
  const bsw=(t)=>'<span class="bsw"><span class="bsw-a">'+logo+t+'</span><span class="bsw-b"><img class="ahd" src="'+media('ahdaf')+'" alt="اهداف"></span></span>';
- const out=extras.includes('account-menu')?'':'<button class="nl out" data-a="out">خروج</button>';
+ const out='<button class="nl out" data-a="out">'+ic('sign-out',18)+'خروج</button>';
  if(!ME) return '<header class="pub"><b class="brand" data-a="home">'+bsw('نواکو')+'</b><nav>'+uni+flow+extras+''+((S.v==='reg'||S.v==='otp')?'<button class="nl out" data-a="home">انصراف</button>':'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button>')+'</nav></header>';
  if(isSupport()) return '<header><b class="brand" data-a="support">'+bsw('نواکو')+' <small>پشتیبان</small></b><nav>'+out+extras+'</nav></header>';
  if(ME==='admin'||s) return '<header><b class="brand" data-a="'+defaultRoute()+'">'+bsw('نواکو')+' <small>'+
@@ -1061,7 +1065,7 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
   '</section>'+homeFooter()}
 // R4 footer: quiet brand, plain text links in two groups, the sound switch and the year. No pills.
 function homeFooter(){const d=new Date(),jy=g2j(d.getFullYear(),d.getMonth()+1,d.getDate())[0];
- return '<footer class="r4-foot"><div class="ft-in"><div class="ft-brand"><img class="nvfull" src="'+media('logofull')+'" alt="نواکو"><img class="ahd" src="'+media('ahdaf')+'" alt="اهداف"><div><b>پلتفرم نوآوری اهداف</b><p>بازوی نوآوری هلدینگ اهداف. از ثبت درخواست تا نتیجه، هر مرحله را همین‌جا دنبال کنید.</p></div></div>'+
+ return '<footer class="r4-foot"><div class="ft-in"><div class="ft-brand"><div class="ft-logos"><img class="nvfull" src="'+media('logofull')+'" alt="نواکو"><i aria-hidden="true"></i><img class="ahd" src="'+media('ahdaf')+'" alt="اهداف"></div><div><b>پلتفرم نوآوری اهداف</b><p>بازوی نوآوری هلدینگ اهداف. از ثبت درخواست تا نتیجه، هر مرحله را همین‌جا دنبال کنید.</p></div></div>'+
   '<nav class="ft-col" aria-label="حساب کاربری"><h3>حساب کاربری</h3><button data-a="login">حساب دارم، ورود</button><button data-a="adminlogin">ورود کارشناس نواکو</button></nav>'+
   '<nav class="ft-col" aria-label="راهنما"><h3>راهنما</h3><button data-a="flow">نقشه فرایندها</button><button data-a="uni">جهان نواکو</button><button data-a="support">پشتیبانی</button></nav></div>'+
   '<div class="ft-base"><span>© '+fa(jy)+' نواکو، هلدینگ اهداف</span>'+soundButton()+'</div></footer>'}
