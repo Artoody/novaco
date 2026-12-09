@@ -1040,3 +1040,15 @@ html[data-theme=dark] .hero-cta .hc-main{background:#ECEFFF}
 @media(max-width:900px){.r4-hero{min-height:640px;padding-bottom:84px}}
 .r4-hero .pd-ctl{display:none!important}
 @media(max-width:900px){.r4-hero{min-height:600px;padding-bottom:36px}}
+/* hero buttons v2: one solid button + one quiet text link, no circles */
+.hero-cta{gap:18px}
+.hero-cta button{height:50px}
+.hero-cta .hc-main{padding:0 26px;border-radius:14px;gap:12px;background:#fff;color:#020887;box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
+.hero-cta .hc-main i{width:auto;height:auto;border-radius:0;background:none;color:inherit;display:inline-flex}
+.hero-cta .hc-main:hover{background:var(--tea);transform:none;box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
+.hero-cta .hc-main:hover i{background:none;color:inherit;transform:translateX(-4px)}
+.hero-cta .hc-alt{padding:0 4px;border:0;background:none;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 2px 12px rgba(0,0,20,.6)}
+.hero-cta .hc-alt span{text-decoration:underline;text-decoration-color:rgba(255,255,255,.5);text-underline-offset:8px;text-decoration-thickness:1.5px}
+.hero-cta .hc-alt:hover{background:none}.hero-cta .hc-alt:hover span{text-decoration-color:var(--tea)}
+html[data-theme=dark] .hero-cta .hc-main{background:#ECEFFF}
+@media(max-width:600px){.hero-cta{gap:10px}.hero-cta .hc-main{justify-content:center}.hero-cta .hc-alt{justify-content:center;border:1px solid rgba(255,255,255,.4);border-radius:14px;background:rgba(255,255,255,.1)}.hero-cta .hc-alt span{text-decoration:none}}
