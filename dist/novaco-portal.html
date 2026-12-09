@@ -1387,6 +1387,13 @@ html[data-theme=dark] .hero-cta .hc-main{background:#ECEFFF}
 @media(max-width:600px){.hero-cta{width:100%}.hero-cta button{flex:1;justify-content:center;min-width:0;padding-inline:14px}.hero-cta .hc-main{padding-inline:14px 6px}.r4-hero .lead{margin-bottom:22px}}
 .hero-cta button span{white-space:nowrap}
 @media(max-width:600px){.hero-cta{flex-direction:column;align-items:stretch}.hero-cta button{width:100%;flex:none}.hero-cta .hc-main{justify-content:space-between;padding-inline:22px 8px}}
+/* hero v3: the photo leads. Scrim only behind the text column, no map card, fewer overlays */
+.r4-hero::before{background:linear-gradient(to left,rgba(4,8,50,.82) 0%,rgba(4,8,50,.62) 34%,rgba(4,8,50,.18) 58%,rgba(4,8,50,0) 74%)}
+.r4-hero .pd-map{display:none!important}
+.r4-hero .eyebrow{background:rgba(255,255,255,.16)}
+.r4-hero h1,.r4-hero .lead{text-shadow:0 2px 18px rgba(0,0,20,.45)}
+@media(max-width:900px){.r4-hero::before{background:linear-gradient(to top,rgba(4,8,50,.88) 0%,rgba(4,8,50,.7) 40%,rgba(4,8,50,.12) 72%,rgba(4,8,50,0) 100%)}.r4-hero{align-items:end}}
+@media(max-width:900px){.r4-hero{min-height:640px;padding-bottom:84px}}
 
 </style></head><body><div id="app"></div><div id="toasts"></div>
 <script>
