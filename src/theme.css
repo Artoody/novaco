@@ -1114,7 +1114,7 @@ html[data-theme=dark] .m-menu .mm-i.on::after{background:var(--tea)}
 @media(max-width:760px){
  .r4-hero{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:stretch!important;gap:0;min-height:0;padding:0;border-radius:0;overflow:visible;background:none;margin-bottom:34px}
  .r4-hero>div:first-child{display:contents}
- .r4-hero .r4-journey{grid-area:1/1/3/2;position:relative;inset:auto;height:auto;min-height:min(112vw,470px);border-radius:26px;overflow:hidden;box-shadow:0 18px 40px -22px rgba(2,8,135,.5)}
+ .r4-hero .r4-journey{grid-area:1/1/3/2;position:relative;inset:auto;height:auto;min-height:max(420px,calc(100vh - 232px));min-height:max(420px,calc(100svh - 232px));border-radius:26px;overflow:hidden;box-shadow:0 18px 40px -22px rgba(2,8,135,.5)}
  .r4-hero::before{content:"";display:block;position:static;grid-area:1/1/3/2;z-index:1;border-radius:26px;pointer-events:none;background:linear-gradient(to top,rgba(4,8,50,.9) 0%,rgba(4,8,50,.62) 34%,rgba(4,8,50,0) 62%)}
  .r4-hero .eyebrow{display:none}
  .r4-hero h1{grid-area:1/1;align-self:end;z-index:2;text-align:center;margin:0;padding:0 20px 10px;color:#fff;text-shadow:0 2px 16px rgba(0,0,20,.55)}
