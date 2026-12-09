@@ -1038,3 +1038,5 @@ html[data-theme=dark] .hero-cta .hc-main{background:#ECEFFF}
 .r4-hero h1,.r4-hero .lead{text-shadow:0 2px 18px rgba(0,0,20,.45)}
 @media(max-width:900px){.r4-hero::before{background:linear-gradient(to top,rgba(4,8,50,.88) 0%,rgba(4,8,50,.7) 40%,rgba(4,8,50,.12) 72%,rgba(4,8,50,0) 100%)}.r4-hero{align-items:end}}
 @media(max-width:900px){.r4-hero{min-height:640px;padding-bottom:84px}}
+.r4-hero .pd-ctl{display:none!important}
+@media(max-width:900px){.r4-hero{min-height:600px;padding-bottom:36px}}
