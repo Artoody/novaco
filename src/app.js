@@ -1022,6 +1022,17 @@ function themeNow(){let t='';try{t=localStorage.getItem('nv-theme')||''}catch(e)
 function applyTheme(t){document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0A0E24':'#FBFCFE')}
 applyTheme(themeNow());
 function themeBtn(){const d=themeNow()==='dark';return '<button class="nl theme-btn" type="button" data-a="theme" aria-label="'+(d?'حالت روشن':'حالت تاریک')+'" title="'+(d?'حالت روشن':'حالت تاریک')+'">'+ic(d?'sun':'moon',20)+'</button>'}
+/* phone menu: burger toggles the panel; a sliding indicator follows hover/focus; closes on outside tap, Escape, any choice */
+(function(){
+ const q=()=>document.querySelector('header.pub'),close=()=>{const h=q();if(!h)return;h.classList.remove('mm-open');const b=h.querySelector('.burger'),m=h.querySelector('.m-menu');if(b)b.setAttribute('aria-expanded','false');if(m)m.inert=true};
+ function ind(el){const m=el&&el.closest('.m-menu');if(!m)return;const i=m.querySelector('.mm-ind');if(!i)return;i.style.setProperty('--y',el.offsetTop+'px');i.style.setProperty('--h',el.offsetHeight+'px');i.classList.add('on')}
+ document.addEventListener('click',e=>{const t=e.target.closest('[data-mm]');const h=q();if(!h)return;
+  if(t){const o=!h.classList.contains('mm-open');h.classList.toggle('mm-open',o);t.setAttribute('aria-expanded',o);const m=h.querySelector('.m-menu');m.inert=!o;if(o){const a=m.querySelector('.mm-i.on')||m.querySelector('.mm-i');requestAnimationFrame(()=>ind(a))}return}
+  if(e.target.closest('.m-menu .mm-i'))setTimeout(close,0);else if(!e.target.closest('.m-menu'))close()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const h=q();if(h&&h.classList.contains('mm-open')){close();h.querySelector('.burger').focus()}}});
+ ['pointerover','focusin'].forEach(ev=>document.addEventListener(ev,e=>{const i=e.target.closest&&e.target.closest('.m-menu .mm-i');if(i)ind(i)}));
+ addEventListener('resize',close);
+})();
 function header(){return header0().replace('</nav>',themeBtn()+'</nav>')}
 function header0(){
  const u=U(), x=EX(), s=ST();
@@ -1032,7 +1043,13 @@ function header0(){
  const logo='<img class="logo" src="'+media('logo')+'" alt="">';
  const bsw=(t)=>'<span class="bsw"><span class="bsw-a">'+logo+t+'</span><span class="bsw-b"><img class="ahd" src="'+media('ahdaf')+'" alt="اهداف"></span></span>';
  const out=extras.includes('account-menu')?'':'<button class="nl out" data-a="out">'+ic('sign-out',18)+'خروج</button>';
- if(!ME) return '<header class="pub"><b class="brand" data-a="home">'+bsw('نواکو')+'</b><nav>'+uni+flow+extras+''+((S.v==='reg'||S.v==='otp')?'<button class="nl out" data-a="home">انصراف</button>':'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button>')+'</nav></header>';
+ if(!ME){
+  const mi=(a,i,t)=>'<button type="button" class="mm-i'+(S.v===a?' on" aria-current="page':'')+'" data-a="'+a+'">'+ic(i,20)+'<span>'+t+'</span></button>';
+  const menu='<button type="button" class="nl burger" data-mm="toggle" aria-label="منو" aria-expanded="false" aria-controls="mmenu"><span></span><span></span><span></span></button>';
+  const panel='<div class="m-menu" id="mmenu" inert><i class="mm-ind" aria-hidden="true"></i>'+mi('flow','list-checks','نقشه فرایندها')+mi('uni','planet','جهان نواکو')+mi('support','headset','پشتیبانی')+'</div>';
+  return '<header class="pub"><b class="brand" data-a="home">'+bsw('نواکو')+'</b><nav>'+uni+flow+extras+''+((S.v==='reg'||S.v==='otp')?'<button class="nl out" data-a="home">انصراف</button>':'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button>')+menu+'</nav>'+panel+'</header>';
+ }
+ if(0) return '<header class="pub"><b class="brand" data-a="home">'+bsw('نواکو')+'</b><nav>'+uni+flow+extras+''+((S.v==='reg'||S.v==='otp')?'<button class="nl out" data-a="home">انصراف</button>':'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button>')+'</nav></header>';
  if(isSupport()) return '<header><b class="brand" data-a="support">'+bsw('نواکو')+' <small>پشتیبان</small></b><nav>'+out+extras+'</nav></header>';
  if(ME==='admin'||s) return '<header><b class="brand" data-a="'+defaultRoute()+'">'+bsw('نواکو')+' <small>'+
   (s?(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':'کارشناس'):'پنل کارشناس')+'</small></b><nav>'+flow+out+extras+'</nav>'+whoMini(s?.name)+'</header>';
