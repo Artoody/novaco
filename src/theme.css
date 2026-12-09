@@ -962,3 +962,8 @@ html[data-map=c] .r4-hero .pd-map .im-dots circle{fill:rgba(255,255,255,.55)}
 header nav>.nl.out{display:inline-flex!important;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding-inline:14px;color:var(--ink);background:transparent}
 header nav>.nl.out:hover{background:rgba(198,235,190,.45)}
 header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini{display:none}
+
+/* header and page stay centred when the side dock / back button reserve room: reserve it on both sides when there is space */
+@media screen and (min-width:880px){
+ body:is(.edge-on,.dock-on) #app{padding-left:max(var(--dock-right,0px),var(--back-gutter,0px),var(--dock-left,0px));padding-right:max(var(--dock-right,0px),var(--back-gutter,0px),var(--dock-left,0px))}
+}

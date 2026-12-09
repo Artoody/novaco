@@ -1319,6 +1319,11 @@ header nav>.nl.out{display:inline-flex!important;align-items:center;gap:6px;bord
 header nav>.nl.out:hover{background:rgba(198,235,190,.45)}
 header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini{display:none}
 
+/* header and page stay centred when the side dock / back button reserve room: reserve it on both sides when there is space */
+@media screen and (min-width:880px){
+ body:is(.edge-on,.dock-on) #app{padding-left:max(var(--dock-right,0px),var(--back-gutter,0px),var(--dock-left,0px));padding-right:max(var(--dock-right,0px),var(--back-gutter,0px),var(--dock-left,0px))}
+}
+
 </style></head><body><div id="app"></div><div id="toasts"></div>
 <script>
 window.NOVACO_API="/api";
@@ -3646,7 +3651,7 @@ function platformHeader() {
   (isSupport()?'':'<button class="nl" data-a="requests">سوابق درخواست‌ها</button>')+
   '<button class="nl" data-a="inbox">صندوق پیام</button>'+
   (canRank()?'<button class="nl" data-a="rank">رتبه‌بندی شرکت‌های تابعه</button>':'')+
-  soundButton()+'<button class="nl" data-a="out">خروج از حساب</button></div></details>';
+  soundButton()+'<button class="nl" data-a="out">'+ic('sign-out',18)+' خروج از حساب</button></div></details>';
 }
 function V_inbox() {
  const all=inboxItems().slice(),unread=all.filter(n=>!n.read).length;
@@ -3859,16 +3864,16 @@ function header0(){
  const uni='<button class="nl uni-btn'+(uniOn?' on" aria-current="true':'')+'" type="button" data-a="uni" aria-label="جهان نواکو">'+ic('planet',20)+'<span>جهان نواکو</span></button>';
  const logo='<img class="logo" src="'+media('logo')+'" alt="">';
  const bsw=(t)=>'<span class="bsw"><span class="bsw-a">'+logo+t+'</span><span class="bsw-b"><img class="ahd" src="'+media('ahdaf')+'" alt="اهداف"></span></span>';
- const out='<button class="nl out" data-a="out">'+ic('sign-out',18)+'خروج</button>';
+ const out=extras.includes('account-menu')?'':'<button class="nl out" data-a="out">'+ic('sign-out',18)+'خروج</button>';
  if(!ME) return '<header class="pub"><b class="brand" data-a="home">'+bsw('نواکو')+'</b><nav>'+uni+flow+extras+''+((S.v==='reg'||S.v==='otp')?'<button class="nl out" data-a="home">انصراف</button>':'<button class="nl login-pill" data-a="login">'+ic('sign-in',18)+'ورود</button>')+'</nav></header>';
  if(isSupport()) return '<header><b class="brand" data-a="support">'+bsw('نواکو')+' <small>پشتیبان</small></b><nav>'+out+extras+'</nav></header>';
  if(ME==='admin'||s) return '<header><b class="brand" data-a="'+defaultRoute()+'">'+bsw('نواکو')+' <small>'+
-  (s?(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':'کارشناس'):'پنل کارشناس')+'</small></b><nav>'+uni+flow+out+extras+'</nav>'+whoMini(s?.name)+'</header>';
+  (s?(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':'کارشناس'):'پنل کارشناس')+'</small></b><nav>'+flow+out+extras+'</nav>'+whoMini(s?.name)+'</header>';
  if(x) return '<header><b class="brand">'+bsw('نواکو')+' <small>متخصص</small></b><nav><span class="who-me">'+esc(x.name)+'</span>'+
   (x.termsPending?'':flow)+out+extras+'</nav>'+whoMini(x.name)+'</header>';
  const l=lvl(u.pts||0);
  return '<header><b class="brand" data-a="dash">'+bsw('نواکو')+'</b><nav><button class="pts" type="button" data-a="points" aria-label="امتیاز و سطح"><i></i>'+
-  fa(u.pts||0)+'، '+l.n+'</button>'+uni+'<span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
+  fa(u.pts||0)+'، '+l.n+'</button><span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
   '</small></span>'+out+extras+'</nav>'+whoMini(u.name)+'</header>';
 }
 function ring(p,a,b){const C=326.7;return '<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="rf" cx="60" cy="60" r="52" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-p/100)).toFixed(1)+'"/></svg><div><b>'+fa(p)+'٪</b><small>'+a+'</small>'+(b?'<em>'+b+'</em>':'')+'</div></div>'}
