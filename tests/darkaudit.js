@@ -28,7 +28,9 @@ await p.evaluate(()=>go('flow'));await rep('flow');
 p.on('dialog',d=>d.accept('admin'));
 await p.evaluate(()=>{setMe('admin');go('admin')});await rep('admin');
 const n=await p.evaluate(()=>document.querySelectorAll('.tabs button').length);
-for(let i=0;i<n;i++){await p.evaluate(i=>document.querySelectorAll('.tabs button')[i].click(),i);await rep('admin tab '+i)}
+for(let i=0;i<n;i++){await p.evaluate(i=>document.querySelectorAll('.tabs button')[i]?.click(),i);await rep('admin tab '+i)}
 for(let i=0;i<3;i++){const ok=await p.evaluate(i=>{const c=document.querySelectorAll('[data-a=ocase],[data-a=acase],.qrow')[i];if(c){c.click();return 1}return 0},i);if(ok){await rep('case '+i);await p.evaluate(()=>go('admin'))}}
+await p.evaluate(()=>{const u={id:'ua',role:'sub',name:'شرکت نمونه',user:'demoa',pw:'x',reg:{name:'شرکت نمونه',mob:'09120000000'},s2:1,prof:{done:1,s2:1},pts:130,plog:[],ast:'ok'};if(!DB.users.find(x=>x.id==='ua'))DB.users.push(u);caseNew('ua','tax');caseNew('ua','fore');save&&save()});
+for(const who of ['admin','ua'])for(let k=0;k<2;k++){await p.evaluate(([w,k])=>{setMe(w);const cs=DB.cases.filter(c=>c.uid==='ua'||c.u==='ua'||true);const c=cs[cs.length-1-k];go('case',{c:c.id})},[who,k]);await rep('case view '+who+' '+k)}
 for(const v of ['dash','points','calls','plist','prof','sup']){await p.evaluate(v=>{try{go(v)}catch(e){}},v);await rep('view '+v)}
 await b.close()})();

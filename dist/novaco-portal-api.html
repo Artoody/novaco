@@ -1484,6 +1484,39 @@ html[data-theme=dark] .m-menu .mm-i.on::after{background:var(--tea)}
  .hero-cta .hc-alt:hover{background:var(--gold3)}
 }
 
+/* dark mode: case action cards (user and Novaco side) used a fixed white wash; follow the card colour instead */
+html[data-theme=dark] .act{background:var(--card);border-color:var(--line)}
+html[data-theme=dark] .act.end{background:var(--ok2)}
+html[data-theme=dark] .act .file,html[data-theme=dark] .act textarea,html[data-theme=dark] .act input,html[data-theme=dark] .act select{color:var(--ink)}
+
+/* edge chrome fixes: fillet size follows the bar so a narrow (minimised) bar still joins its fillets; merged bar and back button are one equal-width block */
+.dk-bar{--fr:24px}.eb{--fr:20px}
+.dk-bar::before,.dk-bar::after,.eb::before,.eb::after{width:var(--fr);height:var(--fr)}
+.dk-bar::before{background:radial-gradient(circle at 0 0,transparent calc(var(--fr) - .5px),var(--dk1) var(--fr))}
+.dk-bar::after{background:radial-gradient(circle at 0 100%,transparent calc(var(--fr) - .5px),var(--dk3) var(--fr))}
+.eb::before{background:radial-gradient(circle at 0 0,transparent calc(var(--fr) - .5px),var(--dk1) var(--fr))}
+.eb::after{background:radial-gradient(circle at 0 100%,transparent calc(var(--fr) - .5px),var(--dk3) var(--fr))}
+.dock.l .dk-bar::before{background:radial-gradient(circle at 100% 0,transparent calc(var(--fr) - .5px),var(--dk1) var(--fr))}
+.dock.l .dk-bar::after{background:radial-gradient(circle at 100% 100%,transparent calc(var(--fr) - .5px),var(--dk3) var(--fr))}
+.dock.mv:not(.open) .dk-bar{--fr:14px;border-radius:15px 0 0 15px}
+.dock.l.mv:not(.open) .dk-bar{border-radius:0 15px 15px 0}
+.dock.merged.mv:not(.open) .dk-bar{border-bottom-left-radius:0}
+body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb{--fr:14px;border-radius:15px 0 0 15px}
+body.dock-on:has(> .dock.merged.mv:not(.open)) > .edge-back .eb{border-top-left-radius:0}
+/* merged and open: back button takes the dock width, no seam highlight */
+body.dock-on:has(> .dock.merged.open) > .edge-back .eb{width:var(--dock-width);padding-inline:0;justify-content:center;border-top-left-radius:0}
+body.dock-on:has(> .dock.merged.open) > .edge-back .eb span{max-width:0;margin-inline-start:0;opacity:0}
+.edge-back.merged .eb{box-shadow:-18px 0 44px -20px rgba(2,8,135,.75)}
+.dk-bar,.eb{transition:border-radius .45s var(--ease),box-shadow .3s,filter .3s,width .5s var(--ease),padding .5s var(--ease)}
+
+/* dark mode: profile table wrapper, to-do links, shop row arrow */
+html[data-theme=dark] .tw{background:var(--card)}
+html[data-theme=dark] .tw td,html[data-theme=dark] .tw th{color:var(--ink);background:transparent}
+html[data-theme=dark] a.todo,html[data-theme=dark] .todo{background:var(--blue2);color:var(--ink);border-color:var(--line2)}
+html[data-theme=dark] td.rl,html[data-theme=dark] .rl{color:var(--ink2)}
+html[data-theme=dark] .row>button,html[data-theme=dark] .row .arr{background:var(--blue2);color:var(--ink)}
+html[data-theme=dark] .pshop-nav button{background:var(--blue2);color:var(--ink);border-color:var(--line2)}
+
 </style></head><body><div id="app"></div><div id="toasts"></div>
 <script>
 window.NOVACO_API="/api";
