@@ -1052,3 +1052,29 @@ html[data-theme=dark] .hero-cta .hc-main{background:#ECEFFF}
 .hero-cta .hc-alt:hover{background:none}.hero-cta .hc-alt:hover span{text-decoration-color:var(--tea)}
 html[data-theme=dark] .hero-cta .hc-main{background:#ECEFFF}
 @media(max-width:600px){.hero-cta{gap:10px}.hero-cta .hc-main{justify-content:center}.hero-cta .hc-alt{justify-content:center;border:1px solid rgba(255,255,255,.4);border-radius:14px;background:rgba(255,255,255,.1)}.hero-cta .hc-alt span{text-decoration:none}}
+
+/* hero v4 (taste pass): calmer scale, one focal button, smaller caption. Tokens: radius 14px for controls, 28px for the card. */
+.r4-hero{border-radius:28px;min-height:min(540px,74vh);padding:40px 44px}
+.r4-hero>div:first-child{max-width:480px}
+.r4-hero .eyebrow{font-size:13px;padding:5px 12px;margin-bottom:16px}
+.r4-hero h1{font-size:clamp(28px,3.5vw,44px);line-height:1.35;margin-bottom:14px}
+.r4-hero .lead{font-size:clamp(15px,1.3vw,17px);line-height:1.95;max-width:36ch;margin-bottom:24px}
+.hero-cta{gap:16px}
+.hero-cta button{height:46px;font-size:15px}
+.hero-cta .hc-main{padding:0 22px;border-radius:14px}
+.r4-hero .pd-cap{font-size:12.5px;padding:5px 12px}
+@media(max-width:900px){.r4-hero{padding:24px 18px 22px;min-height:480px;border-radius:24px}.r4-hero h1{font-size:27px}.r4-hero .lead{font-size:15px;line-height:1.9;margin-bottom:20px}}
+@media(max-width:600px){.hero-cta button{height:46px;font-size:15px}}
+
+/* mobile header: brand on the right; theme and login on the left. Flow map, universe and support stay reachable from the page and footer. */
+@media(max-width:640px){
+ header.pub nav{gap:6px;margin-inline-start:auto}
+ header.pub nav>.nl[data-a=flow],header.pub nav>.nl[data-a=uni],header.pub nav>.sup-btn{display:none}
+ header.pub .login-pill{padding:0 16px;height:40px;font-size:14.5px;border-radius:12px}
+ header.pub .theme-btn{width:40px;height:40px;padding:0;display:grid;place-items:center}
+ header.pub .brand .bsw .bsw-b{display:none}
+}
+@media(min-width:641px) and (max-width:860px){
+ header.pub nav>.sup-btn{display:none}
+}
+@media(max-width:600px){.r4-hero .eyebrow{display:none}}
