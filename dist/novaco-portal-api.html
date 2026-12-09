@@ -1397,6 +1397,22 @@ html[data-theme=dark] .hero-cta .hc-main{background:#ECEFFF}
 .r4-hero .pd-ctl{display:none!important}
 @media(max-width:900px){.r4-hero{min-height:600px;padding-bottom:36px}}
 
+/* role cards: equal height, clear action row at the bottom */
+.roles button{height:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:start;padding:20px 20px 16px}
+.roles .arr{display:none!important}
+.roles button>span:not(.num){flex:none}
+.roles .go{margin-top:auto;padding-top:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:4px 6px 4px 16px;border-radius:999px;background:rgba(2,8,135,.07);color:var(--royal);font-style:normal;font-weight:700;font-size:15.5px;transition:background .25s,color .25s;margin-top:18px}
+.roles .go span{font:inherit;color:inherit}
+.roles .go i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--royal);color:#fff;font-style:normal;transition:transform .25s var(--ease)}
+.roles button:hover .go{background:var(--royal);color:#fff}
+.roles button:hover .go i{background:#fff;color:var(--royal);transform:translateX(-3px)}
+html[data-theme=dark] .roles .go{background:rgba(168,180,255,.14);color:#C9D1FF}
+html[data-theme=dark] .roles button:hover .go{background:var(--royal);color:#fff}
+@media(max-width:700px){.roles button{flex-direction:row;flex-wrap:wrap;align-items:center;padding:16px;height:auto}.roles .go{flex:1 1 100%;margin-top:12px}.roles button>b{flex:1 1 calc(100% - 90px)}.roles button>span:not(.num){flex:1 1 100%;order:3}}
+.roles{align-items:stretch}
+@media(max-width:700px){.roles .go{order:5}}
+@media(min-width:701px){.roles .go{margin-top:auto}.roles button>span:not(.num){margin-bottom:18px}}
+
 </style></head><body><div id="app"></div><div id="toasts"></div>
 <script>
 window.NOVACO_API="/api";
@@ -3964,7 +3980,7 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
   '<figure class="r4-journey" data-pd-box><canvas data-pd data-interval="7500" role="img" aria-label="عکس‌هایی از سراسر ایران که پایینشان به دریایی از نقطه‌های نور می‌رسد"></canvas>'+
   '<figcaption class="pd-cap" aria-live="polite"></figcaption><div class="pd-map r4-glass" data-iran></div>'+
   '<div class="pd-ctl"><button type="button" data-pd="prev" aria-label="عکس قبلی">'+ic('caret-right',18)+'</button><button type="button" data-pd="pause" aria-label="توقف" aria-pressed="false">'+ic('pause',18)+'</button><button type="button" data-pd="next" aria-label="عکس بعدی">'+ic('caret-left',18)+'</button></div></figure></div></div>'+
-  '<div><div class="r4-sec-h"><h2>ثبت‌نام بر اساس نقش شما</h2><span>نقش خود را انتخاب کنید</span></div><div class="roles">'+R.map((r,i)=>'<button data-a="pick" data-r="'+r[0]+'">'+mimg(ROLE_IMG[r[0]],'rimg','')+'<span class="num">'+fa('0'+(i+1))+'</span><b>'+r[1]+'</b><span>'+r[2]+'</span><i class="arr" aria-hidden="true">←</i></button>').join('')+'</div></div>'+
+  '<div><div class="r4-sec-h"><h2>ثبت‌نام بر اساس نقش شما</h2><span>نقش خود را انتخاب کنید</span></div><div class="roles">'+R.map((r,i)=>'<button data-a="pick" data-r="'+r[0]+'">'+mimg(ROLE_IMG[r[0]],'rimg','')+'<span class="num">'+fa('0'+(i+1))+'</span><b>'+r[1]+'</b><span>'+r[2]+'</span><em class="go"><span>'+(r[0]==='sub'?'ورود با کد':'شروع ثبت‌نام')+'</span><i>'+ic('arrow-left',18)+'</i></em></button>').join('')+'</div></div>'+
   '<div class="r4-band"><canvas data-stars aria-hidden="true"></canvas><div><h2>جهان نواکو: <b>همه‌ی شرکت‌ها و پیوندهایشان</b></h2><p>ساختار گروه سرمایه‌گذاری اهداف را مثل یک کهکشان ببینید: هر ستاره یک شرکت است و خط‌ها، رابطه‌ی مالکیت.</p>'+
   '<div class="stats"><span><b>'+fa(139)+'</b>شرکت در ساختار گروه</span><span><b>'+fa(7)+'</b>سطح مالکیت</span><span><b>'+fa(SVCS.length)+'</b>خدمت نواکو</span></div></div><button class="cta" data-a="uni">'+ic('planet',20)+'دیدن جهان نواکو</button></div>'+
   '<div><div class="r4-sec-h"><h2>خدمات نواکو</h2><span>'+fa(SVCS.length)+' خدمت</span></div><div class="r4-svc-list">'+svc+'</div></div>'+
