@@ -1054,7 +1054,7 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
   '<button class="cta sm" data-a="login">ورود و شروع این خدمت</button></div></details>'}).join('');
  return '<section class="land r4-home">'+
   '<div class="r4-hero"><div><p class="eyebrow">پلتفرم نوآوری اهداف</p><h1>نوآوری صنعت، <b>در یک مسیر روشن</b></h1><p class="lead">درخواست خدمات نواکو را ثبت کنید و هر مرحله را همین‌جا دنبال کنید. شرکت‌های اهداف، دانش‌بنیان‌ها و دانشگاه اینجا به هم می‌رسند.</p>'+
-  '</div>'+
+  '<div class="hero-cta"><button class="hc-main" data-a="login"><span>ورود به پلتفرم</span><i>'+ic('arrow-left',20)+'</i></button><button class="hc-alt" data-a="uni">'+ic('planet',20)+'<span>جهان نواکو</span></button></div></div>'+
   '<figure class="r4-journey" data-pd-box><canvas data-pd data-interval="7500" role="img" aria-label="عکس‌هایی از سراسر ایران که پایینشان به دریایی از نقطه‌های نور می‌رسد"></canvas>'+
   '<figcaption class="pd-cap" aria-live="polite"></figcaption><div class="pd-map r4-glass" data-iran></div>'+
   '<div class="pd-ctl"><button type="button" data-pd="prev" aria-label="عکس قبلی">'+ic('caret-right',18)+'</button><button type="button" data-pd="pause" aria-label="توقف" aria-pressed="false">'+ic('pause',18)+'</button><button type="button" data-pd="next" aria-label="عکس بعدی">'+ic('caret-left',18)+'</button></div></figure></div></div>'+
