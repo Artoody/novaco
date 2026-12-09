@@ -456,7 +456,7 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
  body.dock-on:has(> .dock.l) #app{--dock-left:var(--dock-gutter);--dock-right:0px}
  body.edge-on.dock-on:has(> .dock.merged) #app{--dock-depth:calc(var(--dock-height,0px) + var(--back-depth))}
  body:is(.edge-on,.dock-on) #app{
-  padding-left:var(--dock-left,0px);
+  padding-left:max(var(--dock-left,0px),var(--back-gutter,0px));
   padding-right:max(var(--dock-right,0px),var(--back-gutter,0px));
   padding-bottom:calc(max(var(--back-depth,0px),var(--dock-depth,0px)) + var(--edge-gap));
  }
@@ -831,3 +831,75 @@ button.pts:hover{background:rgba(2,8,135,.06)}
 @media(max-width:900px){.r4-hero{padding:28px 20px;min-height:520px}.r4-hero::before{background:linear-gradient(to bottom,rgba(255,255,255,.93),rgba(255,255,255,.78))}.r4-hero .r4-journey{height:auto}}
 
 .ft-brand img.nvfull{width:auto;height:84px;filter:none}
+
+/* ===== round: even service grid, readable hero photo, login on the photo, full dark mode ===== */
+.r4-svc-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media(max-width:760px){.r4-svc-list{grid-template-columns:1fr}}
+.r4-svc .sm b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.6}
+.r4-svc[open] .sm b{-webkit-line-clamp:unset;display:block}
+
+/* hero: photo clearly visible; a navy scrim only behind the text */
+.r4-hero::before{background:linear-gradient(to left,rgba(5,9,56,.84) 0%,rgba(5,9,56,.66) 36%,rgba(5,9,56,.12) 70%,rgba(5,9,56,0) 100%)}
+.r4-hero h1,.r4-hero h1 b,.r4-hero .lead,.r4-hero .r4-eyebrow,.r4-hero .eyebrow{color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.35)}
+.r4-hero h1 b{color:var(--tea)}
+.r4-hero .lead{color:rgba(255,255,255,.94)}
+.r4-hero .act2 .cta{background:#fff;border-color:#fff;color:#020887;box-shadow:0 12px 30px -12px rgba(0,0,0,.5)}
+.r4-hero .act2 .cta:hover{background:var(--tea);border-color:var(--tea)}
+.r4-hero .act2 .gh{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.6);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.r4-hero .act2 .gh:hover{background:rgba(255,255,255,.26);border-color:#fff}
+.r4-hero .pd-ctl button{background:rgba(255,255,255,.9);color:#020887}
+@media(max-width:900px){.r4-hero::before{background:linear-gradient(to bottom,rgba(5,9,56,.82),rgba(5,9,56,.55) 70%,rgba(5,9,56,.3))}}
+
+/* login: photo card inside the page, the form centred on it */
+.r4-login2{width:auto;margin-inline:0;border-radius:32px;align-items:center;padding:28px 16px;min-height:max(560px,calc(100dvh - 120px));background:#0B1240}
+.r4-login2::before,.r4-login2::after{display:none}
+.r4-login2::before{display:block;height:auto;inset:0;background:linear-gradient(rgba(5,9,56,.18),rgba(5,9,56,.5))}
+.r4-login2 .pd-cap{inset-inline-start:18px}
+.r4-hz{width:min(460px,100%);padding:28px 26px 22px;border-radius:28px;gap:16px;background:rgba(255,255,255,.92)}
+.hz-head{flex-direction:column;align-items:flex-start;gap:6px}
+.hz-row{grid-template-columns:1fr;gap:12px}
+.hz-row .cta{width:100%;justify-content:center}
+.r4-alt{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+@media(max-width:520px){.r4-login2{padding:16px 10px;border-radius:24px}.r4-hz{padding:22px 16px 16px}}
+
+/* theme button */
+.theme-btn{display:inline-grid;place-items:center;width:44px;padding:0;border-radius:50%}
+
+/* ===== dark mode ===== */
+html[data-theme=dark]{color-scheme:dark;
+ --ground:#0A0E24;--bg:#0A0E24;--bg2:#111741;--card:#131A42;--ink:#ECEFFF;--ink2:#C7CDEA;--ink3:#A7AFD3;
+ --royal:#4D5EF2;--egypt:#8C9BFF;--steel:#7CA5B8;--tea:#C6EBBE;--celadon:#A9DBB8;--gold:#9CA9FF;--gold2:#7CA5B8;--gold3:#1B2457;
+ --blue:#4D5EF2;--blue2:#1B2457;--ok:#6FD3A0;--ok2:#10301F;--bad:#FF8F86;
+ --line:rgba(168,180,255,.14);--line2:rgba(168,180,255,.28);
+ --sh:0 1px 2px rgba(0,0,0,.4),0 14px 34px -16px rgba(0,0,0,.6);
+ --glass:rgba(19,26,66,.72);--glass-edge:rgba(168,180,255,.16);--focus:0 0 0 3px #0A0E24,0 0 0 6px rgba(140,155,255,.7)}
+html[data-theme=dark] body{background-image:radial-gradient(900px 520px at 92% -8%,rgba(77,94,242,.18),transparent 62%),radial-gradient(700px 460px at -6% 12%,rgba(124,165,184,.12),transparent 64%),radial-gradient(800px 500px at 40% 108%,rgba(111,211,160,.08),transparent 62%)}
+html[data-theme=dark] ::selection{background:#2B3680}
+html[data-theme=dark] a,html[data-theme=dark] h1,html[data-theme=dark] h2,html[data-theme=dark] h3{color:var(--ink)}
+html[data-theme=dark] a{color:#A9B6FF}
+html[data-theme=dark] .r4-hero h1 b,html[data-theme=dark] .hz-head h2{color:var(--tea)}
+html[data-theme=dark] header,html[data-theme=dark] .r4-glass,html[data-theme=dark] .welcome,html[data-theme=dark] .svc,html[data-theme=dark] .uni-x,html[data-theme=dark] .r4-tile{box-shadow:inset 0 1px 0 rgba(168,180,255,.1),0 18px 48px -22px rgba(0,0,0,.7)}
+html[data-theme=dark] .box,html[data-theme=dark] .card,html[data-theme=dark] .list .row,html[data-theme=dark] .cg aside,html[data-theme=dark] .msgc,html[data-theme=dark] .pcard2,html[data-theme=dark] .psec,html[data-theme=dark] .apv,html[data-theme=dark] .apv-b .dsheet,html[data-theme=dark] .r4-svc-list .r4-svc,html[data-theme=dark] button.flow-sum,html[data-theme=dark] .account-menu>div,html[data-theme=dark] .gh:hover{background:var(--card)}
+html[data-theme=dark] .fld input,html[data-theme=dark] .fld select,html[data-theme=dark] .fld textarea,html[data-theme=dark] .g input,html[data-theme=dark] .g select,html[data-theme=dark] .ff input,html[data-theme=dark] .apv-bar .rn{background:#0D1334;color:var(--ink);border-color:var(--line2)}
+html[data-theme=dark] .fld input::placeholder,html[data-theme=dark] .fld textarea::placeholder{color:#7F88B3}
+html[data-theme=dark] .ff .eye:hover{background:#1B2457;color:#fff}
+html[data-theme=dark] .tabs button.on{background:#1B2457;color:#fff}
+html[data-theme=dark] .gh{color:var(--ink);border-color:var(--line2)}
+html[data-theme=dark] .r4-svc .chip,html[data-theme=dark] .r4-svc .al,html[data-theme=dark] .bdg.wt{background:#1B2457;color:#C9D1FF}
+html[data-theme=dark] .r4-svc .al.u{background:#12362A;color:#8FE3B5}html[data-theme=dark] .r4-svc .al.n{background:#232C6B;color:#C9D1FF}html[data-theme=dark] .r4-svc .al.x{background:#3A2E10;color:#F3C969}
+html[data-theme=dark] .bdg.act,html[data-theme=dark] .apv>summary .cnt,html[data-theme=dark] .apv-i .st{background:#3A2E10;color:#F3C969}
+html[data-theme=dark] .gate{background:#2A2410;color:var(--ink)}
+html[data-theme=dark] .pt-ladder small,html[data-theme=dark] .pt-log small{color:var(--ink3)}
+html[data-theme=dark] .pt-ladder li.now .lk{color:#F3C969;border-color:#F3C969}
+html[data-theme=dark] .pt-log b{color:#6FD3A0}
+html[data-theme=dark] .r4-hz{background:rgba(14,20,58,.9);border-color:var(--line2);box-shadow:0 30px 70px -30px rgba(0,0,0,.8)}
+html[data-theme=dark] .r4-journey,html[data-theme=dark] .r4-login2{background:#060A26}
+html[data-theme=dark] .pk,html[data-theme=dark] .pk-nav,html[data-theme=dark] .pk-months button,html[data-theme=dark] .pk-foot button,html[data-theme=dark] .pk-quick button{background:var(--card);color:var(--ink)}
+html[data-theme=dark] .r4-foot{border-color:var(--line)}
+html[data-theme=dark] img.ahd,html[data-theme=dark] .bsw .ahd{background:#fff;border-radius:10px;padding:4px 8px;box-sizing:content-box;filter:none}
+html[data-theme=dark] .ft-brand img.nvfull,html[data-theme=dark] .brand .logo{filter:none}
+html[data-theme=dark] table,html[data-theme=dark] th,html[data-theme=dark] td{border-color:var(--line2)}
+html[data-theme=dark] th{background:#10163A}
+
+.r4-hero .pd-cap{background:rgba(5,9,56,.62);border-color:rgba(255,255,255,.4)}
+@media(max-width:900px){.r4-hero .pd-map{display:none}}
