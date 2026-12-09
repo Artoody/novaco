@@ -1320,7 +1320,7 @@ header nav>.nl.out:hover{background:rgba(198,235,190,.45)}
 header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini{display:none}
 
 /* header and page stay centred when the side dock / back button reserve room: reserve it on both sides when there is space */
-@media screen and (min-width:880px){
+@media screen and (min-width:760px){
  body:is(.edge-on,.dock-on) #app{padding-left:max(var(--dock-right,0px),var(--back-gutter,0px),var(--dock-left,0px));padding-right:max(var(--dock-right,0px),var(--back-gutter,0px),var(--dock-left,0px))}
 }
 
@@ -1333,6 +1333,17 @@ header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini{display:no
  header .sup-btn span,header nav>.nl .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
  header .sup-btn,header nav>.nl[data-a=inbox]{padding-inline:12px}
 }
+
+/* admin: service filter as an even tile grid with a count badge; main tabs as an even grid too */
+.tabs[aria-label]{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.tabs[aria-label] button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:6px 12px 6px 10px;text-align:start;white-space:normal;line-height:1.45;font-size:14.5px;align-self:stretch}
+.tabs[aria-label] button .tl{flex:1;min-width:0}
+.tabs[aria-label] button .tc{flex:none;min-width:30px;height:30px;padding:0 8px;border-radius:999px;display:grid;place-items:center;font-size:14px;background:rgba(2,8,135,.08);color:var(--royal)}
+.tabs[aria-label] button.on .tc{background:rgba(255,255,255,.22);color:#fff}
+html[data-theme=dark] .tabs[aria-label] button .tc{background:rgba(168,180,255,.16);color:#C9D1FF}
+
+.tabs:not([aria-label]) button{padding:10px 16px;min-height:44px}
+@media screen and (max-width:759px){body:is(.edge-on,.dock-on) #app{padding-left:14px;padding-right:14px}}
 
 </style></head><body><div id="app"></div><div id="toasts"></div>
 <script>
@@ -4232,8 +4243,7 @@ function V_admin(){const t=S.t||'q';const tabs=[['q','کارتابل'],['all','�
   const current=S.qsvc||'all';
   const services=['all',...Object.keys(SV).filter(canSee)];
   h+='<h3>کارتابل ('+fa(q.length)+')</h3><nav class="tabs" aria-label="خدمات کارتابل">'+services.map(k=>
-   '<button class="'+(current===k?'on':'')+'" data-a="qtab" data-s="'+k+'">'+(k==='all'?'همه خدمات':SV[k].t)+
-   ' ('+fa(q.filter(c=>k==='all'||c.svc===k).length)+')</button>').join('')+'</nav><div class="list">'+
+   '<button class="'+(current===k?'on':'')+'" data-a="qtab" data-s="'+k+'">'+'<span class="tl">'+(k==='all'?'همه خدمات':SV[k].t)+'</span><b class="tc">'+fa(q.filter(c=>k==='all'||c.svc===k).length)+'</b></button>').join('')+'</nav><div class="list">'+
    (q.filter(c=>current==='all'||c.svc===current).map(row).join('')||'<p class="muted">کاری در صف نیست.</p>')+'</div>'}
  if(t==='all')h+='<div class="list">'+(DB.cases.filter(c=>canSee(c.svc)).slice().reverse().map(row).join('')||'<p class="muted">پرونده‌ای نیست.</p>')+'</div>';
  if(t==='calls'&&canSee('call'))h+='<div class="list">'+DB.calls.map(c=>'<div class="row"><span>'+esc(c.title)+'، '+esc(fa(c.code))+'</span><em>'+esc(c.who)+'، مهلت '+esc(c.dl)+'، '+fa(DB.cases.filter(x=>x.call===c.id&&callSubmitted(x)).length)+' متقاضی</em><button class="gh" data-a="callzip" data-i="'+esc(c.id)+'">دانلود همه (ZIP)</button></div>').join('')+'</div>'+(canEdit('call')?'<div class="card"><h3>تعریف فراخوان جدید</h3>'+formHTML('call')+'<div class="bar"><button class="cta" data-a="newcall">انتشار فراخوان</button>'+FILL_BTN+'</div></div>':'');
