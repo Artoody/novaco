@@ -988,3 +988,26 @@ html[data-theme=dark] .tabs[aria-label] button .tc{background:rgba(168,180,255,.
 
 .tabs:not([aria-label]) button{padding:10px 16px;min-height:44px}
 @media screen and (max-width:759px){body:is(.edge-on,.dock-on) #app{padding-left:14px;padding-right:14px}}
+
+/* account menu: avatar pill + chevron, card dropdown with icons */
+.account-menu{position:relative}
+.account-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;padding:5px 12px 5px 6px;border:1px solid var(--line2);border-radius:999px;background:transparent;min-height:46px;max-width:240px;font-weight:600;line-height:1.3}
+.account-menu>summary::-webkit-details-marker,.account-menu>summary::marker{display:none;content:""}
+.account-menu>summary .av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--royal),#6C7BFF);color:#fff;font-weight:700;font-size:16px}
+.account-menu>summary .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.account-menu>summary>svg{flex:none;transition:transform .25s;color:var(--ink3)}
+.account-menu[open]>summary>svg{transform:rotate(180deg)}
+.account-menu[open]>summary,.account-menu>summary:hover{background:rgba(198,235,190,.4)}
+.account-menu>div{position:absolute;inset-inline-end:0;top:calc(100% + 8px);z-index:30;min-width:250px;padding:8px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 24px 50px -22px rgba(2,8,135,.4);display:flex;flex-direction:column;gap:2px}
+.account-menu>div .nl{display:flex;align-items:center;gap:12px;justify-content:flex-start;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;text-align:start;background:none;border:0;color:var(--ink)}
+.account-menu>div .nl svg{flex:none;color:var(--royal)}
+.account-menu>div .nl:hover{background:rgba(198,235,190,.45)}
+.account-menu>div hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--line)}
+.account-menu>div .nl.danger,.account-menu>div .nl.danger svg{color:#B3261E}
+html[data-theme=dark] .account-menu>div{background:var(--card);border-color:var(--line2);box-shadow:0 24px 50px -22px rgba(0,0,0,.8)}
+html[data-theme=dark] .account-menu>div .nl svg{color:#A9B6FF}
+html[data-theme=dark] .account-menu>div .nl.danger,html[data-theme=dark] .account-menu>div .nl.danger svg{color:#FF8F86}
+html[data-theme=dark] .account-menu>div .nl:hover{background:#1B2457}
+@media(max-width:600px){.account-menu>summary{max-width:none;padding:4px 8px 4px 4px}.account-menu>summary .nm{display:none}.account-menu>div{position:fixed;inset-inline:12px;top:76px;min-width:0}}
+.account-menu>summary::after,.account-menu>summary::before{content:none!important;display:none!important}
+html[data-theme=dark] .account-menu[open]>summary,html[data-theme=dark] .account-menu>summary:hover{background:#1B2457}

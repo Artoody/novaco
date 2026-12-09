@@ -812,13 +812,13 @@ function platformHeader() {
  return '<button class="nl'+navOn('inbox')+'" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+'<span class="lb">صندوق پیام</span>'+
   (count ? ' <span class="platform-badge">'+fa(count)+'</span>' : '')+'</button>'+
   (isSupport() ? '' : '<button class="nl sup-btn'+navOn('support')+'" data-a="support">'+ic('headset',20)+'<span>تماس با پشتیبانی نواکو</span></button>')+
-  '<details class="account-menu"><summary>'+esc(account()?.name || 'حساب نواکو')+'</summary><div>'+
-  '<button class="nl" data-a="account">پروفایل</button>'+
-  (account() ? '<button class="nl" data-a="accountedit">ویرایش اطلاعات</button><button class="nl" data-a="password">تغییر رمز عبور</button>' : ME==='admin' ? '<button class="nl" data-a="password">تغییر رمز عبور</button>' : '')+
-  (isSupport()?'':'<button class="nl" data-a="requests">سوابق درخواست‌ها</button>')+
-  '<button class="nl" data-a="inbox">صندوق پیام</button>'+
-  (canRank()?'<button class="nl" data-a="rank">رتبه‌بندی شرکت‌های تابعه</button>':'')+
-  soundButton()+'<button class="nl" data-a="out">'+ic('sign-out',18)+' خروج از حساب</button></div></details>';
+  '<details class="account-menu"><summary><span class="av" aria-hidden="true">'+esc(([...(account()?.name||'ن')][0]||'ن'))+'</span><span class="nm">'+esc(account()?.name || 'حساب نواکو')+'</span>'+ic('caret-down',16)+'</summary><div>'+
+  '<button class="nl" data-a="account">'+ic('user-circle',20)+'<span>پروفایل</span></button>'+
+  (account() ? '<button class="nl" data-a="accountedit">'+ic('pencil',20)+'<span>ویرایش اطلاعات</span></button><button class="nl" data-a="password">'+ic('gear-six',20)+'<span>تغییر رمز عبور</span></button>' : ME==='admin' ? '<button class="nl" data-a="password">'+ic('gear-six',20)+'<span>تغییر رمز عبور</span></button>' : '')+
+  (isSupport()?'':'<button class="nl" data-a="requests">'+ic('list-checks',20)+'<span>سوابق درخواست‌ها</span></button>')+
+  '<button class="nl" data-a="inbox">'+ic('bell',20)+'<span>صندوق پیام</span></button>'+
+  (canRank()?'<button class="nl" data-a="rank">'+ic('certificate',20)+'<span>رتبه‌بندی شرکت‌های تابعه</span></button>':'')+
+  soundButton()+'<hr><button class="nl danger" data-a="out">'+ic('sign-out',20)+'<span>خروج از حساب</span></button></div></details>';
 }
 function V_inbox() {
  const all=inboxItems().slice(),unread=all.filter(n=>!n.read).length;
@@ -1054,7 +1054,7 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
   '<button class="cta sm" data-a="login">ورود و شروع این خدمت</button></div></details>'}).join('');
  return '<section class="land r4-home">'+
   '<div class="r4-hero"><div><p class="eyebrow">پلتفرم نوآوری اهداف</p><h1>نوآوری صنعت، <b>در یک مسیر روشن</b></h1><p class="lead">درخواست خدمات نواکو را ثبت کنید و هر مرحله را همین‌جا دنبال کنید. شرکت‌های اهداف، دانش‌بنیان‌ها و دانشگاه اینجا به هم می‌رسند.</p>'+
-  '<div class="act2"><button class="cta" data-a="login">'+ic('sign-in',20)+'ورود به پلتفرم</button><button class="gh" data-a="uni">'+ic('planet',20)+'جهان نواکو</button></div></div>'+
+  '</div>'+
   '<figure class="r4-journey" data-pd-box><canvas data-pd data-interval="7500" role="img" aria-label="عکس‌هایی از سراسر ایران که پایینشان به دریایی از نقطه‌های نور می‌رسد"></canvas>'+
   '<figcaption class="pd-cap" aria-live="polite"></figcaption><div class="pd-map r4-glass" data-iran></div>'+
   '<div class="pd-ctl"><button type="button" data-pd="prev" aria-label="عکس قبلی">'+ic('caret-right',18)+'</button><button type="button" data-pd="pause" aria-label="توقف" aria-pressed="false">'+ic('pause',18)+'</button><button type="button" data-pd="next" aria-label="عکس بعدی">'+ic('caret-left',18)+'</button></div></figure></div></div>'+
