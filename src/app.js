@@ -809,7 +809,7 @@ function platformHeader() {
  if (EX()?.termsPending) return '';
  if (!ME) return '<button class="nl sup-btn'+navOn('support')+'" data-a="support" aria-label="تماس با پشتیبانی نواکو">'+ic('headset',20)+'<span>پشتیبانی</span></button>';
  const count = inboxItems().filter(m => !m.read).length;
- return '<button class="nl'+navOn('inbox')+'" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+' صندوق پیام'+
+ return '<button class="nl'+navOn('inbox')+'" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+'<span class="lb">صندوق پیام</span>'+
   (count ? ' <span class="platform-badge">'+fa(count)+'</span>' : '')+'</button>'+
   (isSupport() ? '' : '<button class="nl sup-btn'+navOn('support')+'" data-a="support">'+ic('headset',20)+'<span>تماس با پشتیبانی نواکو</span></button>')+
   '<details class="account-menu"><summary>'+esc(account()?.name || 'حساب نواکو')+'</summary><div>'+

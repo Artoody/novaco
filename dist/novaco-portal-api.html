@@ -1324,6 +1324,16 @@ header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini{display:no
  body:is(.edge-on,.dock-on) #app{padding-left:max(var(--dock-right,0px),var(--back-gutter,0px),var(--dock-left,0px));padding-right:max(var(--dock-right,0px),var(--back-gutter,0px),var(--dock-left,0px))}
 }
 
+/* tidy header and tab bar on mid-size screens: one row, icon-only secondary buttons; tabs wrap instead of being cut off */
+@media screen and (min-width:700px){
+ header{flex-wrap:nowrap}header nav{flex-wrap:nowrap;min-width:0}
+ .tabs:not([aria-label]){flex-wrap:wrap;overflow:visible;width:100%;justify-content:flex-start}
+}
+@media screen and (max-width:1240px){
+ header .sup-btn span,header nav>.nl .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ header .sup-btn,header nav>.nl[data-a=inbox]{padding-inline:12px}
+}
+
 </style></head><body><div id="app"></div><div id="toasts"></div>
 <script>
 window.NOVACO_API="/api";
@@ -3642,7 +3652,7 @@ function platformHeader() {
  if (EX()?.termsPending) return '';
  if (!ME) return '<button class="nl sup-btn'+navOn('support')+'" data-a="support" aria-label="تماس با پشتیبانی نواکو">'+ic('headset',20)+'<span>پشتیبانی</span></button>';
  const count = inboxItems().filter(m => !m.read).length;
- return '<button class="nl'+navOn('inbox')+'" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+' صندوق پیام'+
+ return '<button class="nl'+navOn('inbox')+'" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+'<span class="lb">صندوق پیام</span>'+
   (count ? ' <span class="platform-badge">'+fa(count)+'</span>' : '')+'</button>'+
   (isSupport() ? '' : '<button class="nl sup-btn'+navOn('support')+'" data-a="support">'+ic('headset',20)+'<span>تماس با پشتیبانی نواکو</span></button>')+
   '<details class="account-menu"><summary>'+esc(account()?.name || 'حساب نواکو')+'</summary><div>'+
