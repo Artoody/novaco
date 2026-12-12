@@ -1,8 +1,8 @@
 'use strict';
-const {check,object,encode,decode,id,iso} = require('./db');
+const {check,object,encode,decode,id,iso,award} = require('./db');
 const {getAccount} = require('./auth');
 const policy = require('./policy');
-const {SV,canRead,canPerform,canEditService,canStart,stepOf,verifyForm,defaultTarget,privateStep} = policy;
+const {SV,canRead,canPerform,canWorkCase,caseAssignment,canStart,stepOf,verifyForm,defaultTarget,privateStep} = policy;
 const sms = require('./sms');
 
 const getCase = (db,caseId) => db.prepare('SELECT * FROM cases WHERE id=?').get(caseId);
@@ -18,6 +18,7 @@ function viewCase(db,row,actor) {
   if(!policy.canSeeService(actor,row.svc)) {
     const hidePrivate = obj => Object.fromEntries(Object.entries(obj || {}).filter(([step])=>!privateStep(row.svc,step)));
     result.d=hidePrivate(result.d);
+    result.meet=hidePrivate(result.meet);
     result.log=result.log.filter(l=>!privateStep(row.svc,l.s));
     if(actor.id!==row.owner_id) result.dr={};
     if(policy.specialist(actor)) {
@@ -25,21 +26,27 @@ function viewCase(db,row,actor) {
       result.thread={};
     }
   }
-  if(!policy.canEditService(actor,row.svc)||row.svc!=='tax'||row.cur!=='t12')delete result.etebarCipher;
+  if(policy.canSeeService(actor,row.svc)) {
+    const assignment=caseAssignment(db,row.id);
+    if(assignment) result.staffAssignment={staffId:assignment.staff_id,managerId:assignment.manager_id,
+      staffName:getAccount(db,assignment.staff_id).name};
+  }
+  if(!canWorkCase(db,actor,row)||row.svc!=='tax'||row.cur!=='t12')delete result.etebarCipher;
   delete result.etebarAudit;
   return result;
 }
-function inbox(db,uid,{title,text,caseId,threadId,event}) {
+function inbox(db,uid,{title,text,caseId,threadId,event,smsText=text}) {
   const actor=getAccount(db,uid);
-  if(!actor)return;
+  if(!actor||actor.status==='disabled')return;
   const notice=id('msg');
   db.prepare('INSERT INTO inbox(id,account_id,case_id,data) VALUES (?,?,?,?)')
     .run(notice,uid,caseId || null,encode({id:notice,title,text,caseId,threadId,created:Date.now(),at:iso()}));
   const cfg=sms.config(db);
-  if(actor.kind==='user'&&event&&cfg.events[event])sms.enqueue(db,{uid,kind:event,title,text,mobiles:sms.recipients(db,actor,cfg)});
+  if(actor.kind==='user'&&event&&cfg.events[event])sms.enqueue(db,{uid,kind:event,title,text:smsText,mobiles:sms.recipients(db,actor,cfg)});
 }
-function staffAssigned(db,svc) {
-  return db.prepare("SELECT * FROM accounts WHERE kind IN ('admin','staff')").all().filter(a=>canEditService(a,svc));
+function staffAssigned(db,row) {
+  return db.prepare("SELECT * FROM accounts WHERE kind IN ('admin','staff') AND status='active'").all()
+    .filter(a=>canWorkCase(db,a,row));
 }
 function recipientsOf(db,row) {
   return db.prepare("SELECT account_id FROM case_participants WHERE case_id=? AND relation IN ('owner','party')").pluck().all(row.id);
@@ -51,12 +58,21 @@ function notifyCase(db,row,data,previous,text,event) {
   if(!previous||event) for(const uid of recipientsOf(db,row)) {
     inbox(db,uid,{title,caseId:row.id,text:[privateStep(row.svc,previous?.id)?'':text,publicTitle].filter(Boolean).join('، '),event});
   }
-  if(next.a==='n')for(const a of staffAssigned(db,row.svc))inbox(db,a.id,{title,text:next.t,caseId:row.id});
+  if(next.a==='n')for(const a of staffAssigned(db,row))inbox(db,a.id,{title,text:next.t,caseId:row.id});
   if(next.a==='x')for(const uid of data.team || [])inbox(db,uid,{title,text:next.t,caseId:row.id});
+}
+// A subsidiary whose invite carries mandatory flags must open those requests first (foresight, investment).
+function mandatoryDone(db,a,svc) {
+  const m=decode(a.data).mand;
+  if(!m)return true;
+  const need=[m.fore&&'fore',m.inv&&'inv'].filter(Boolean);
+  if(!need.length||need.includes(svc))return true;
+  return need.every(s=>db.prepare('SELECT 1 FROM cases WHERE owner_id=? AND svc=? AND cur<>?').get(a.id,s,SV[s].st[0].id));
 }
 function insertCase(db,a,record) {
   const {data, id:caseId}=record;
   check(policy.validId(caseId) && Object.hasOwn(SV,data.svc) && canStart(a,data.svc));
+  check(mandatoryDone(db,a,data.svc),403,'mandatory_first');
   const svc=data.svc, cur=SV[svc].st[0].id;
   check(data.uid===a.id && data.cur===cur && record.version===0);
   const extra={};
@@ -82,6 +98,11 @@ function insertCase(db,a,record) {
   db.prepare('INSERT INTO case_participants VALUES(?,?,?)').run(caseId,a.id,'owner');
   if(svc==='preq')db.prepare('INSERT INTO orders VALUES(?,?,?)').run(caseId,data.plan,a.id);
   const row=getCase(db,caseId);
+  if(svc==='preq'){
+    const product=decode(db.prepare('SELECT data FROM plans WHERE id=?').get(data.plan).data);
+    const note=typeof data.orderNote==='string'?data.orderNote.trim():'';
+    appendLog(db,row,a,stepOf(svc,cur),'درخواست «'+product.t+'»'+(note?' — '+note:''));
+  }
   notifyCase(db,row,body,null,'درخواست ثبت شد','start');
 }
 function diffMap(base,next,allowed) {
@@ -144,7 +165,7 @@ function updateCase(db,a,row,record) {
   }
   const moving=typeof delta.cur==='string'&&delta.cur!==row.cur;
   const readiness=policy.specialist(a)&&base.team.includes(a.id)&&step.k==='meet'&&keys.every(k=>['ready','log'].includes(k));
-  const reveal=keys.every(k=>k==='etebarAudit')&&row.svc==='tax'&&row.cur==='t12'&&canEditService(a,'tax')&&!!data.etebarCipher;
+  const reveal=keys.every(k=>k==='etebarAudit')&&row.svc==='tax'&&row.cur==='t12'&&canWorkCase(db,a,row)&&!!data.etebarCipher;
   const chat=step.k==='chat'&&policy.user(a)&&a.id===row.owner_id&&!moving&&keys.every(k=>k==='thread');
   const orderNote=row.svc==='preq'&&a.id===row.owner_id&&!base.log.length&&keys.every(k=>k==='log');
   check(canPerform(db,a,row,step)||readiness||reveal||chat||orderNote);
@@ -227,7 +248,7 @@ function updateCase(db,a,row,record) {
     bindFiles(db,a,row,message.file);
     (data.thread ||= {})[step.id]=[...existing,{by:policy.user(a)?'u':'n',t:message.t,file:message.file||'',at:iso()}];
     actionText='پیام پرونده ثبت شد';
-    const targets=policy.user(a)?staffAssigned(db,row.svc).map(x=>x.id):recipientsOf(db,row);
+    const targets=policy.user(a)?staffAssigned(db,row).map(x=>x.id):recipientsOf(db,row);
     for(const uid of targets)inbox(db,uid,{title:SV[row.svc].t,text:actionText,caseId:row.id});
   }
   if(delta.etebarCipher) {
@@ -258,6 +279,11 @@ function updateCase(db,a,row,record) {
       next=defaultTarget(row,step);check(next);
       (data.vis ||= [row.cur]).push(next);event='status';
     }
+  }
+  if(moving&&row.cur===SV[row.svc].st[0].id&&a.id===row.owner_id&&!data.pts) {
+    // points and the mandatory-first gate count a request only once the applicant has actually submitted it
+    const acc=getAccount(db,a.id),d=decode(acc.data);award(d,10,'ارسال درخواست '+SV[row.svc].t);data.pts=1;
+    db.prepare('UPDATE accounts SET data=? WHERE id=?').run(encode(d),a.id);
   }
   if(actionText)appendLog(db,row,a,step,actionText,attachment);
   db.prepare('UPDATE cases SET cur=?,data=?,updated_at=?,version=version+1 WHERE id=?').run(next,encode(data),iso(),row.id);

@@ -3,12 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {check,id} = require('./db');
-const {required,audit} = require('./auth');
+const {required,audit,accountForSession} = require('./auth');
 const {support,supervisory,canPerform,stepOf} = require('./policy');
 const {getCase} = require('./cases');
 const {downloadable} = require('./records');
 
 const MAX=20*1024*1024;
+const ACCOUNT_QUOTA=Number(process.env.UPLOAD_ACCOUNT_QUOTA_MB||300)*1024*1024;
+const VOLUME_QUOTA=Number(process.env.UPLOAD_VOLUME_QUOTA_MB||4096)*1024*1024;
 const prefix=(b,hex)=> b.subarray(0,hex.length/2).toString('hex')===hex;
 const isZip=b=>prefix(b,'504b0304')||prefix(b,'504b0506');
 const office=b=>prefix(b,'d0cf11e0a1b11ae1');
@@ -25,7 +27,7 @@ const formats={
   webp:['image/webp',b=>b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP'],
   zip:['application/zip',isZip]
 };
-async function files(app,{db,directory}) {
+async function files(app,{db,directory,clock}) {
   await app.register(require('@fastify/multipart'),{limits:{files:1,fields:0,parts:2,fileSize:MAX,headerPairs:32}});
   app.post('/api/files',async (request,reply)=>{
     const a=required(request);check(!support(a)&&!supervisory(a));
@@ -42,6 +44,17 @@ async function files(app,{db,directory}) {
     const ext=path.extname(name).slice(1).toLowerCase();
     const format=Object.hasOwn(formats,ext)?formats[ext]:null;
     check(format&&data.length>0&&format[1](data),415,'unsupported_file');
+    const used=db.prepare('SELECT COALESCE(SUM(size),0) FROM files WHERE owner_id=?').pluck().get(a.id);
+    const total=db.prepare('SELECT COALESCE(SUM(size),0) FROM files').pluck().get();
+    check(used+data.length<=ACCOUNT_QUOTA&&total+data.length<=VOLUME_QUOTA,413,'upload_quota_exceeded');
+    // A staff account or its case assignment may change while the body is arriving.
+    const current=accountForSession(db,request.session,clock());
+    check(current,401,'unauthenticated');
+    check(!current.force_change&&!support(current)&&!supervisory(current));
+    if(caseId) {
+      const row=getCase(db,caseId);
+      check(row&&canPerform(db,current,row,stepOf(row.svc,row.cur)));
+    }
     const checksum=createHash('sha256').update(data).digest('hex');
     const filename=path.join(directory,'files',checksum);
     try {fs.writeFileSync(filename,data,{flag:'wx',mode:0o600})}

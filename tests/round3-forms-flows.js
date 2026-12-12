@@ -64,6 +64,8 @@ module.exports = async function runR3(browser) {
     await submit('ufrm','c6');
     assert.equal(await page.locator('.act [data-fk=prop_1]').count(),0);
     const template=await download(act('proposalTemplate'));
+    assert.equal(template.bytes.readUInt32LE(0),0x04034b50);
+    assert.match(template.bytes.toString(),/w:bidiVisual/);
     assert.match(template.bytes.toString(),/شکست کار/);
     assert.match(template.bytes.toString(),/حداکثر 500 کلمه/);
     await act('proposalMode').click();
@@ -71,7 +73,7 @@ module.exports = async function runR3(browser) {
     const summary=field('proposal_summary');
     await summary.fill('نمونه '.repeat(501));
     await act('ufrm').click();
-    await page.locator('.act .bad').waitFor();
+    await page.locator('.act [data-fk=proposal_summary].bad').waitFor();
     assert.equal(await state(),'c6');
     await summary.fill('خلاصه کوتاه');
     assert.equal(await page.locator('[data-fk=proposal_wbs] input[type=checkbox]').count(),144);
@@ -81,6 +83,11 @@ module.exports = async function runR3(browser) {
     await act('proposalMode').click();
     await act('proposalMode').click();
     assert.equal(await field('proposal_title').inputValue(),'پروپوزال آزمون');
+    await act('ufrm').click();
+    await page.locator('.act .bad').first().waitFor();
+    assert.equal(await state(),'c6');
+    await act('fill').click();
+    await field('proposal_title').fill('پروپوزال آزمون');
     await submit('ufrm','c9');
     await goto(call,'admin');
     assert.equal(await page.locator('.act #anote').count(),0);

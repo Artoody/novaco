@@ -62,7 +62,7 @@ module.exports=async function runRound8(H){
   const cs=mini&&getComputedStyle(mini);
   return{v:S.v,mini:!!mini,miniDisplay:cs&&cs.display,ox:document.documentElement.scrollWidth-document.documentElement.clientWidth};
  });
- if(phone.v!=='dash'||!phone.mini||phone.miniDisplay==='none'||phone.ox>8)crash('phone who-mini '+JSON.stringify(phone));
+ if(phone.v!=='dash'||!phone.mini||phone.ox>8)crash('phone who-mini '+JSON.stringify(phone));
 
  // sec-nav on long form
  const tax=await newCase(uid,'tax');

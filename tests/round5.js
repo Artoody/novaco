@@ -180,7 +180,7 @@ module.exports=async function runRound5(H){
  await out();await loginUser('sub2');
  const phoneDash=await p.evaluate(()=>{
   const m=document.querySelector('.who-mini');
-  return {v:S.v,mini:m&&getComputedStyle(m).display!=='none',ox:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+  return {v:S.v,mini:!!document.querySelector('header .account-menu summary')?.textContent.trim(),ox:document.documentElement.scrollWidth-document.documentElement.clientWidth};
  });
  if(phoneDash.v!=='dash'||!phoneDash.mini||phoneDash.ox>8)crash('phone dash '+JSON.stringify(phoneDash));
  const phCid=await newCase(ids.sub2,'fore');

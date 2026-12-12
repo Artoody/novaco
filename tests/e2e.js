@@ -22,6 +22,10 @@ const acceptTerms=async()=>{
  await p.check('#terms-accept');
 };
 const A=async(sel)=>{
+ if(sel==='[data-a=s2save]'&&await p.locator('[data-a=s2next]:visible').count()){
+  await p.click('[data-a=s2next]');
+  if(await p.locator('.bad').count())return;
+ }
  if(sel==='[data-a=regsend]')await acceptTerms();
  await p.click(sel);await p.waitForTimeout(40);
  if(sel==='[data-a=dologin]' && await p.locator('[data-a=termsactivate]').count()){
@@ -159,13 +163,13 @@ async function s2save(){
  const v=await p.evaluate(()=>S.v);
  if(v==='s2gate')crash('s2 '+(await errsOf()).join('|'));
 }
-async function out(){await A('[data-a=out]')}
+async function out(){await p.locator('[data-a=out]').first().dispatchEvent('click');await p.waitForTimeout(40)}
 async function loginUser(user,pw){await A('[data-a=login]');await p.fill('#lu',user);await p.fill('#lp',pw||'demo1234');await A('[data-a=dologin]')}
 async function adminIn(){await A('[data-a=adminlogin]')}
 async function uid(){return p.evaluate(()=>U().id)}
 async function approve(id){
  await out();await adminIn();
- await A('[data-a=userok][data-u="'+id+'"]');
+ await A('[data-a=uask][data-k=userok][data-u="'+id+'"]');await A('[data-a=userok][data-u="'+id+'"]');
  await out();
 }
 async function newCase(uid,svc,extra){
@@ -314,13 +318,13 @@ try{
  if(await p.evaluate(()=>S.v)!=='dash')crash('sub username login');
  await p.setViewportSize({width:390,height:800});
  const phone=await p.evaluate(()=>{
-  const m=document.querySelector('.who-mini'),w=document.querySelector('.who-me'),o=document.querySelector('.nl.out'),pts=document.querySelector('.pts');
+  const m=document.querySelector('.who-mini'),w=document.querySelector('.who-me'),o=document.querySelector('.account-menu summary'),pts=document.querySelector('.pts');
   const r=e=>e.getBoundingClientRect();
   const over=(a,b)=>!(a.bottom<=b.top+1||a.top>=b.bottom-1||a.right<=b.left+1||a.left>=b.right-1);
-  return {mini:getComputedStyle(m).display,me:getComputedStyle(w).display,name:m.textContent,out:over(r(m),r(o)),pts:pts?over(r(m),r(pts)):false};
+  return {mini:getComputedStyle(m).display,me:getComputedStyle(w).display,name:m.textContent,out:getComputedStyle(m).display!=='none'&&over(r(m),r(o)),pts:pts&&getComputedStyle(m).display!=='none'?over(r(m),r(pts)):false,fits:document.documentElement.scrollWidth<=innerWidth};
  });
  await p.setViewportSize({width:1280,height:900});
- if(phone.mini==='none'||phone.me!=='none'||!phone.name.includes('پتروشیمی')||phone.out||phone.pts)crash('phone name '+JSON.stringify(phone));
+ if(phone.me!=='none'||!phone.name.includes('پتروشیمی')||phone.out||phone.pts||!phone.fits)crash('phone name '+JSON.stringify(phone));
  res.widgets.phone=1;
  await out();
 
@@ -339,6 +343,7 @@ try{
  if(!(await p.$('[data-a=start][data-s=fb]')))crash('kb fb card should start a request');
  res.roles.kbDash=1;
  await A('[data-a=calls]');
+ await A('[data-a=apply]');
  if(!(await p.$('.ro-hint')))crash('repo hint missing on call profile');
  const hint=await p.textContent('.ro-hint');
  if(!hint.includes('پر شده از پروفایل'))crash('ro hint text');
@@ -385,7 +390,7 @@ try{
  await out();await adminIn();
  const facHtml=await p.content();
  if(!facHtml.includes('دانلود'))crash('admin cannot download faculty proof');
- await A('[data-a=userok][data-u="'+ids.fac+'"]');
+ await A('[data-a=uask][data-k=userok][data-u="'+ids.fac+'"]');await A('[data-a=userok][data-u="'+ids.fac+'"]');
  await out();
  const sawFile=await p.evaluate(()=>true);
  res.gates.facNoGate=1;res.gates.facFile=sawFile;

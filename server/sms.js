@@ -11,12 +11,10 @@ function enqueue(db,{uid=null,kind,title,text,mobiles=[],key,status='queued'}) {
     .run(smsId,uid,kind,encode({id:smsId,uid,title,text,mobiles:[...new Set(mobiles.filter(mobile))],at:iso()}),status,iso());
 }
 function recipients(db,account,cfg) {
-  const repo = Object.fromEntries(db.prepare('SELECT key,value FROM profile_values WHERE account_id=?')
-    .all(account.id).map(row=>[row.key,JSON.parse(row.value)]));
-  const reg=decode(account.data).reg || {};
-  const data=decode(account.data);
-  const ceo=data.s2d?.ceo?.[0]?.find(mobile);
-  return [cfg.to.ceo && (repo.ceo_mob || ceo),cfg.to.rd && (repo.rd_mob || repo.mob || reg.mob)].filter(mobile);
+  // Only the OTP-verified registration number (set server-side) is a delivery address.
+  // Profile fields such as CEO/R&D numbers are user-editable and never used for delivery.
+  const verified=decode(account.data).vmob;
+  return (cfg.to.ceo||cfg.to.rd)&&mobile(verified)?[verified]:[];
 }
 function provider(env) {
   const name = env.SMS_PROVIDER || 'log';

@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const Fastify=require('fastify');
+function buildCommit(env){const e=env.RAILWAY_GIT_COMMIT_SHA||env.GIT_COMMIT||env.COMMIT_SHA;if(e)return e.slice(0,7);try{return fs.readFileSync(path.join(__dirname,'..','COMMIT'),'utf8').trim().slice(0,7)||'local'}catch{return 'local'}}
 const {open,check,HttpError,encode}=require('./db');
 const {auth,required,accountForSession,audit,passwordHash,addAccount}=require('./auth');
 const {records,canSeeEvent}=require('./records');
@@ -43,7 +44,7 @@ async function createApp(options={}) {
   });
   auth(app,{db,env,clock,transport,broadcast});
   records(app,{db,broadcast});
-  await files(app,{db,directory});
+  await files(app,{db,directory,clock});
   app.get('/api/events',(request,reply)=>{
     required(request);
     check(clients.size<300,503,'stream_limit');
@@ -63,15 +64,30 @@ async function createApp(options={}) {
     catch {return reply.code(503).send({ok:false,db:'unavailable'})}
   });
   // Which build is live (Railway sets the commit SHA). The page itself is never cached, so this is the check after a deploy.
-  app.get('/version',async (_request,reply)=>reply.header('cache-control','no-store').send({commit:(env.RAILWAY_GIT_COMMIT_SHA||'local').slice(0,7)}));
+  app.get('/version',async (_request,reply)=>reply.header('cache-control','no-store').send({commit:buildCommit(env)}));
   // R4 design: photos, the 3D library, interface sounds and illustrations are separate files, so the page itself stays small.
   app.get('/media/*',async (request,reply)=>{
     const rel=request.params['*'];
-    check(/^(photos\/\d{2}(-m)?\.webp|three\.min\.js|ui\/[a-z0-9-]+\.(mp3|webp))$/.test(rel),404,'not_found');
+    const bundle=/^bundle\/[a-f0-9]{24}\.(js|css|woff2)$/.exec(rel);
+    if(bundle){
+      const file=path.join(DIST,'media',rel);
+      check(fs.existsSync(file),404,'not_found');
+      const ext=bundle[1];
+      reply.type({js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',woff2:'font/woff2'}[ext]);
+      reply.header('cache-control','public, max-age=31536000, immutable');
+      if(ext!=='woff2'){
+        reply.header('vary','Accept-Encoding');
+        if(/(?:^|,)\s*gzip\s*(?:,|$)/i.test(request.headers['accept-encoding']||'')&&fs.existsSync(file+'.gz')){
+          return reply.header('content-encoding','gzip').send(fs.createReadStream(file+'.gz'));
+        }
+      }
+      return reply.send(fs.createReadStream(file));
+    }
+    check(/^(ui\/ahdaf\.svg|photos\/\d{2}(-m)?\.webp|three\.min\.js|ui\/[a-z0-9-]+\.(mp3|webp))$/.test(rel),404,'not_found');
     const filename=path.join(DIST,'media',rel);
     check(fs.existsSync(filename),404,'not_found');
     reply.header('cache-control','public, max-age=604800');
-    return reply.type(rel.endsWith('.js')?'text/javascript; charset=utf-8':rel.endsWith('.mp3')?'audio/mpeg':'image/webp').send(fs.createReadStream(filename));
+    return reply.type(rel.endsWith('.svg')?'image/svg+xml':rel.endsWith('.js')?'text/javascript; charset=utf-8':rel.endsWith('.mp3')?'audio/mpeg':'image/webp').send(fs.createReadStream(filename));
   });
   for (const [route,file] of [['/','novaco-portal-api.html'],['/demo','novaco-portal-demo.html']]) {
     app.get(route,async (_request,reply)=>{
@@ -80,11 +96,12 @@ async function createApp(options={}) {
       const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match=>
         "'sha256-"+crypto.createHash('sha256').update(match[1]).digest('base64')+"'");
       reply.header('content-security-policy',"default-src 'none'; script-src 'self' "+scripts.join(' ')+
-        "; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
+        "; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
       return reply.header('cache-control','no-store').type('text/html; charset=utf-8').send(html);
     });
   }
   if(env.SEED_DEMO==='1')await seedDemo(db);
+  if(env.SEED_SAMPLE_SUBS)await seedSampleSubs(db,env.SEED_SAMPLE_SUBS);
   jobs(app,{db,directory,transport,clock,enabled:options.jobs!==false,broadcast});
   app.addHook('preClose',async()=>{for(const client of clients)client.reply.end()});
   app.addHook('onClose',async()=>db.close());
@@ -98,6 +115,15 @@ async function seedDemo(db) {
       data:{reg:{name:'شرکت نمونه',mob:'09120000000'},s2:1,prof:{done:1},pts:20},termsVersion:'r3-demo-1',termsAt:new Date().toISOString()});
     addAccount(db,{id:'s-demo-tax',kind:'staff',role:'unit',username:'demo-tax',name:'کارشناس نمونه',passwordHash:hashed,data:{perm:{tax:'expert'}}});
   })();
+}
+// SEED_SAMPLE_SUBS="name|code|password|fore|inv;name2|code2|password2" creates subsidiary invite codes for testers (idempotent).
+async function seedSampleSubs(db,spec) {
+  for(const part of String(spec||'').split(';').map(x=>x.trim()).filter(Boolean)) {
+    const [name,code,password,fore,inv]=part.split('|').map(x=>x?.trim());
+    if(!name||!code||!password||password.length<8)continue;
+    const hashed=await passwordHash(password);
+    db.prepare('INSERT OR IGNORE INTO sub_codes(code,name,password_hash,need_fore,need_inv) VALUES(?,?,?,?,?)').run(code,name,hashed,fore==='1'?1:0,inv==='1'?1:0);
+  }
 }
 if(require.main===module)createApp({logger:true}).then(async app=>{
   await app.listen({host:'0.0.0.0',port:Number(process.env.PORT||3000)});
