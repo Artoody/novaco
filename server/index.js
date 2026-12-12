@@ -44,7 +44,7 @@ async function createApp(options={}) {
   });
   auth(app,{db,env,clock,transport,broadcast});
   records(app,{db,broadcast});
-  await files(app,{db,directory});
+  await files(app,{db,directory,clock});
   app.get('/api/events',(request,reply)=>{
     required(request);
     check(clients.size<300,503,'stream_limit');
@@ -68,11 +68,26 @@ async function createApp(options={}) {
   // R4 design: photos, the 3D library, interface sounds and illustrations are separate files, so the page itself stays small.
   app.get('/media/*',async (request,reply)=>{
     const rel=request.params['*'];
-    check(/^(photos\/\d{2}(-m)?\.webp|three\.min\.js|ui\/[a-z0-9-]+\.(mp3|webp))$/.test(rel),404,'not_found');
+    const bundle=/^bundle\/[a-f0-9]{24}\.(js|css|woff2)$/.exec(rel);
+    if(bundle){
+      const file=path.join(DIST,'media',rel);
+      check(fs.existsSync(file),404,'not_found');
+      const ext=bundle[1];
+      reply.type({js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',woff2:'font/woff2'}[ext]);
+      reply.header('cache-control','public, max-age=31536000, immutable');
+      if(ext!=='woff2'){
+        reply.header('vary','Accept-Encoding');
+        if(/(?:^|,)\s*gzip\s*(?:,|$)/i.test(request.headers['accept-encoding']||'')&&fs.existsSync(file+'.gz')){
+          return reply.header('content-encoding','gzip').send(fs.createReadStream(file+'.gz'));
+        }
+      }
+      return reply.send(fs.createReadStream(file));
+    }
+    check(/^(ui\/ahdaf\.svg|photos\/\d{2}(-m)?\.webp|three\.min\.js|ui\/[a-z0-9-]+\.(mp3|webp))$/.test(rel),404,'not_found');
     const filename=path.join(DIST,'media',rel);
     check(fs.existsSync(filename),404,'not_found');
     reply.header('cache-control','public, max-age=604800');
-    return reply.type(rel.endsWith('.js')?'text/javascript; charset=utf-8':rel.endsWith('.mp3')?'audio/mpeg':'image/webp').send(fs.createReadStream(filename));
+    return reply.type(rel.endsWith('.svg')?'image/svg+xml':rel.endsWith('.js')?'text/javascript; charset=utf-8':rel.endsWith('.mp3')?'audio/mpeg':'image/webp').send(fs.createReadStream(filename));
   });
   for (const [route,file] of [['/','novaco-portal-api.html'],['/demo','novaco-portal-demo.html']]) {
     app.get(route,async (_request,reply)=>{
@@ -81,7 +96,7 @@ async function createApp(options={}) {
       const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match=>
         "'sha256-"+crypto.createHash('sha256').update(match[1]).digest('base64')+"'");
       reply.header('content-security-policy',"default-src 'none'; script-src 'self' "+scripts.join(' ')+
-        "; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
+        "; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
       return reply.header('cache-control','no-store').type('text/html; charset=utf-8').send(html);
     });
   }

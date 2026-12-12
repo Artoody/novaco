@@ -129,17 +129,19 @@ test('file uploads restrict format and owner, and authorized downloads return ex
  assert.equal((await app.inject({method:'POST',url:'/api/files?caseId=tax-case',headers:{'x-novaco':'1',cookie:cookies.company,'content-type':'multipart/form-data; boundary='+boundary},payload:Buffer.from(payload.toString().replace('proposal.pdf','proposal.exe'))})).statusCode,415);
 });
 test('OTP fails after three attempts and after expiry, registration stores only a hash',async()=>{
- const enroll={username:'new-user',password,profile:{name:'New Company',mob:'09124444444'},role:'kb',termsAccepted:true};
- const begin=async()=>{const r=await write('POST','/api/otp',{mobile:enroll.profile.mob});assert.equal(r.statusCode,200,r.body);return r.json()};
+ const enroll={username:'new-user',password,profile:{name:'New Company',mob:'09124444444',mob2:'09124444445',mail:'rd@example.org',liaison_mail:'l@example.org'},role:'kb',termsAccepted:true};
+ const begin=async()=>{const r=await write('POST','/api/otp',{role:enroll.role,contacts:enroll.profile});assert.equal(r.statusCode,200,r.body);const b=r.json();assert.equal(new Set(b.codes).size,4);return {...b,code:b.codes[0],captcha:String(b.captcha[0]+b.captcha[1])}};
  const first=await begin();
  assert.match(first.code,/^\d{5}$/);
- for(let i=0;i<3;i++)assert.equal((await write('POST','/api/register',{...enroll,challenge:first.challenge,code:'00000'})).statusCode,403);
- assert.equal((await write('POST','/api/register',{...enroll,challenge:first.challenge,code:first.code})).statusCode,403);
+ for(let i=0;i<3;i++)assert.equal((await write('POST','/api/register',{...enroll,...first,codes:['00000',...first.codes.slice(1)]})).statusCode,403);
+ assert.equal((await write('POST','/api/register',{...enroll,...first})).statusCode,403);
  const expired=await begin();
  clock+=300001;
- assert.equal((await write('POST','/api/register',{...enroll,challenge:expired.challenge,code:expired.code})).statusCode,403);
+ assert.equal((await write('POST','/api/register',{...enroll,...expired})).statusCode,403);
  const fresh=await begin();
- const created=await write('POST','/api/register',{...enroll,challenge:fresh.challenge,code:fresh.code});
+ for(const invalid of [{codes:fresh.codes.slice(0,1)},{captcha:'0'},{profile:{...enroll.profile,mail:'other@example.org'}}])
+  assert.equal((await write('POST','/api/register',{...enroll,...fresh,...invalid})).statusCode,403);
+ const created=await write('POST','/api/register',{...enroll,...fresh});
  assert.equal(created.statusCode,200,created.body);
  assert.ok(!created.body.includes(password));
  assert.ok(!JSON.stringify((await state(cookies.admin)).sms).includes(fresh.code));
@@ -184,4 +186,66 @@ test('support conversations, SMS policy and online SQLite backup',async()=>{
  await backup(app.db,dir,new Date(clock));
  const names=await fs.readdir(path.join(dir,'backups'));
  assert.ok(names.some(name=>/^novaco-\d{8}\.db$/.test(name)));
+});
+
+test('subsidiary editing and archival require an administrator and preserve the linked account',async()=>{
+ const code='v4-test-1',name='Test subsidiary',body={code,name,password};
+ assert.equal((await write('POST','/api/subs',body,cookies.admin)).statusCode,200);
+ const edit={code,name:'Renamed',version:1,fore:true,inv:false,password:'replacement-password'};
+ const update=(data,cookie=cookies.admin)=>write('POST','/api/subs/update',data,cookie);
+ assert.equal((await update(edit,cookies.tax)).statusCode,403);
+ assert.equal((await update(edit)).statusCode,200);
+ assert.equal((await update(edit)).statusCode,409);
+ app.db.prepare('UPDATE sub_codes SET used_by=? WHERE code=?').run('company',code);
+ assert.equal((await update({...edit,password:'',version:2,inv:true})).statusCode,200);
+ const current=(await state(cookies.company)).users.find(u=>u.id==='company');
+ assert.equal(current.name,'Renamed');assert.equal(current.mand.inv,1);
+ assert.equal((await update({code,version:3,archive:true})).statusCode,200);
+ assert.ok(!(await state(cookies.admin)).subs.some(s=>s.code===code));
+ assert.ok((await state(cookies.company)).users.some(u=>u.id==='company'));
+});
+
+test('published files are available to the matching audience without exposing private attachments',async()=>{
+ const upload=async(cookie,caseId='')=>{
+  const payload=Buffer.from('--v4\r\nContent-Disposition: form-data; name="file"; filename="v4.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.0\nfixture\r\n--v4--\r\n');
+  const response=await app.inject({method:'POST',url:'/api/files'+caseId,headers:{'x-novaco':'1',cookie,'content-type':'multipart/form-data; boundary=v4'},payload});
+  assert.equal(response.statusCode,201,response.body);
+  return response.json().id;
+ };
+ const poster=await upload(cookies.admin),rfp=await upload(cookies.admin);
+ const call={title:'v4',code:'V4',who:'فقط شرکت‌ها',poster,rfp,desc:'test',dl:'1405/11/11'};
+ const created=await patch(cookies.admin,'calls','v4-call',0,call);
+ assert.equal(created.statusCode,200,created.body);
+ const freshCookie=await session('other',resetPassword);
+ const kb=await state(freshCookie);
+ assert.equal(kb.calls.find(c=>c.id==='v4-call').rfp,rfp);
+ assert.ok(kb.blobs[poster]&&kb.blobs[rfp]);
+ assert.ok(!(await state(cookies.support)).blobs[rfp]);
+ fixtureCase('v4-shop','plans','other','p1');
+ const media=await upload(freshCookie),privateFile=await upload(freshCookie);
+ const plan={id:'p-v4',uid:'other',d:{media:[media]}};
+ app.db.prepare('INSERT INTO plans(id,case_id,owner_id,data) VALUES(?,?,?,?)').run(plan.id,'v4-shop','other',JSON.stringify(plan));
+ const sub=await state(cookies.company);
+ assert.ok(sub.blobs[media]);assert.ok(!sub.blobs[privateFile]);
+ assert.equal((await app.inject({url:sub.blobs[media].url,headers:{cookie:cookies.company}})).statusCode,200);
+ assert.equal((await app.inject({url:'/api/files/'+privateFile,headers:{cookie:cookies.company}})).statusCode,403);
+});
+test('rejected faculty can correct identity and profile, with verification for a changed email',async()=>{
+ const reg={name:'Faculty',name_en:'Faculty',nid:'1111111111',org:'University',faculty:'Engineering',field:'test',major:'test',pos:'هیئت علمی',rank:'استاد',mob:'09128888999',mail:'new@uni.ac.ir'};
+ addAccount(app.db,{...account('v4-fac','user','fac',{reg:{...reg,mail:'old@uni.ac.ir'},vmob:reg.mob,fst:'rej'}),status:'rejected',passwordHash:await passwordHash(password)});
+ const cookie=await session('v4-fac');
+ const id='file-11111111-2222-3333-4444-555555555555';
+ app.db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(id,'v4-fac',null,'proof.pdf','application/pdf',10,'fixture','fixture');
+ const profile={postal:'1122334455',address:'test',edu:[['test']],research_counts:[['0']],fac_doc:id};
+ const version=(await state(cookie)).users.find(u=>u.id==='v4-fac').version;
+ const correct=proof=>write('POST','/api/faculty/correct',{version,reg,profile,...proof},cookie);
+ assert.equal((await correct({})).statusCode,403);
+ const proof=(await write('POST','/api/otp',{contacts:reg,role:'fac'})).json();
+ assert.equal(proof.codes.length,2);
+ proof.captcha=String(proof.captcha[0]+proof.captcha[1]);
+ const result=await correct(proof);
+ assert.equal(result.statusCode,200,result.body);
+ const updated=(await state(cookie)).users.find(u=>u.id==='v4-fac');
+ assert.equal(updated.fst,'wait');assert.equal(updated.reg.mail,reg.mail);
+ assert.equal((await correct(proof)).statusCode,403);
 });

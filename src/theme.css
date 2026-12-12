@@ -1160,3 +1160,14 @@ html[data-theme=dark] a.todo,html[data-theme=dark] .todo{background:var(--blue2)
 html[data-theme=dark] td.rl,html[data-theme=dark] .rl{color:var(--ink2)}
 html[data-theme=dark] .row>button,html[data-theme=dark] .row .arr{background:var(--blue2);color:var(--ink)}
 html[data-theme=dark] .pshop-nav button{background:var(--blue2);color:var(--ink);border-color:var(--line2)}
+
+/* Registration keeps both pages mounted to preserve uploads and unsaved rows. */
+.s2pages:not(.later) :is([data-a=s2save],[data-a=s2prev],fieldset:nth-of-type(n+6),.sec-nav a:nth-of-type(n+6)),
+.s2pages.later :is([data-a=s2next],fieldset:nth-of-type(-n+5),.sec-nav a:nth-of-type(-n+5)){display:none!important}
+#terms-dialog{max-height:80vh;overflow:auto}
+
+@media print{
+ body:has([data-a=printSheet]) :is(header,footer,button,.dk-grip,.dk-cover,.dock,nav){display:none!important}
+ body:has([data-a=printSheet]) .dsheet div{break-inside:avoid;overflow-wrap:anywhere}
+}
+.s2pages.later .frm{counter-reset:sec 5}

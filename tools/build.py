@@ -9,7 +9,8 @@ Writes a release, a demo and an API-enabled release:
 import os
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd=lambda f:open(os.path.join(R,'src',f),encoding='utf-8').read()
-import base64,json
+import base64,json,gzip,hashlib,re
+from pathlib import Path
 t=rd('shell.html')
 for k,f in [('FONTS','fonts.css'),('THEME','theme.css'),('FORMS','forms.js'),('FLOWS','flows.js'),('DOC','doc.html'),('R4UI','r4ui.js'),('UNIVERSE','universe.js'),('APP','app.js')]:
     s=rd(f)
@@ -20,14 +21,14 @@ for k,f in [('FONTS','fonts.css'),('THEME','theme.css'),('FORMS','forms.js'),('F
 # The API build is served by the server, which also serves /media/ui/*: sounds (off by default) and the
 # empty/success illustrations are fetched only when they are first used, so the page itself stays lighter.
 MD=os.path.join(R,'src','media');media={};media_api={}
-LAZY=lambda n,ext:ext=='.mp3' or n.startswith(('success-','empty-'))
+
 for f in sorted(os.listdir(MD)):
     n,ext=os.path.splitext(f);mime={'.webp':'image/webp','.mp3':'audio/mpeg','.svg':'image/svg+xml'}.get(ext)
     if not mime: continue
     key=('snd:' if ext=='.mp3' else '')+n
     uri='data:'+mime+';base64,'+base64.b64encode(open(os.path.join(MD,f),'rb').read()).decode()
     media[key]=uri
-    media_api[key]='/media/ui/'+f if LAZY(n,ext) else uri
+    media_api[key]='/media/ui/'+f
 mj=lambda m:'const MEDIA='+json.dumps(m,separators=(',',':'))+';'
 # client photos (manifest with tiny placeholders inline, full images as files) and the Iran outline
 t=t.replace('%%ICON%%',media.get('logo',''))
@@ -41,13 +42,29 @@ for f in os.listdir(os.path.join(R,'src','photos')):
 os.makedirs(os.path.join(R,'dist','media','ui'),exist_ok=True)
 for f in os.listdir(MD):
     n,ext=os.path.splitext(f)
-    if ext in('.mp3','.webp') and LAZY(n,ext):shutil.copy(os.path.join(MD,f),os.path.join(R,'dist','media','ui',f))
+    if ext in('.mp3','.webp','.svg'):shutil.copy(os.path.join(MD,f),os.path.join(R,'dist','media','ui',f))
 FLAG='const TEST_MODE=true;'
 assert t.count(FLAG)==1,'TEST_MODE flag missing'
 demo=t.replace('%%MEDIA%%',mj(media))
 release=demo.replace(FLAG,'const TEST_MODE=false;')
 os.makedirs(os.path.join(R,'dist'),exist_ok=True)
 api=t.replace(FLAG,'const TEST_MODE=false;').replace('%%MEDIA%%',mj(media_api)).replace('<script>', '<script>\nwindow.NOVACO_API="/api";', 1)
+# Only the hosted build uses external assets. Cache by content, including font changes.
+bundle=Path(R)/'dist/media/bundle'
+bundle.mkdir(exist_ok=True)
+def asset(data,ext):
+    name=hashlib.sha256(data).hexdigest()[:24]+'.'+ext
+    (bundle/name).write_bytes(data)
+    if ext in ('css','js'):
+        (bundle/(name+'.gz')).write_bytes(gzip.compress(data,compresslevel=9,mtime=0))
+    return '/media/bundle/'+name
+
+api=api.replace(media['logo'],media_api['logo'])
+css=api.split('<style>',1)[1].split('</style>',1)[0]
+styles=re.sub(r'data:font/woff2;base64,([A-Za-z0-9+/=]+)',lambda m:asset(base64.b64decode(m[1]),'woff2'),css)
+script=api.split('<script>',1)[1].split('</script>',1)[0]
+api=api.replace('<style>'+css+'</style>',f'<link rel="stylesheet" href="{asset(styles.encode(),"css")}">')
+api=api.replace('<script>'+script+'</script>',f'<script defer src="{asset(script.encode(),"js")}"></script>')
 for name,html in [('novaco-portal.html',release),('novaco-portal-demo.html',demo),('novaco-portal-api.html',api)]:
     open(os.path.join(R,'dist',name),'w',encoding='utf-8',newline='\n').write(html)
     print('built dist/'+name,len(html),'bytes')

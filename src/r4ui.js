@@ -4,7 +4,7 @@ const R4IC={'sign-out':'M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0
    engine globals (S, DB, A, fa, go, render...) runs at call time. */
 function ic(n,s){s=s||20;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="'+(R4IC[n]||'')+'"/></svg>'}
 function media(n){return (typeof MEDIA!=='undefined'&&MEDIA[n])||''}
-function mimg(n,cls,alt){const s=media(n);return s?'<img class="'+(cls||'')+'" src="'+s+'" alt="'+(alt||'')+'" decoding="async">':''}
+function mimg(n,cls,alt){const s=media(n);return s?'<img class="'+(cls||'')+'" src="'+s+'" alt="'+(alt||'')+'" loading="lazy" decoding="async">':''}
 const SVC_IMG={kbp:'svc-knowledge',fore:'svc-foresight',fb:'svc-first-batch',fbr:'svc-first-batch',tax:'svc-tax',inv:'svc-invest',need:'svc-needs',plans:'svc-shop',preq:'svc-shop',call:'success-submit'};
 const ROLE_IMG={sub:'role-subsidiary',kb:'role-knowledge',nkb:'role-knowledge',fac:'role-faculty'};
 const R4_REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -255,7 +255,7 @@ document.addEventListener('keydown',e=>{
    halftone wave. Pauses off screen, when the tab is hidden, and holds still for reduced motion. */
 const PD={i:null};
 function pdStart(){if(PD.i==null){let i=0;try{i=(+localStorage.getItem('np-photo')+1||0)%PHOTOS.length;localStorage.setItem('np-photo',i)}catch(e){i=Math.floor(Math.random()*PHOTOS.length)}PD.i=i}return PD.i}
-function pdCaption(p,i){return ic('map-pin',14)+'<b>'+p.place+(p.prov?'، '+p.prov:'')+'</b><span>'+fa(pad2(i+1))+' / '+fa(PHOTOS.length)+'</span>'}
+function pdCaption(p,i){return ic('map-pin',14)+'<b>'+p.place+(p.prov?'، '+p.prov:'')+'</b>'}
 const pdCache={};
 function pdImg(p,big){const k=p.id+(big?'':'-m');if(pdCache[k])return pdCache[k];const im=new Image();im.decoding='async';im.src='media/photos/'+k+'.webp';pdCache[k]=im;return im}
 function pdPh(p){const k='ph'+p.id;if(pdCache[k])return pdCache[k];const im=new Image();im.src=p.ph;pdCache[k]=im;return im}

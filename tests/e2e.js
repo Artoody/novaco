@@ -22,6 +22,10 @@ const acceptTerms=async()=>{
  await p.check('#terms-accept');
 };
 const A=async(sel)=>{
+ if(sel==='[data-a=s2save]'&&await p.locator('[data-a=s2next]:visible').count()){
+  await p.click('[data-a=s2next]');
+  if(await p.locator('.bad').count())return;
+ }
  if(sel==='[data-a=regsend]')await acceptTerms();
  await p.click(sel);await p.waitForTimeout(40);
  if(sel==='[data-a=dologin]' && await p.locator('[data-a=termsactivate]').count()){
@@ -339,6 +343,7 @@ try{
  if(!(await p.$('[data-a=start][data-s=fb]')))crash('kb fb card should start a request');
  res.roles.kbDash=1;
  await A('[data-a=calls]');
+ await A('[data-a=apply]');
  if(!(await p.$('.ro-hint')))crash('repo hint missing on call profile');
  const hint=await p.textContent('.ro-hint');
  if(!hint.includes('پر شده از پروفایل'))crash('ro hint text');

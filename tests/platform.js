@@ -24,7 +24,12 @@ module.exports = async function runPlatform(browser, url, res, errors) {
  };
  const accept = async p => {
   await click(p,'termsopen');
-  assert.match(await p.locator('#terms-dialog').innerText(),/محرمانگی.*فراخوان‌ها.*پروژه‌ها/);
+  const text=await p.locator('#terms-dialog').innerText();
+  if(await p.evaluate(()=>S.v==='reg')){
+   assert.match(text,/محرمانه.*پروژه‌ها/s);
+   assert.match(text,/Non-Circumvention/);
+   assert.equal(text.includes('اولویت‌بندی سرمایه‌گذاری'),await p.evaluate(()=>S.role!=='fac'));
+  }else assert.match(text,/محرمانگی.*فراخوان‌ها.*پروژه‌ها/);
   await click(p,'termsread');
   await p.check('#terms-accept');
  };

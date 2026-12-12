@@ -4,6 +4,7 @@ const {required,browserId,getAccount,addAccount,passwordHash,username,audit,good
 const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,validId} = require('./policy');
 const {getCase,viewCase,insertCase,updateCase,same,inbox,fileIds} = require('./cases');
 const sms = require('./sms');
+const {staffRoutes,managerId} = require('./staff');
 
 const publicAccount = a => ({id:a.id,name:a.name,role:a.role});
 const findChat = (db,chatId) => db.prepare('SELECT * FROM chats WHERE id=?').get(chatId);
@@ -19,23 +20,34 @@ function accountView(db,row,actor) {
       return publicAccount(row);
     }
     if(specialist(row))return {id:row.id,name:row.name,ok:true};
-    return {id:row.id,name:row.name,kind:row.role,perm:decode(row.data).perm};
+    const manager = managerId(db,row.id);
+    return {id:row.id,name:row.name,kind:row.role,perm:decode(row.data).perm,
+      ...(manager===actor.id?{managerId:manager}:{})};
   }
   const base={...decode(row.data),...publicAccount(row),user:row.username,version:row.version};
   if(user(row)) return {...base,repo:repo(db,row.id),terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
   if(specialist(row))return {...base,ok:true,termsPending:!row.terms_at,terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
-  return {...base,kind:row.role};
+  return {...base,kind:row.role,managerId:managerId(db,row.id),disabled:row.status==='disabled'};
 }
 function viewChat(db,t) {
   return {id:t.id,uid:browserId(getAccount(db,t.account_id)),topic:t.topic,version:t.version,
     messages:db.prepare('SELECT * FROM chat_messages WHERE chat_id=? ORDER BY rowid').all(t.id).map(m=>{
       const a=getAccount(db,m.account_id);
-      return {id:m.id,by:a.name,support:support(a),text:m.text,at:m.at};
+      return {id:m.id,by:a.name,support:m.account_id!==t.account_id,text:m.text,at:m.at};
     })};
+}
+function callVisible(a,call){
+  return canSeeService(a,'call')||(user(a)&&ACCESS[a.role]?.includes('call')&&
+    (call.who==='هر دو'||call.who===(a.role==='fac'?'فقط اعضای هیئت علمی':'فقط شرکت‌ها')));
 }
 function downloadable(db,a,file) {
   if(!a||support(a))return false;
   if(file.owner_id===a.id&&!file.case_id)return true;
+  if(!file.case_id && db.prepare("SELECT data FROM calls WHERE json_extract(data,'$.poster')=? OR json_extract(data,'$.rfp')=?")
+    .all(file.id,file.id).some(r=>callVisible(a,decode(r.data))))return true;
+  if(user(a)&&a.role==='sub'&&a.status==='active'&&db.prepare(
+    "SELECT data FROM plans WHERE owner_id=? AND (case_id=? OR ? IS NULL)").all(file.owner_id,file.case_id,file.case_id)
+    .some(r=>{const d=decode(r.data).d;return d?.cat===file.id||d?.media?.includes(file.id)}))return true;
   if(!file.case_id) {
     const owner=getAccount(db,file.owner_id);
     return user(owner) && (admin(a)||supervisory(a));
@@ -58,7 +70,7 @@ function displayRank(db) {
 function projected(db,a) {
   const empty={seq:100,users:[],staff:[],experts:[],cases:[],calls:[],subs:[],plans:[],opps:[],inbox:{},sms:[],chats:{},blobs:{}};
   if(!a) {
-    empty.subs=db.prepare('SELECT name FROM sub_codes WHERE used_by IS NULL ORDER BY name').all();
+    empty.subs=db.prepare('SELECT name FROM sub_codes WHERE archived=0 AND used_by IS NULL ORDER BY name').all();
     return empty;
   }
   if(a.force_change)return empty;
@@ -72,14 +84,18 @@ function projected(db,a) {
       if(row.id===a.id||adminOrLeader||visibleUsers.has(row.id)||requesterIds.has(row.id))empty.users.push(accountView(db,row,a));
     } else if(specialist(row)) {
       if(row.id===a.id||adminOrLeader||visibleUsers.has(row.id)||canEditService(a,'need'))empty.experts.push(accountView(db,row,a));
-    } else if(row.kind!=='admin'&&(row.id===a.id||adminOrLeader||(!support(a)&&row.kind==='staff'&&
-      cases.some(c=>canSeeService(row,c.svc)))))empty.staff.push(accountView(db,row,a));
+    } else if(row.kind!=='admin') {
+      const inCaseTeam = row.kind==='staff' && !support(a) && cases.some(c=>canSeeService(row,c.svc));
+      const directReport = row.kind==='staff' && managerId(db,row.id)===a.id;
+      if(admin(a)||row.status!=='disabled'&&(row.id===a.id||adminOrLeader||inCaseTeam||directReport))
+        empty.staff.push(accountView(db,row,a));
+    }
   }
   if(user(a)&&ACCESS[a.role]?.includes('fb'))empty.directory=db.prepare("SELECT id,name,role FROM accounts WHERE kind='user' AND role IN ('sub','kb') AND status='active'").all();
   empty.cases=cases.map(c=>viewCase(db,c,a));
   if(canSeeService(a,'call')||(user(a)&&ACCESS[a.role]?.includes('call')))
-    empty.calls=db.prepare('SELECT * FROM calls').all().map(r=>({...decode(r.data),id:r.id,version:r.version}));
-  if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version,need_fore,need_inv FROM sub_codes').all().map(({used_by,need_fore,need_inv,...r})=>({...r,fore:!!need_fore,inv:!!need_inv,uid:used_by,used:!!used_by}));
+    empty.calls=db.prepare('SELECT * FROM calls').all().map(r=>({...decode(r.data),id:r.id,version:r.version})).filter(c=>callVisible(a,c));
+  if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version,need_fore,need_inv FROM sub_codes WHERE archived=0').all().map(({used_by,need_fore,need_inv,...r})=>({...r,fore:!!need_fore,inv:!!need_inv,uid:used_by,used:!!used_by}));
   if(canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans')))
     empty.plans=db.prepare('SELECT * FROM plans').all().map(r=>({...decode(r.data),version:r.version}));
   empty.inbox[browserId(a)]=db.prepare('SELECT * FROM inbox WHERE account_id=? ORDER BY rowid DESC').all(a.id)
@@ -120,6 +136,7 @@ function applyAccount(db,a,record) {
   check(goodText(name,200));
   let status=row.status,termsAt=row.terms_at,termsVersion=row.terms_version;
   if(user(a)){
+    if(row.role==='fac'&&row.status==='rejected')check(false,403,'use_correction_form');
     if(next.s2===1&&object(next.s2d)&&row.role!=='fac')next.s2d=require('./policy').cleanS2(db,a,next.s2d);
     for(const key of ['reg','s2d','s2dr','prof'])if(Object.hasOwn(next,key)){
       check(object(next[key]));current[key]=next[key];
@@ -161,7 +178,7 @@ function applyChat(db,a,record) {
   check(Array.isArray(messages)&&messages.length===before.length+1&&same(messages.slice(0,-1),before)&&validId(tail?.id)&&goodText(tail.text,10000));
   db.prepare('INSERT INTO chat_messages VALUES(?,?,?,?,?)').run(tail.id,t.id,a.id,tail.text.trim(),iso());
   db.prepare('UPDATE chats SET version=version+1 WHERE id=?').run(t.id);
-  const target=support(a)?[t.account_id]:db.prepare("SELECT id FROM accounts WHERE kind='support'").pluck().all();
+  const target=support(a)?[t.account_id]:db.prepare("SELECT id FROM accounts WHERE kind='support' AND status='active'").pluck().all();
   target.forEach(uid=>inbox(db,uid,{title:'پیام پشتیبانی',text:a.name+'، '+tail.text.trim(),threadId:t.id}));
 }
 function updateSettings(db,a,record) {
@@ -201,8 +218,10 @@ function apply(db,a,record) {
     check(canEditService(a,'call')&&version===0&&goodText(data.title,300)&&goodText(data.code,150)&&/^[\p{L}\p{N}\-_ ./]{1,60}$/u.test(data.code)&&
       ['هر دو','فقط شرکت‌ها','فقط اعضای هیئت علمی'].includes(data.who));
     check(!db.prepare('SELECT 1 FROM calls WHERE id=?').get(rid),409,'stale_record');
-    const {title,code,who,dl,desc}=data;
-    db.prepare('INSERT INTO calls(id,data) VALUES (?,?)').run(rid,encode({id:rid,title,code,who,dl,desc}));return;
+    const {title,code,who,dl,desc,poster,rfp}=data;
+    for(const id of [poster,rfp].filter(Boolean))
+      check(typeof id==='string'&&db.prepare('SELECT 1 FROM files WHERE id=? AND owner_id=? AND case_id IS NULL').get(id,a.id),403,'invalid_file_reference');
+    db.prepare('INSERT INTO calls(id,data) VALUES (?,?)').run(rid,encode({id:rid,title,code,who,dl,desc,poster,rfp}));return;
   }
   if(collection==='plans') {
     const row=db.prepare('SELECT * FROM plans WHERE id=?').get(rid);
@@ -211,7 +230,11 @@ function apply(db,a,record) {
     else {
       const current=decode(row.data);
       check(Object.keys(data).every(key=>['d','t'].includes(key)));
-      if(data.d)require('./policy').verifyForm('pl1',data.d);
+      if(data.d){
+        require('./policy').verifyForm('pl1',data.d);
+        for(const ref of [...data.d.media,data.d.cat].filter(Boolean))
+          check(db.prepare('SELECT 1 FROM files WHERE id=? AND owner_id=? AND (case_id IS NULL OR case_id=?)').get(ref,row.owner_id,row.case_id),403,'invalid_file_reference');
+      }
       db.prepare('UPDATE plans SET data=?,version=version+1 WHERE id=?').run(encode({...current,...data}),rid);
     }
     return;
@@ -230,6 +253,7 @@ function canSeeEvent(db,a,e) {
   return e.id===a.id||admin(a)||supervisory(a);
 }
 function records(app,{db,broadcast}) {
+  staffRoutes(app,{db,broadcast,projected});
   app.get('/api/state',async r=>({state:projected(db,r.account)}));
   app.patch('/api/records',async r=>{
     const a=required(r);
@@ -270,6 +294,32 @@ function records(app,{db,broadcast}) {
     audit(db,r,'accounts.create');
     broadcast([{collection:'accounts',id:b.id}]);
     return {state:projected(db,a)};
+  });
+  app.post('/api/subs/update',async r=>{
+    const a=required(r);check(admin(a));
+    const b=r.body||{};
+    check(goodText(b.code,80)&&Number.isInteger(b.version),400,'invalid_subsidiary');
+    const hashed=!b.archive&&b.password?await passwordHash(b.password):null;
+    db.transaction(()=>{
+      const old=db.prepare('SELECT * FROM sub_codes WHERE code=? AND archived=0').get(b.code);
+      check(old&&old.version===b.version,409,'stale_record');
+      if(b.archive===true){
+        db.prepare('UPDATE sub_codes SET archived=1,version=version+1 WHERE code=?').run(b.code);
+        return;
+      }
+      check(goodText(b.name,200)&&typeof b.fore==='boolean'&&typeof b.inv==='boolean'&&!(hashed&&old.used_by),400,'invalid_subsidiary');
+      db.prepare('UPDATE sub_codes SET name=?,password_hash=?,need_fore=?,need_inv=?,version=version+1 WHERE code=?')
+        .run(b.name,hashed||old.password_hash,+b.fore,+b.inv,b.code);
+      if(old.used_by){
+        const account=getAccount(db,old.used_by),data=decode(account.data);
+        data.mand={fore:+b.fore,inv:+b.inv};
+        data.reg={...data.reg,name:b.name};
+        db.prepare('UPDATE accounts SET name=?,data=?,version=version+1 WHERE id=?').run(b.name,encode(data),account.id);
+        for(const key of ['name','co_name'])db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)').run(account.id,key,encode(b.name),'ثبت‌نام',iso());
+      }
+    })();
+    audit(db,r,b.archive?'subs.archive':'subs.update');
+    return {ok:true};
   });
   app.post('/api/subs',async r=>{
     const a=required(r);check(admin(a));

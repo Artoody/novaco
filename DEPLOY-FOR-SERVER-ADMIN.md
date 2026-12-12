@@ -22,7 +22,9 @@ Put it behind HTTPS (nginx/Caddy/Traefik) and proxy to port 3000. Session cookie
 - PORT       default 3000.
 - ADMIN_SETUP_TOKEN  required to create the first admin, at least 24 characters. Keep it secret.
 - SEED_DEMO=1  creates demo data (demo login: demo-company / novaco-demo-2026). Turn off for real use.
-- DEMO_OTP=1   shows the SMS code on screen so testers can log in without a real SMS panel. Turn off for real use.
+- DEMO_OTP=1 simulates all registration deliveries locally and returns codes to the browser. Disable it for real accounts.
+- OTP_EMAIL_URL and OTP_EMAIL_TOKEN configure a trusted HTTPS email relay for registration. The service sends an authenticated POST with a Bearer token and JSON containing to, code and contact (rd, liaison or faculty). The relay must send the code to that address and return a 2xx response. Keep tokens and codes out of logs.
+- With demo codes disabled, both the email relay and the SMS provider below are required before registration can proceed. Test both recipients on each channel before enabling public registration. Codes expire in five minutes. Resending replaces the previous challenge for the same contacts.
 - SMS_PROVIDER  log (default, no real SMS) or kavenegar; with kavenegar also SMS_API_KEY, SMS_SENDER, SMS_OTP_TEMPLATE.
 
 ## Checks
