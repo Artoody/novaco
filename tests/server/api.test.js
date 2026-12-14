@@ -130,7 +130,7 @@ test('file uploads restrict format and owner, and authorized downloads return ex
 });
 test('OTP fails after three attempts and after expiry, registration stores only a hash',async()=>{
  const enroll={username:'new-user',password,profile:{name:'New Company',mob:'09124444444',mob2:'09124444445',mail:'rd@example.org',liaison_mail:'l@example.org'},role:'kb',termsAccepted:true};
- const begin=async()=>{const r=await write('POST','/api/otp',{role:enroll.role,contacts:enroll.profile});assert.equal(r.statusCode,200,r.body);const b=r.json();assert.equal(new Set(b.codes).size,4);return {...b,code:b.codes[0],captcha:String(b.captcha[0]+b.captcha[1])}};
+ const begin=async()=>{const r=await write('POST','/api/otp',{role:enroll.role,contacts:enroll.profile});assert.equal(r.statusCode,200,r.body);const b=r.json();assert.equal(b.codes.length,1);return {...b,code:b.codes[0],captcha:String(b.captcha[0]+b.captcha[1])}};
  const first=await begin();
  assert.match(first.code,/^\d{5}$/);
  for(let i=0;i<3;i++)assert.equal((await write('POST','/api/register',{...enroll,...first,codes:['00000',...first.codes.slice(1)]})).statusCode,403);
@@ -139,7 +139,7 @@ test('OTP fails after three attempts and after expiry, registration stores only 
  clock+=300001;
  assert.equal((await write('POST','/api/register',{...enroll,...expired})).statusCode,403);
  const fresh=await begin();
- for(const invalid of [{codes:fresh.codes.slice(0,1)},{captcha:'0'},{profile:{...enroll.profile,mail:'other@example.org'}}])
+ for(const invalid of [{codes:[]},{captcha:'0'},{profile:{...enroll.profile,mob2:'09125555555'}}])
   assert.equal((await write('POST','/api/register',{...enroll,...fresh,...invalid})).statusCode,403);
  const created=await write('POST','/api/register',{...enroll,...fresh});
  assert.equal(created.statusCode,200,created.body);

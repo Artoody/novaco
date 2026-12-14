@@ -37,7 +37,7 @@ function viewChat(db,t) {
     })};
 }
 function callVisible(a,call){
-  return canSeeService(a,'call')||(user(a)&&ACCESS[a.role]?.includes('call')&&
+  return canSeeService(a,'call')||(user(a)&&(a.role==='fac'||a.status==='active')&&ACCESS[a.role]?.includes('call')&&
     (call.who==='هر دو'||call.who===(a.role==='fac'?'فقط اعضای هیئت علمی':'فقط شرکت‌ها')));
 }
 function downloadable(db,a,file) {
@@ -93,7 +93,7 @@ function projected(db,a) {
   }
   if(user(a)&&ACCESS[a.role]?.includes('fb'))empty.directory=db.prepare("SELECT id,name,role FROM accounts WHERE kind='user' AND role IN ('sub','kb') AND status='active'").all();
   empty.cases=cases.map(c=>viewCase(db,c,a));
-  if(canSeeService(a,'call')||(user(a)&&ACCESS[a.role]?.includes('call')))
+  if(canSeeService(a,'call')||(user(a)&&(a.role==='fac'||a.status==='active')&&ACCESS[a.role]?.includes('call')))
     empty.calls=db.prepare('SELECT * FROM calls').all().map(r=>({...decode(r.data),id:r.id,version:r.version})).filter(c=>callVisible(a,c));
   if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version,need_fore,need_inv FROM sub_codes WHERE archived=0').all().map(({used_by,need_fore,need_inv,...r})=>({...r,fore:!!need_fore,inv:!!need_inv,uid:used_by,used:!!used_by}));
   if(canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans')))
@@ -143,7 +143,7 @@ function applyAccount(db,a,record) {
     }
     if(next.s2===1&&object(next.s2d)&&row.role!=='fac'){if(!current.s2)award(current,30,'اطلاعات شرکت');current.s2=1}
     if(next.ast!==undefined) {
-      check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&object(next.s2d)&&(!current.ast||current.ast==='wait'));
+      check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&(object(next.s2d)||object(current.s2d))&&(!current.ast||['wait','rej'].includes(current.ast)));
       current.ast='wait';status='pending';
     }
     if(next.fst!==undefined) {

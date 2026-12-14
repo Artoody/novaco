@@ -150,7 +150,7 @@ if(tbAudit.live.length)crash('tb columns '+tbAudit.live.join(' ; '));
 res.widgets.tbAudit=tbAudit.live.length;
 
 async function otp(fac){
- const ids=fac?['o1','o2']:['o1','o2','o3','o4'];
+ const ids=fac?['o1','o2']:['o1'];
  for(const i of ids)await p.fill('#'+i,'1234');
  const cap=(await p.textContent('.cap')).trim();
  await p.fill('#oc',cap);
@@ -281,7 +281,7 @@ try{
  await A('[data-a=regsend]');
  if(await p.evaluate(()=>S.v)!=='otp')crash('otp '+(await errsOf()).join('|'));
  const nCodes=await p.locator('#o1,#o2,#o3,#o4').count();
- if(nCodes!==4)crash('company otp count '+nCodes);
+ if(nCodes!==1)crash('company otp count '+nCodes);
  await otp(false);
  await A('[data-a=fill]');
  const cityN=await p.locator('[data-fk=reg_city] option').count();
