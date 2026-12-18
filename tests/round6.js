@@ -2,6 +2,7 @@
 // Never clicks [data-a=fill]. // TEST-ONLY harness
 const path=require('path');
 const FIX=path.join(__dirname,'fixtures','hand.txt');
+const FIXPDF=path.join(__dirname,'fixtures','hand.pdf');
 
 module.exports=async function runRound6(H){
  const {p,A,crash,out,loginUser,adminIn,newCase,drive,jump,asUser,otp,ids,res}=H;
@@ -15,12 +16,17 @@ module.exports=async function runRound6(H){
   if(await p.$(root+' [data-a=fill]')){/* button may exist; we must not click it */}
   const fileInputs=await p.$$(root+' .fld[data-req="1"]:not([hidden]) input[type=file], '+root+' .fld:not([hidden]) input[type=file]');
   for(const inp of fileInputs.slice(0,4)){
-   try{await inp.setInputFiles(FIX)}catch(e){}
+   try{
+    const fin=await inp.evaluate(el=>['fin_y1','fin_y2'].includes(el.closest('.fld')?.dataset.fk));
+    await inp.setInputFiles(fin?FIXPDF:FIX);
+   }catch(e){}
   }
+  await p.waitForTimeout(80);
   await p.evaluate(sel=>{
    const box=document.querySelector(sel);if(!box)throw new Error('no form '+sel);
    const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
    const put=()=>{const b=putBlob('hand-r6.txt','data:text/plain;base64,aGFuZA==');return b};
+   const putPdf=()=>{const b=putBlob('hand-r6.pdf','data:application/pdf;base64,JVBERi0xLjAK');return b};
    box.querySelectorAll('.fld').forEach(d=>{
     if(d.hidden||d.classList.contains('ro'))return;
     const ty=d.dataset.ty,req=d.dataset.req==='1';
@@ -45,7 +51,7 @@ module.exports=async function runRound6(H){
     }
     if(ty==='r'||ty==='y'){const i=d.querySelector('input');if(i&&!d.querySelector('input:checked'))i.checked=true}
     else if(ty==='c'||ty==='nda'){const i=d.querySelector('input');if(i)i.checked=true}
-    else if(ty==='f'){const i=d.querySelector('input');if(i&&!(i.dataset.bid||i.dataset.fn)){const b=put();i.dataset.fn='hand-r6.txt';i.dataset.bid=b;const em=d.querySelector('em');if(em)em.textContent='hand-r6.txt'}}
+    else if(ty==='f'){const i=d.querySelector('input');const fin=['fin_y1','fin_y2'].includes(d.dataset.fk);if(i&&(fin||!(i.dataset.bid||i.dataset.fn))){const b=fin?putPdf():put();i.dataset.fn=fin?'hand-r6.pdf':'hand-r6.txt';i.dataset.bid=b;const em=d.querySelector('em');if(em)em.textContent=i.dataset.fn}}
     else if(ty==='fm'){const ul=d.querySelector('.fm-list');if(ul){let arr=[];try{arr=JSON.parse(decodeURIComponent(ul.dataset.files||'')||'[]')}catch(e){}if(!arr.length){const b=put();ul.dataset.files=encodeURIComponent(JSON.stringify([b]));ul.innerHTML='<li><span><b>hand-r6.txt</b></span></li>'}}}
     else if(ty==='s'){const s=d.querySelector('select'),manual=d.querySelector('[data-city-text]:not([hidden])');if(manual&&!manual.value)manual.value='نمونه دستی شهر';else if(s&&s.selectedIndex<1&&s.options.length>1)s.selectedIndex=1}
     else if(ty==='d'){const i=d.querySelector('input');if(i&&!i.value)i.value=fa('1404')+'/'+fa('07')+'/'+fa('20')}

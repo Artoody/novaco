@@ -33,7 +33,7 @@ before(async()=>{
  const hash=await passwordHash(password);
  for(const row of [
   account('company','user','sub',{s2:1,reg:{name:'company',mob:'09123456789'}}),
-  account('other','user','kb',{s2:1}),account('tax','staff','unit',{perm:{tax:'expert'}}),
+  account('other','user','kb',{s2:1,ast:'ok'}),account('tax','staff','unit',{perm:{tax:'expert'}}),
   account('need','staff','unit',{perm:{need:'expert'}}),
   account('manager','staff','unit',{perm:{tax:'manager'}}),account('observer','staff','unit',{perm:{tax:'observer'}}),
   account('sup','staff','sup'),account('ceo','staff','ceo'),account('support','support','support'),
