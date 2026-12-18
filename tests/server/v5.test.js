@@ -12,7 +12,7 @@ test('a company sees calls only after Novaco approves its primary information',a
  const app=await createApp({directory,env:{},jobs:false});
  t.after(async()=>{await app.close();await fs.rm(directory,{recursive:true,force:true})});
  const password='v5-local-fixture',hash=await passwordHash(password);
- addAccount(app.db,{id:'pend',username:'pend',kind:'user',role:'kb',name:'منتظر',status:'pending',passwordHash:hash,data:{s2:1,ast:'wait'}});
+ addAccount(app.db,{id:'pend',username:'pend',kind:'user',role:'kb',name:'منتظر',status:'active',passwordHash:hash,data:{s2:1,ast:'wait'}});
  addAccount(app.db,{id:'okc',username:'okc',kind:'user',role:'kb',name:'تأییدشده',passwordHash:hash,data:{s2:1,ast:'ok'}});
  app.db.prepare('INSERT INTO calls(id,data) VALUES (?,?)').run('c1',JSON.stringify({title:'فراخوان',who:'هر دو',code:'QA',desc:'شرح',dl:'1405/11/11'}));
  const calls=async user=>{

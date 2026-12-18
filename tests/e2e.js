@@ -7,6 +7,7 @@ const runRound8=require('./round8');
 const runPlatform=require('./platform');
 const runR3=require('./round3-forms-flows');
 const runRelease=require('./release');
+const runR6Access=require('./r6-access');
 (async()=>{
 const b=await chromium.launch(process.env.NOVACO_TEST_CHROMIUM ? {executablePath:process.env.NOVACO_TEST_CHROMIUM} : {});
 const ctx=await b.newContext({viewport:{width:1280,height:900}});
@@ -333,6 +334,7 @@ try{
  if(await p.evaluate(()=>S.v)!=='otp')crash('kb otp '+(await errsOf()).join('|'));
  await otp(false);await s2save();
  if(await p.evaluate(()=>S.v)!=='wait')crash('kb should wait');
+ if(await p.evaluate(()=>callsReady(U())||callFor(DB.calls[0],U())))crash('kb wait sees calls');
  ids.kb=await uid();
  const alias=await p.evaluate(id=>{const u=DB.users.find(x=>x.id===id);const r=u.repo||{};return !!(r.co_name&&r.rd_mob&&r.rd_mail&&r.liaison_mob&&!r.pw)},ids.kb);
  if(!alias)crash('regc alias map');
@@ -378,6 +380,9 @@ try{
  if(await p.locator('#o3').count())crash('faculty otp should not ask company codes');
  await otp(true);
  if(await p.evaluate(()=>S.v)!=='dash')crash('fac should enter after otp, got '+await p.evaluate(()=>S.v));
+ await A('[data-a=calls]');
+ if(await p.evaluate(()=>S.v)!=='calls'||!(await p.$('.svc')))crash('faculty calls with initial information');
+ await A('[data-a=dash]');
  if(await p.locator('[data-a=prof]').count()!==1)crash('one profile button');
  const profLabel=await p.textContent('[data-a=prof]');
  if(profLabel.trim()!=='تکمیل پروفایل')crash('profile label '+profLabel);
@@ -620,6 +625,9 @@ try{
  // ---------- ROUND 8: nx nextHint + drop injected CSS ----------
  await adminIn();
  await runRound8({p,A,crash,out,loginUser,adminIn,newCase,drive,jump,asUser,otp,s2save,ids,res});
+
+ await runR6Access({p,A,crash,out,loginUser,adminIn,otp,s2save});
+ res.r6access=1;
 
  // every decision / chat / auto branch lands on its target
  await adminIn();

@@ -61,18 +61,9 @@ function notifyCase(db,row,data,previous,text,event) {
   if(next.a==='n')for(const a of staffAssigned(db,row))inbox(db,a.id,{title,text:next.t,caseId:row.id});
   if(next.a==='x')for(const uid of data.team || [])inbox(db,uid,{title,text:next.t,caseId:row.id});
 }
-// A subsidiary whose invite carries mandatory flags must open those requests first (foresight, investment).
-function mandatoryDone(db,a,svc) {
-  const m=decode(a.data).mand;
-  if(!m)return true;
-  const need=[m.fore&&'fore',m.inv&&'inv'].filter(Boolean);
-  if(!need.length||need.includes(svc))return true;
-  return need.every(s=>db.prepare('SELECT 1 FROM cases WHERE owner_id=? AND svc=? AND cur<>?').get(a.id,s,SV[s].st[0].id));
-}
 function insertCase(db,a,record) {
   const {data, id:caseId}=record;
   check(policy.validId(caseId) && Object.hasOwn(SV,data.svc) && canStart(a,data.svc));
-  check(mandatoryDone(db,a,data.svc),403,'mandatory_first');
   const svc=data.svc, cur=SV[svc].st[0].id;
   if(svc==='fore')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='fore'").get(a.id),409,'duplicate_foresight');
   check(data.uid===a.id && data.cur===cur && record.version===0);
@@ -93,7 +84,6 @@ function insertCase(db,a,record) {
     check(typeof data.opp==='string' && data.opp.length<=100);
     extra.opp=data.opp;
   }
-  if(['kbp','inv'].includes(svc))check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc=? AND cur NOT IN ('xok','xrej')").get(a.id,svc),409,'duplicate_open_case');
   const body={vis:[cur],d:{},dr:{},xs:{},ready:{},thread:{},docs:{},...extra};
   db.prepare('INSERT INTO cases VALUES(?,?,?,?,?,?,?,1)').run(caseId,svc,a.id,cur,encode(body),iso(),iso());
   db.prepare('INSERT INTO case_participants VALUES(?,?,?)').run(caseId,a.id,'owner');

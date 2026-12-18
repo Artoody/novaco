@@ -276,7 +276,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
    const users=[];
    for(let i=0;i<4;i++){
     const u={id:'r3-call-'+i,name:'شرکت فراخوان '+fa(i+1),role:'kb',user:'r3-call-'+i,
-     pw:'demo1234',s2:1,pts:20,prof:{done:1},repo:{},reg:{pw:'demo1234'}};
+     pw:'demo1234',s2:1,ast:'ok',pts:20,prof:{done:1},repo:{},reg:{pw:'demo1234'}};
     DB.users.push(u);
     users.push(u.id);
    }

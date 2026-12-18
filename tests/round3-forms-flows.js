@@ -13,7 +13,7 @@ module.exports = async function runR3(browser) {
   await page.goto(pathToFileURL(root).href);
   await page.evaluate(() => {
     DB.users.push(
-      { id: 'r3co', user: 'r3co', name: 'شرکت آزمون', role: 'kb', s2: 1, prof: { done: 1 }, repo: { ceo_name: { v: 'مدیر ثبت‌شده' }, nat_id: { v: '12345678901' } } },
+      { id: 'r3co', user: 'r3co', name: 'شرکت آزمون', role: 'kb', s2: 1, ast: 'ok', prof: { done: 1 }, repo: { ceo_name: { v: 'مدیر ثبت‌شده' }, nat_id: { v: '12345678901' } } },
       { id: 'r3fac', user: 'r3fac', name: 'استاد آزمون', role: 'fac', fst: 'ok', prof: { done: 1 }, repo: {} },
       { id: 'r3sub', user: 'r3sub', name: 'تابعه آزمون', role: 'sub', repo: {} },
       { id: 'r3other', user: 'r3other', name: 'پیمانکار آزمون', role: 'sub', s2: 1, prof: { done: 1 }, repo: {} },
@@ -283,7 +283,8 @@ module.exports = async function runR3(browser) {
     const investment=await page.evaluate(()=>currentCase().id);
     await goto(null,'r3sub','dash');
     await page.locator('[data-a=start][data-s=inv]').click();
-    assert.equal(await page.evaluate(()=>currentCase().id),investment);
+    assert.notEqual(await page.evaluate(()=>currentCase().id),investment);
+    assert.equal(await page.evaluate(()=>DB.cases.filter(c=>c.uid==='r3sub'&&c.svc==='inv').length),2);
     await goto(null,'r3co','dash');
     assert.equal(await page.locator('[data-a=start][data-s=inv]').count(),0);
     const fb=await create('fb','r3co','m3a');

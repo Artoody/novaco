@@ -246,7 +246,7 @@ function auth(app, {db,env,clock,transport,broadcast}) {
       if(!consumeCodes(b,b.role,reg))return false;
       check(!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(user),409,'username_taken');
       addAccount(db,{id:newId,kind:'user',role:b.role,username:user,passwordHash:hashed,name:reg.name,
-        termsAt:iso(),termsVersion:b.role==='fac'?'v4-fac':'v4-company',status:b.role==='fac'?'pending':'active',data:{reg,vmob:reg.mob,pts:20,plog:[{n:20,why:'ثبت‌نام',at:iso()}],prof:{},...(sub&&(sub.need_fore||sub.need_inv)?{mand:{fore:sub.need_fore?1:0,inv:sub.need_inv?1:0}}:{})}});
+        termsAt:iso(),termsVersion:b.role==='fac'?'v4-fac':'v4-company',status:b.role==='fac'?'pending':'active',data:{reg,vmob:reg.mob,pts:20,plog:[{n:20,why:'ثبت‌نام',at:iso()}],prof:{},...(sub&&(sub.need_fore||sub.need_inv||sub.need_kbp||sub.need_tax)?{mand:{fore:sub.need_fore?1:0,inv:sub.need_inv?1:0,kbp:sub.need_kbp?1:0,tax:sub.need_tax?1:0}}:{})}});
       if(sub)check(db.prepare('UPDATE sub_codes SET used_by=?,version=version+1 WHERE code=? AND used_by IS NULL AND archived=0 AND version=?').run(newId,sub.code,sub.version).changes,409,'code_used');
       const aliases={name:'co_name',mob:'rd_mob',mail:'rd_mail',mob2:'liaison_mob'};
       const put=db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)');

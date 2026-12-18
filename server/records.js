@@ -36,9 +36,21 @@ function viewChat(db,t) {
       return {id:m.id,by:a.name,support:m.account_id!==t.account_id,text:m.text,at:m.at};
     })};
 }
+function accountProfile(a){
+  try{return typeof a?.data==='string'?decode(a.data):(a?.data||{})}catch{return {}}
+}
+function callsReady(a){
+  if(!a||a.force_change)return false;
+  if(canSeeService(a,'call'))return true;
+  if(!user(a)||!ACCESS[a.role]?.includes('call'))return false;
+  const profile=accountProfile(a);
+  if(a.role==='fac')return true;
+  if(a.role==='kb'||a.role==='nkb')return profile.ast==='ok';
+  return !!profile.s2;
+}
 function callVisible(a,call){
-  return canSeeService(a,'call')||(user(a)&&(a.role==='fac'||a.status==='active')&&ACCESS[a.role]?.includes('call')&&
-    (call.who==='هر دو'||call.who===(a.role==='fac'?'فقط اعضای هیئت علمی':'فقط شرکت‌ها')));
+  if(canSeeService(a,'call'))return true;
+  return callsReady(a)&&(call.who==='هر دو'||call.who===(a.role==='fac'?'فقط اعضای هیئت علمی':'فقط شرکت‌ها'));
 }
 function downloadable(db,a,file) {
   if(!a||support(a))return false;
@@ -93,9 +105,9 @@ function projected(db,a) {
   }
   if(user(a)&&ACCESS[a.role]?.includes('fb'))empty.directory=db.prepare("SELECT id,name,role FROM accounts WHERE kind='user' AND role IN ('sub','kb') AND status='active'").all();
   empty.cases=cases.map(c=>viewCase(db,c,a));
-  if(canSeeService(a,'call')||(user(a)&&(a.role==='fac'||a.status==='active')&&ACCESS[a.role]?.includes('call')))
+  if(callsReady(a))
     empty.calls=db.prepare('SELECT * FROM calls').all().map(r=>({...decode(r.data),id:r.id,version:r.version})).filter(c=>callVisible(a,c));
-  if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version,need_fore,need_inv FROM sub_codes WHERE archived=0').all().map(({used_by,need_fore,need_inv,...r})=>({...r,fore:!!need_fore,inv:!!need_inv,uid:used_by,used:!!used_by}));
+  if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version,need_fore,need_inv,need_kbp,need_tax FROM sub_codes WHERE archived=0').all().map(({used_by,need_fore,need_inv,need_kbp,need_tax,...r})=>({...r,fore:!!need_fore,inv:!!need_inv,kbp:!!need_kbp,tax:!!need_tax,uid:used_by,used:!!used_by}));
   if(canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans')))
     empty.plans=db.prepare('SELECT * FROM plans').all().map(r=>({...decode(r.data),version:r.version}));
   empty.inbox[browserId(a)]=db.prepare('SELECT * FROM inbox WHERE account_id=? ORDER BY rowid DESC').all(a.id)
@@ -246,7 +258,7 @@ function canSeeEvent(db,a,e) {
   if(!a||a.force_change)return false;
   if(e.collection==='cases')return canRead(db,a,getCase(db,e.id));
   if(e.collection==='chats')return canChat(a,findChat(db,e.id));
-  if(e.collection==='calls')return canSeeService(a,'call')||(user(a)&&ACCESS[a.role]?.includes('call'));
+  if(e.collection==='calls')return callsReady(a);
   if(e.collection==='plans')return canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans'));
   if(e.collection==='inbox')return !!db.prepare('SELECT 1 FROM inbox WHERE id=? AND account_id=?').get(e.id,a.id);
   if(e.collection==='settings'||e.collection==='subs')return admin(a);
@@ -308,11 +320,12 @@ function records(app,{db,broadcast}) {
         return;
       }
       check(goodText(b.name,200)&&typeof b.fore==='boolean'&&typeof b.inv==='boolean'&&!(hashed&&old.used_by),400,'invalid_subsidiary');
-      db.prepare('UPDATE sub_codes SET name=?,password_hash=?,need_fore=?,need_inv=?,version=version+1 WHERE code=?')
-        .run(b.name,hashed||old.password_hash,+b.fore,+b.inv,b.code);
+      const kbp=typeof b.kbp==='boolean'?b.kbp:!!old.need_kbp, tax=typeof b.tax==='boolean'?b.tax:!!old.need_tax;
+      db.prepare('UPDATE sub_codes SET name=?,password_hash=?,need_fore=?,need_inv=?,need_kbp=?,need_tax=?,version=version+1 WHERE code=?')
+        .run(b.name,hashed||old.password_hash,+b.fore,+b.inv,+kbp,+tax,b.code);
       if(old.used_by){
         const account=getAccount(db,old.used_by),data=decode(account.data);
-        data.mand={fore:+b.fore,inv:+b.inv};
+        data.mand={fore:+b.fore,inv:+b.inv,kbp:+kbp,tax:+tax};
         data.reg={...data.reg,name:b.name};
         db.prepare('UPDATE accounts SET name=?,data=?,version=version+1 WHERE id=?').run(b.name,encode(data),account.id);
         for(const key of ['name','co_name'])db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)').run(account.id,key,encode(b.name),'ثبت‌نام',iso());
@@ -326,7 +339,7 @@ function records(app,{db,broadcast}) {
     const b=r.body||{};
     check(goodText(b.code,80)&&goodText(b.name,200),400,'invalid_subsidiary');
     const hashed=await passwordHash(b.password);
-    check(db.prepare('INSERT OR IGNORE INTO sub_codes(code,name,password_hash,need_fore,need_inv) VALUES(?,?,?,?,?)').run(b.code,b.name,hashed,b.fore===true?1:0,b.inv===true?1:0).changes,409,'code_exists');
+    check(db.prepare('INSERT OR IGNORE INTO sub_codes(code,name,password_hash,need_fore,need_inv,need_kbp,need_tax) VALUES(?,?,?,?,?,?,?)').run(b.code,b.name,hashed,b.fore===true?1:0,b.inv===true?1:0,b.kbp===true?1:0,b.tax===true?1:0).changes,409,'code_exists');
     audit(db,r,'subs.create');
     return {state:projected(db,a)};
   });
