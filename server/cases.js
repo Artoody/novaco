@@ -74,6 +74,7 @@ function insertCase(db,a,record) {
   check(policy.validId(caseId) && Object.hasOwn(SV,data.svc) && canStart(a,data.svc));
   check(mandatoryDone(db,a,data.svc),403,'mandatory_first');
   const svc=data.svc, cur=SV[svc].st[0].id;
+  if(svc==='fore')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='fore'").get(a.id),409,'duplicate_foresight');
   check(data.uid===a.id && data.cur===cur && record.version===0);
   const extra={};
   if(svc==='call') {

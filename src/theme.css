@@ -1171,3 +1171,10 @@ html[data-theme=dark] .pshop-nav button{background:var(--blue2);color:var(--ink)
  body:has([data-a=printSheet]) .dsheet div{break-inside:avoid;overflow-wrap:anywhere}
 }
 .s2pages.later .frm{counter-reset:sec 5}
+
+/* Table-valued fields inside data sheets read as real tables */
+.dsheet dd .tw{margin:0;box-shadow:none;border:1px solid var(--line2);border-radius:12px;overflow-x:auto}
+.dsheet dd table.vt{width:100%;font-size:13px;border-collapse:collapse}
+.dsheet dd table.vt th,.dsheet dd table.vt td{padding:7px 10px;border-block-end:1px solid var(--line2);text-align:start;white-space:nowrap}
+.dsheet dd table.vt thead th{background:#F2F5FB;font-weight:700}
+html[data-theme=dark] .dsheet dd table.vt thead th{background:rgba(255,255,255,.06)}

@@ -58,7 +58,7 @@ test('two isolated browser contexts submit, review and receive a decision within
  assert.equal(await expert.evaluate(()=>localStorage.getItem('np-db')),null);
 });
 
-test('company registration verifies four codes, captcha, terms and the five-section gate on mobile',async t=>{
+test('company registration verifies one liaison SMS code, captcha, terms and the five-section gate on mobile',async t=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'novaco-v4-'));
  const app=await createApp({directory:dir,env:{DEMO_OTP:'1'},jobs:false});
  const url=await app.listen({host:'localhost',port:0});
@@ -79,7 +79,7 @@ test('company registration verifies four codes, captcha, terms and the five-sect
  await click('regsend');
  await page.waitForSelector('#oc');
  const {codes,answer}=await page.evaluate(()=>({codes:S.demoCodes,answer:String(S.captcha[0]+S.captcha[1])}));
- assert.equal(codes.length,4);
+ assert.equal(codes.length,1);
  for(const [i,code] of codes.entries())await page.fill('#o'+(i+1),code);
  await page.fill('#oc',answer);
  await click('otpok');
@@ -87,8 +87,7 @@ test('company registration verifies four codes, captcha, terms and the five-sect
  assert.equal(await page.locator('[data-f=regs2] fieldset').count(),5);
  assert.equal(await page.locator('[data-fk=eco_reg]').count(),0);
  await page.fill('[data-k=reg_no]','87654');
- await click('previewCalls');
- await click('returnRegistration');
+ assert.equal(await page.locator('[data-a=previewCalls]').count(),0);
  assert.equal(await page.inputValue('[data-k=reg_no]'),'87654');
  assert.deepEqual(errors,[]);
 });
@@ -182,7 +181,7 @@ test('administrator edits an invitation, changes both gates and removes it from 
  assert.equal(app.db.prepare('SELECT archived FROM sub_codes WHERE code=?').pluck().get('V4QA'),1);
 });
 
-test('a call published with poster and RFP can be read before completing a company profile',async t=>{
+test('an approved company reads the call description, poster and RFP and is asked for its profile before applying',async t=>{
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'novaco-call-'));
  const app=await createApp({directory:dir,env:{},jobs:false});
  const url=await app.listen({host:'localhost',port:0});
@@ -190,8 +189,8 @@ test('a call published with poster and RFP can be read before completing a compa
  t.after(async()=>{await browser.close();await app.close();await fs.rm(dir,{recursive:true,force:true})});
  const {addAccount,passwordHash}=require('../../server/auth');
  const password='local-call-fixture',hash=await passwordHash(password);
- for(const [id,kind,role] of [['admin','admin','admin'],['reader','user','kb']])
-  addAccount(app.db,{id,username:id,kind,role,name:id,passwordHash:hash,data:{}});
+ for(const [id,kind,role,data] of [['admin','admin','admin',{}],['reader','user','kb',{s2:1,ast:'ok'}]])
+  addAccount(app.db,{id,username:id,kind,role,name:id,passwordHash:hash,data});
  const signin=async user=>{
   const p=await browser.newPage({viewport:{width:1280,height:850}});
   p.setDefaultTimeout(7500);
@@ -213,15 +212,16 @@ test('a call published with poster and RFP can be read before completing a compa
  await p.click('[data-a=newcall]');
  await p.waitForFunction(()=>DB.calls.some(c=>c.version&&c.poster&&c.rfp));
  const applicant=await signin('reader');
- await applicant.click('[data-a=previewCalls]');
+ await applicant.click('[data-a=calls]');
  const files=applicant.locator('.svc a[download]');
  assert.equal(await files.count(),2);
  for(const link of await files.all()){
-  const response=await applicant.request.get(new URL(await link.getAttribute('href'),url).href);
-  assert.equal(response.status(),200);
-  assert.equal((await response.text()).split('\n')[1]+'.pdf',await link.getAttribute('download'));
+  const r=await applicant.evaluate(async h=>{const x=await fetch(h);return {s:x.status,t:await x.text()}},await link.getAttribute('href'));
+  assert.equal(r.s,200);
+  assert.equal(r.t.split('\n')[1]+'.pdf',await link.getAttribute('download'));
  }
+ await applicant.click('.call-more summary');
  await applicant.click('[data-a=apply]');
- await applicant.waitForSelector('[data-f=regs2]');
+ await applicant.waitForSelector('[data-f=pcom]');
  assert.equal(app.db.prepare('SELECT count(*) FROM cases').pluck().get(),0);
 });

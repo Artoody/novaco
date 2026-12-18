@@ -153,10 +153,10 @@ function auth(app, {db,env,clock,transport,broadcast}) {
   function destinations(role,p) {
     check(['fac','kb','nkb','sub'].includes(role)&&object(p),400,'invalid_registration');
     const email=x=>goodText(x,254)&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(x);
-    check(mobile(p.mob)&&email(p.mail),400,'invalid_registration');
-    if(role==='fac')return [p.mob,p.mail];
-    check(mobile(p.mob2)&&email(p.liaison_mail),400,'invalid_registration');
-    return [p.mob,p.mob2,p.mail,p.liaison_mail];
+    if(role==='fac'){check(mobile(p.mob)&&email(p.mail),400,'invalid_registration');return [p.mob,p.mail]}
+    // Company registration: one SMS code to the liaison's mobile only (v5 client decision).
+    check(mobile(p.mob2),400,'invalid_registration');
+    return [p.mob2];
   }
   app.post('/api/otp',async request=>{
     const {role,contacts}=request.body||{};

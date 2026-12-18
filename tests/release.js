@@ -31,11 +31,11 @@ module.exports = async function runRelease(browser) {
   const body = await page.locator('main').innerText();
   assert.equal(/۱۲۳۴|1234/.test(body), false, 'no fixed OTP hint');
   const codes = await page.evaluate(() => ({ ...OTP_CODES }));
-  for (const id of ['o1', 'o2', 'o3', 'o4']) await page.fill('#' + id, '1234');
+  for (const id of ['o1', 'o2', 'o3', 'o4']) if (await page.locator('#' + id).count()) await page.fill('#' + id, '1234');
   await page.fill('#oc', (await page.textContent('.cap')).trim());
   await page.click('[data-a=otpok]');
   assert.equal(await page.evaluate(() => S.v), 'otp', '1234 must be refused');
-  for (const id of ['o1', 'o2', 'o3', 'o4']) await page.fill('#' + id, codes[id]);
+  for (const id of ['o1', 'o2', 'o3', 'o4']) if (await page.locator('#' + id).count()) await page.fill('#' + id, codes[id]);
   await page.click('[data-a=otpok]');
   await page.waitForFunction(() => S.v !== 'otp');
   r.registered = await page.evaluate(() => !!DB.users.find(u => u.user === 'release-kb'));

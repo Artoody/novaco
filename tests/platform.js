@@ -239,7 +239,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   await accept(page);
   await click(page,'regsend');
   await view(page,'otp');
-  for(const key of ['o1','o2','o3','o4'])await page.fill('#'+key,'1234');
+  for(const key of ['o1','o2','o3','o4'])if(await page.locator('#'+key).count())await page.fill('#'+key,'1234');
   await page.fill('#oc',await page.locator('.cap').innerText());
   await click(page,'otpok');
   await view(page,'s2gate');

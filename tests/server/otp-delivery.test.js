@@ -6,7 +6,7 @@ const os=require('node:os');
 const path=require('node:path');
 const {createApp}=require('../../server');
 
-test('non-demo registration routes four codes, keeps them private and rejects incomplete delivery',async t=>{
+test('non-demo registration routes one liaison SMS for companies and SMS plus email for faculty, keeps codes private and rejects incomplete delivery',async t=>{
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'v4-mail-'));
  const env={SMS_PROVIDER:'kavenegar',SMS_API_KEY:'mock',SMS_OTP_TEMPLATE:'mock',OTP_EMAIL_URL:'https://example.invalid/send',OTP_EMAIL_TOKEN:'mock'};
  const app=await createApp({directory,env,jobs:false});
@@ -28,18 +28,20 @@ test('non-demo registration routes four codes, keeps them private and rejects in
  const send=()=>post('otp',{role:'kb',contacts});
  const first=await send();
  assert.equal(first.statusCode,200);
- assert.deepEqual(messages.map(x=>x.to),Object.values(contacts));
- assert.deepEqual(messages.slice(2).map(x=>x.contact),['rd','liaison']);
- assert.equal(new Set(messages.map(x=>x.code)).size,4);
+ assert.deepEqual(messages.map(x=>x.to),[contacts.mob2]);
+ assert.equal(messages.length,1);
  assert.deepEqual(Object.keys(first.json()).sort(),['captcha','challenge']);
  const second=await send();
  assert.equal(second.statusCode,200);
  assert.equal(app.db.prepare('SELECT count(*) FROM otp WHERE id=?').pluck().get(first.json().challenge),0);
  rejected=true;
- assert.equal((await send()).statusCode,502);
+ const email=await post('otp',{role:'fac',contacts:{mob:contacts.mob,mail:contacts.mail}});
+ assert.equal(email.statusCode,502);
+ assert.equal(messages.at(-1).contact,'faculty');
+ rejected=false;
  assert.equal(app.db.prepare('SELECT count(*) FROM otp').pluck().get(),1);
  const {challenge,captcha}=second.json();
- const created=await post('register',{username:'verified',password:'v4-local-example',role:'kb',termsAccepted:true,profile:{...contacts,name:'Example'},codes:messages.slice(4,8).map(x=>x.code),challenge,captcha:String(captcha[0]+captcha[1])});
+ const created=await post('register',{username:'verified',password:'v4-local-example',role:'kb',termsAccepted:true,profile:{...contacts,name:'Example'},codes:messages.slice(1,2).map(x=>x.code),challenge,captcha:String(captcha[0]+captcha[1])});
  assert.equal(created.statusCode,200,created.body);
  assert.equal(app.db.prepare('SELECT count(*) FROM otp').pluck().get(),0);
 });
