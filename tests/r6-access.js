@@ -12,9 +12,10 @@ module.exports=async function runR6Access(H){
  const openInv=await p.evaluate(()=>({
   inv:DB.cases.filter(c=>c.uid===U().id&&c.svc==='inv').length,
   startInv:!!document.querySelector('[data-a=start][data-s=inv]'),
-  startKbp:!!document.querySelector('[data-a=start][data-s=kbp]'),
+  startKbp:!!document.querySelector('[data-a=start][data-s=kbp]')||document.body.innerText.includes('ادامه پرونده فعال'),
   startTax:!!document.querySelector('[data-a=start][data-s=tax]'),
-  startFore:!!document.querySelector('[data-a=start][data-s=fore]'),
+  startFore:!!document.querySelector('[data-a=start][data-s=fore]')||
+    DB.cases.some(c=>c.uid===U().id&&c.svc==='fore'&&document.querySelector('[data-a=case][data-c="'+c.id+'"]')),
   startNeed:!!document.querySelector('[data-a=start][data-s=need]'),
   startFb:!!document.querySelector('[data-a=start][data-s=fb]')
  }));
@@ -26,13 +27,29 @@ module.exports=async function runR6Access(H){
  const invN=await p.evaluate(()=>DB.cases.filter(c=>c.uid===U().id&&c.svc==='inv').length);
  if(invN<3)crash('r6 third inv '+invN);
  await A('[data-a=dash]');
+ await p.evaluate(()=>{
+  DB.cases.filter(c=>c.uid===U().id&&c.svc==='kbp'&&!['xok','xrej'].includes(c.cur)).forEach(c=>{c.cur='xok';if(!c.vis.includes('xok'))c.vis.push('xok')});
+  save();go('dash');
+ });
  await A('[data-a=start][data-s=kbp]');
  await A('[data-a=dash]');
+ const kbpOnce=await p.evaluate(()=>({
+  start:!!document.querySelector('[data-a=start][data-s=kbp]'),
+  resume:document.body.innerText.includes('ادامه پرونده فعال'),
+  n:DB.cases.filter(c=>c.uid===U().id&&c.svc==='kbp'&&!['xok','xrej'].includes(c.cur)).length
+ }));
+ if(kbpOnce.start||!kbpOnce.resume||kbpOnce.n!==1)crash('r6 active kbp '+JSON.stringify(kbpOnce));
  const hadFore=await p.evaluate(()=>DB.cases.some(c=>c.uid===U().id&&c.svc==='fore'));
  if(!hadFore){await A('[data-a=start][data-s=fore]');await A('[data-a=dash]')}
- await A('[data-a=start][data-s=fore]');
- const foreToast=await toast();
- if(!foreToast.includes('برای آینده‌پژوهی قبلاً درخواست ثبت شده است'))crash('r6 foresight once '+foreToast);
+ // Earlier branch checks seed multiple historical cases for this fixture.
+ const foreIds=()=>p.evaluate(()=>DB.cases.filter(c=>c.uid===U().id&&c.svc==='fore').map(c=>c.id));
+ const beforeFore=await foreIds();
+ const existingFore=beforeFore[0];
+ await A('.svc .cta[data-a=case][data-c="'+existingFore+'"]');
+ const openedFore=await p.evaluate(()=>({view:S.v,id:currentCase()?.id}));
+ const afterFore=await foreIds();
+ if(openedFore.view!=='case'||openedFore.id!==existingFore||JSON.stringify(afterFore)!==JSON.stringify(beforeFore))
+  crash('r6 foresight did not reopen existing case '+JSON.stringify({openedFore,beforeFore,afterFore}));
  await out();
 
  await adminIn();
@@ -83,6 +100,6 @@ module.exports=async function runR6Access(H){
  }));
  if(!reminder.banner||reminder.locked||!reminder.tax||!reminder.kbp)crash('r6 reminder '+JSON.stringify(reminder));
  await A('[data-a=start][data-s=tax]');
- if(await p.evaluate(()=>S.v)!=='case')crash('r6 tax while inv flag');
+ if(await p.evaluate(()=>S.v)!=='taxonboard')crash('r6 tax onboarding while inv reminder');
  await out();
 };

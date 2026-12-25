@@ -27,7 +27,7 @@ async function upload(app,cookie,name,mime,bytes){
  return response;
 }
 
-test('unlimited service requests, reminder flags, foresight once, and s2 file errors',async t=>{
+test('unlimited service requests except one active kbp, reminder flags, foresight once, and s2 file errors',async t=>{
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'r6-access-'));
  const app=await createApp({directory,env:{DEMO_OTP:'1'},jobs:false});
  t.after(async()=>{await app.close();await fs.rm(directory,{recursive:true,force:true})});
@@ -39,11 +39,15 @@ test('unlimited service requests, reminder flags, foresight once, and s2 file er
  const start=async(id,svc,cur)=>patch(app,cookie,'cases',id,0,{uid:'sub1',svc,cur});
  assert.equal((await start('inv-1','inv','i1')).statusCode,200);
  assert.equal((await start('kbp-1','kbp','k2')).statusCode,200);
- assert.equal((await start('tax-1','tax','t2')).statusCode,200);
+ const tax=await start('tax-1','tax','t14');
+ assert.equal(tax.statusCode,403);
+ assert.equal(tax.json().error,'tax_onboarding_required');
  assert.equal((await start('need-1','need','n1')).statusCode,200);
  assert.equal((await start('inv-2','inv','i1')).statusCode,200);
  assert.equal((await start('inv-3','inv','i1')).statusCode,200);
- assert.equal((await start('kbp-2','kbp','k2')).statusCode,200);
+ const secondKbp=await start('kbp-2','kbp','k2');
+ assert.equal(secondKbp.statusCode,409);
+ assert.equal(secondKbp.json().error,'duplicate_kbp');
  const firstFore=await start('fore-1','fore','o0');
  assert.equal(firstFore.statusCode,200,firstFore.body);
  const secondFore=await start('fore-2','fore','o0');
@@ -51,7 +55,7 @@ test('unlimited service requests, reminder flags, foresight once, and s2 file er
  assert.equal(secondFore.json().error,'duplicate_foresight');
  const open=await state(app,cookie);
  assert.equal(open.cases.filter(c=>c.svc==='inv').length,3);
- assert.equal(open.cases.filter(c=>c.svc==='kbp').length,2);
+ assert.equal(open.cases.filter(c=>c.svc==='kbp').length,1);
 
  addAccount(app.db,{id:'sub2',username:'sub2',kind:'user',role:'sub',name:'تابعه۲',passwordHash:hash,data:{reg:{name:'تابعه۲'}}});
  const saver=await session(app,'sub2');
@@ -61,10 +65,19 @@ test('unlimited service requests, reminder flags, foresight once, and s2 file er
  const zip=await upload(app,saver,'sheet.zip','application/zip',Buffer.from('PK\u0003\u0004minimal'));
  assert.equal(pdf.statusCode,201,pdf.body);
  const me=(await state(app,saver)).users.find(u=>u.id==='sub2');
- const bad=await patch(app,saver,'users','sub2',me.version,{s2:1,s2d:{eco_reg:'بله',tech_need:'خیر',ind4:'خیر',fin_y1:jpg.json().id,fin_y2:pdf.json().id,cbs_wbs:pdf.json().id}});
+ const firstEight=extra=>({
+  nat_id:'10101234567',reg_no:'123',eco_code:'411',legal_type:'سهامی خاص',capital:'1000',reg_date:'1400/01/01',
+  reg_province:'تهران',reg_city:'تهران',hq_province:'تهران',hq_city:'تهران',address:'نشانی',postal:'1234567890',phone:'02188776655',settle_type:'مالک',
+  ceo:[['مدیر','0012345678','1400/01/01','کارشناسی','09121234567','a@co.ir']],
+  board:[['عضو','0012345678','عضو','کارشناسی','09121234567']],
+  rd_staff:[['نیرو','0012345678','برق','کارشناسی','کارشناس','09121234567']],
+  tech_need:'خیر',ind4:'خیر',act_model:['سایر'],act_portfolio:[['محصول','مشتری','چرخه','سایت']],
+  ...extra
+ });
+ const bad=await patch(app,saver,'users','sub2',me.version,{s2:1,s2d:firstEight({eco_reg:'خیر',fin_y1:jpg.json().id,fin_y2:pdf.json().id})});
  assert.equal(bad.statusCode,415);
  assert.equal(bad.json().error,'financial_pdf_or_zip');
- const missing=await patch(app,saver,'users','sub2',me.version,{s2:1,s2d:{tech_need:'خیر',ind4:'خیر',fin_y1:pdf.json().id,fin_y2:pdf.json().id,cbs_wbs:pdf.json().id}});
+ const missing=await patch(app,saver,'users','sub2',me.version,{s2:1,s2d:firstEight({fin_y1:pdf.json().id,fin_y2:pdf.json().id})});
  assert.equal(missing.statusCode,400);
  assert.equal(missing.json().error,'missing_answer');
 });

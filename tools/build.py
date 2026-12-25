@@ -15,6 +15,9 @@ t=rd('shell.html')
 for k,f in [('FONTS','fonts.css'),('THEME','theme.css'),('FORMS','forms.js'),('FLOWS','flows.js'),('DOC','doc.html'),('R4UI','r4ui.js'),('UNIVERSE','universe.js'),('APP','app.js')]:
     s=rd(f)
     if k=='DOC': s=s.replace('`','\\`').replace('${','\\${')
+    if k=='APP':
+        proposal=base64.b64encode(open(os.path.join(R,'src','proposal-form.docx'),'rb').read()).decode()
+        s="const PROPOSAL_DOCX_B64='"+proposal+"';\n"+s
     t=t.replace('%%'+k+'%%',s)
 # media: small webp images and mp3 interface sounds from src/media.
 # The standalone builds (release, demo) must work from file://, so everything is embedded as data URIs.

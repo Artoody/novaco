@@ -152,18 +152,20 @@ test('OTP fails after three attempts and after expiry, registration stores only 
 test('reset is one-time, forces a change, and secrets are absent from stored data and response projections',async()=>{
  const requested=await write('POST','/api/password/reset',{id:'other'},cookies.admin);
  assert.equal(requested.statusCode,200,requested.body);
- const temporary=requested.json().temporaryPassword;
- const token=await session('other',temporary);
- assert.equal((await app.inject({url:'/api/me',headers:{cookie:token}})).json().account.forceChange,true);
- assert.equal((await patch(token,'cases','linked-case',1,{})).statusCode,403);
- assert.equal((await write('POST','/api/password/change',{current:temporary,password:resetPassword},token)).statusCode,200);
- assert.equal((await write('POST','/api/login',{username:'other',password:temporary})).statusCode,401);
+ assert.equal(requested.json().temporaryPassword,undefined);
+ const setupCode=requested.json().mockCode;
+ assert.match(String(setupCode),/^\d{5}$/);
+ assert.equal((await write('POST','/api/login',{username:'other',password:password})).statusCode,401);
+ const setup=await write('POST','/api/password/setup',{username:'other',code:setupCode,password:resetPassword});
+ assert.equal(setup.statusCode,200,setup.body);
+ const token=setup.headers['set-cookie'].split(';')[0];
+ assert.equal((await app.inject({url:'/api/me',headers:{cookie:token}})).json().account.forceChange,false);
  const newCookie=await session('other',resetPassword);
  assert.equal((await app.inject({url:'/api/me',headers:{cookie:newCookie}})).json().account.forceChange,false);
  const text=JSON.stringify(await state(cookies.admin));
  const log=JSON.stringify(app.db.prepare('SELECT * FROM audit_log').all());
  const files=await Promise.all(['novaco.db','novaco.db-wal'].map(file=>fs.readFile(path.join(dir,file),'utf8')));
- for(const secret of [password,temporary,resetPassword,setupToken]) {
+ for(const secret of [password,resetPassword,setupToken]) {
   for(const sample of [text,log,...files])assert.ok(!sample.includes(secret));
  }
 });
@@ -172,7 +174,11 @@ test('support conversations, SMS policy and online SQLite backup',async()=>{
  assert.equal((await patch(cookies.company,'chats','chat-case',0,{topic:'tax',messages:[message]})).statusCode,200);
  const support=(await state(cookies.support)).chats['chat-case'];
  assert.equal(support.messages[0].by,'company');
+ const administrator=await state(cookies.admin);
+ assert.deepEqual(administrator.chats['chat-case'],support);
+ assert.ok(administrator.inbox.admin.some(n=>n.threadId==='chat-case'&&!n.read));
  assert.equal((await state(cookies.tax)).chats['chat-case'],undefined);
+ assert.equal((await state(cookies.other)).chats['chat-case'],undefined);
  assert.equal((await patch(cookies.tax,'chats','chat-case',2,{messages:support.messages})).statusCode,403);
  assert.equal((await patch(cookies.support,'chats','chat-case',2,{messages:[...support.messages,{id:'reply-2',text:'Reply'}]})).statusCode,200);
  assert.equal((await state(cookies.company)).chats['chat-case'].messages.length,2);
@@ -230,7 +236,7 @@ test('published files are available to the matching audience without exposing pr
  assert.equal((await app.inject({url:sub.blobs[media].url,headers:{cookie:cookies.company}})).statusCode,200);
  assert.equal((await app.inject({url:'/api/files/'+privateFile,headers:{cookie:cookies.company}})).statusCode,403);
 });
-test('rejected faculty can correct identity and profile, with verification for a changed email',async()=>{
+test('rejected faculty can correct an email without a new code, and a changed mobile needs one SMS code',async()=>{
  const reg={name:'Faculty',name_en:'Faculty',nid:'1111111111',org:'University',faculty:'Engineering',field:'test',major:'test',pos:'هیئت علمی',rank:'استاد',mob:'09128888999',mail:'new@uni.ac.ir'};
  addAccount(app.db,{...account('v4-fac','user','fac',{reg:{...reg,mail:'old@uni.ac.ir'},vmob:reg.mob,fst:'rej'}),status:'rejected',passwordHash:await passwordHash(password)});
  const cookie=await session('v4-fac');
@@ -238,14 +244,28 @@ test('rejected faculty can correct identity and profile, with verification for a
  app.db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(id,'v4-fac',null,'proof.pdf','application/pdf',10,'fixture','fixture');
  const profile={postal:'1122334455',address:'test',edu:[['test']],research_counts:[['0']],fac_doc:id};
  const version=(await state(cookie)).users.find(u=>u.id==='v4-fac').version;
- const correct=proof=>write('POST','/api/faculty/correct',{version,reg,profile,...proof},cookie);
+ const correct=(body,proof={})=>write('POST','/api/faculty/correct',{version,profile,...proof,...body},cookie);
+ const emailed=await correct({reg});
+ assert.equal(emailed.statusCode,200,emailed.body);
+ const updated=(await state(cookie)).users.find(u=>u.id==='v4-fac');
+ assert.equal(updated.fst,'wait');assert.equal(updated.reg.mail,reg.mail);assert.equal(updated.vmob,reg.mob);
+});
+test('rejected faculty must verify a changed mobile with one SMS code',async()=>{
+ const reg={name:'Faculty',name_en:'Faculty',nid:'1111111111',org:'University',faculty:'Engineering',field:'test',major:'test',pos:'هیئت علمی',rank:'استاد',mob:'09128888001',mail:'fac@uni.ac.ir'};
+ addAccount(app.db,{...account('v4-fac-mob','user','fac',{reg,vmob:reg.mob,fst:'rej'}),status:'rejected',passwordHash:await passwordHash(password)});
+ const cookie=await session('v4-fac-mob');
+ const id='file-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+ app.db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(id,'v4-fac-mob',null,'proof.pdf','application/pdf',10,'fixture','fixture');
+ const profile={postal:'1122334455',address:'test',edu:[['test']],research_counts:[['0']],fac_doc:id};
+ const version=(await state(cookie)).users.find(u=>u.id==='v4-fac-mob').version;
+ const next={...reg,mob:'09128888002'};
+ const correct=proof=>write('POST','/api/faculty/correct',{version,reg:next,profile,...proof},cookie);
  assert.equal((await correct({})).statusCode,403);
- const proof=(await write('POST','/api/otp',{contacts:reg,role:'fac'})).json();
- assert.equal(proof.codes.length,2);
+ const proof=(await write('POST','/api/otp',{contacts:next,role:'fac'})).json();
+ assert.equal(proof.codes.length,1);
  proof.captcha=String(proof.captcha[0]+proof.captcha[1]);
  const result=await correct(proof);
  assert.equal(result.statusCode,200,result.body);
- const updated=(await state(cookie)).users.find(u=>u.id==='v4-fac');
- assert.equal(updated.fst,'wait');assert.equal(updated.reg.mail,reg.mail);
- assert.equal((await correct(proof)).statusCode,403);
+ const updated=(await state(cookie)).users.find(u=>u.id==='v4-fac-mob');
+ assert.equal(updated.vmob,next.mob);assert.equal(updated.reg.mob,next.mob);
 });

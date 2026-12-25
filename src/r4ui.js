@@ -132,14 +132,13 @@ function typeTo(el,text){if(!el||el.dataset.t===text)return;el.dataset.t=text;cl
 function loginMount(){
  const f=document.querySelector('.r4-login2 form');if(!f||f.dataset.on)return;f.dataset.on=1;
  const lu=f.querySelector('#lu'),lp=f.querySelector('#lp'),t=f.querySelector('.r4-type');
- try{const last=localStorage.getItem('np-last-user');if(last&&!lu.value)lu.value=last}catch(e){}
+ try{localStorage.removeItem('np-last-user')}catch(e){}
  const state=()=>{const a=document.activeElement;typeTo(t,lu.value.trim()&&lp.value?TYPE_MSG.ready:a===lp?TYPE_MSG.pass:a===lu?TYPE_MSG.user:TYPE_MSG.idle)};
  [lu,lp].forEach(i=>{i.addEventListener('focus',state);i.addEventListener('input',state);i.addEventListener('blur',()=>setTimeout(state,30))});
  state();
  setTimeout(()=>{(lu.value?lp:lu).focus({preventScroll:true})},R4_REDUCED?0:350);
 }
 document.addEventListener('submit',e=>{if(e.target.closest('.r4-login2'))e.preventDefault()});
-function rememberLogin(){try{const u=document.querySelector('#lu')?.value.trim();if(u)localStorage.setItem('np-last-user',u)}catch(e){}}
 
 /* ---------- date picker (Jalali) and time picker: one popover layer on <body> so tables never clip it ---------- */
 const PK={el:null,scrim:null,inp:null,kind:null,jy:0,jm:0,sel:null,kb:0,mode:'days',h:null,mi:null};
@@ -169,16 +168,17 @@ function pkClose(silent){
 function pkCommit(inp,value){inp.value=value;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}
 /* date */
 function pkOpenDate(inp){
- const m=pkEn(inp.value).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);const t=pkToday();
- PK.inp=inp;PK.kind='date';PK.mode='days';
- PK.sel=m?[+m[1],+m[2],+m[3]]:null;PK.jy=m?+m[1]:t[0];PK.jm=m?+m[2]:t[1];PK.kb=m?+m[3]:(PK.jy===t[0]&&PK.jm===t[1]?t[2]:1);
+ const m=pkEn(inp.value).match(/(\d{4})\D+(\d{1,2})(?:\D+(\d{1,2}))?/);const t=pkToday();
+ PK.inp=inp;PK.kind='date';PK.mode=inp.dataset.cal==='month'?'months':'days';
+ PK.sel=m?[+m[1],+m[2],+(m[3]||1)]:null;PK.jy=m?+m[1]:t[0];PK.jm=m?+m[2]:t[1];PK.kb=m?+(m[3]||1):(PK.jy===t[0]&&PK.jm===t[1]?t[2]:1);
  pkPaintDate(true);
 }
 function pkPaintDate(first){
  const {jy,jm}=PK,t=pkToday();
  let body;
  if(PK.mode==='months'){
-  body='<div class="pk-hd"><button type="button" class="pk-nav" data-a="calprev" aria-label="سال قبل">'+ic('caret-right',18)+'</button><button type="button" class="pk-t" data-a="calmonths">سال '+fa(jy)+'</button><button type="button" class="pk-nav" data-a="calnext" aria-label="سال بعد">'+ic('caret-left',18)+'</button></div>'+
+  const year=PK.inp?.dataset.cal==='month'?'<span class="pk-t">سال '+fa(jy)+'</span>':'<button type="button" class="pk-t" data-a="calmonths">سال '+fa(jy)+'</button>';
+  body='<div class="pk-hd"><button type="button" class="pk-nav" data-a="calprev" aria-label="سال قبل">'+ic('caret-right',18)+'</button>'+year+'<button type="button" class="pk-nav" data-a="calnext" aria-label="سال بعد">'+ic('caret-left',18)+'</button></div>'+
    '<div class="pk-months">'+JMON.map((n,i)=>'<button type="button" data-a="calmonth" data-m="'+(i+1)+'" class="'+(i+1===jm?'on':'')+'">'+n+'</button>').join('')+'</div>';
  }else{
   const len=jLen(jy,jm),g=j2g(jy,jm,1),lead=(new Date(g[0],g[1]-1,g[2]).getDay()+1)%7;
@@ -192,7 +192,7 @@ function pkPaintDate(first){
  if(first||!PK.el)pkShell('pk-date',body+foot);else{PK.el.innerHTML=body+foot;pkPlace()}
  const f=PK.el.querySelector(PK.mode==='months'?'.pk-months .on':'.cal-grid .kb');if(f)f.focus({preventScroll:true});
 }
-function pkDay(d){if(!PK.inp)return;pkCommit(PK.inp,fa(PK.jy)+'/'+fa(pad2(PK.jm))+'/'+fa(pad2(d)));sfx('date-pick',.4);pkClose()}
+function pkDay(d){if(!PK.inp)return;const date=fa(PK.jy)+'/'+fa(pad2(PK.jm));pkCommit(PK.inp,PK.inp.dataset.cal==='month'?date:date+'/'+fa(pad2(d)));sfx('date-pick',.4);pkClose()}
 function pkShift(n){if(PK.mode==='months'){PK.jy+=n}else{PK.jm+=n;if(PK.jm<1){PK.jm=12;PK.jy--}if(PK.jm>12){PK.jm=1;PK.jy++}PK.kb=Math.min(PK.kb||1,jLen(PK.jy,PK.jm))}pkPaintDate()}
 function pkMoveKb(n){let d=(PK.kb||1)+n;const len=jLen(PK.jy,PK.jm);
  if(d<1){PK.jm--;if(PK.jm<1){PK.jm=12;PK.jy--}d+=jLen(PK.jy,PK.jm)}else if(d>len){d-=len;PK.jm++;if(PK.jm>12){PK.jm=1;PK.jy++}}PK.kb=d;pkPaintDate()}
@@ -222,7 +222,7 @@ function pkTimeSet(v){if(!PK.inp)return;pkCommit(PK.inp,v);sfx('date-pick',.4);p
 const R4ACT={
  sound:()=>soundToggle(),
  calmonths:()=>{if(!PK.el)return;PK.mode=PK.mode==='months'?'days':'months';pkPaintDate()},
- calmonth:b=>{PK.jm=+b.dataset.m;PK.mode='days';PK.kb=Math.min(PK.kb||1,jLen(PK.jy,PK.jm));pkPaintDate()},
+ calmonth:b=>{PK.jm=+b.dataset.m;if(PK.inp?.dataset.cal==='month'){pkDay(1);return}PK.mode='days';PK.kb=Math.min(PK.kb||1,jLen(PK.jy,PK.jm));pkPaintDate()},
  calclear:()=>{if(PK.inp)pkCommit(PK.inp,'');pkClose()},
  timeh:b=>{PK.h=+b.dataset.v;if(PK.mi==null)PK.mi=0;pkPaintTime()},
  timem:b=>{PK.mi=+b.dataset.v;if(PK.h==null)PK.h=9;pkPaintTime()},

@@ -8,6 +8,7 @@ const runPlatform=require('./platform');
 const runR3=require('./round3-forms-flows');
 const runRelease=require('./release');
 const runR6Access=require('./r6-access');
+const runTax=require('./tax-credit');
 (async()=>{
 const b=await chromium.launch(process.env.NOVACO_TEST_CHROMIUM ? {executablePath:process.env.NOVACO_TEST_CHROMIUM} : {});
 const ctx=await b.newContext({viewport:{width:1280,height:900}});
@@ -64,13 +65,14 @@ const repoKeys=await p.evaluate(()=>{
  box.innerHTML=formHTML('fb2',{},null,{user:u,lock:true});
  const fb2={nat:box.querySelector('[data-k=nat_id]')&&box.querySelector('[data-k=nat_id]').value,co:box.querySelector('[data-k=co_name]')&&box.querySelector('[data-k=co_name]').value,hint:!!box.querySelector('.ro-hint')};
  box.innerHTML=formHTML('fb3',{},null,{user:u,lock:true});
- const fb3={nat:box.querySelector('[data-k=nat_id]')&&box.querySelector('[data-k=nat_id]').value,co:box.querySelector('[data-k=co_name]')&&box.querySelector('[data-k=co_name]').value,contractor:box.querySelector('[data-k=contractor_name]')&&box.querySelector('[data-k=contractor_name]').value,rep:box.querySelector('[data-k=rep_phone]')&&box.querySelector('[data-k=rep_phone]').value};
+ const fb3={nat:box.querySelector('[data-k=nat_id]')&&box.querySelector('[data-k=nat_id]').value,co:box.querySelector('[data-k=co_name]')&&box.querySelector('[data-k=co_name]').value,contractor:box.querySelector('[data-k=contractor_name]')&&box.querySelector('[data-k=contractor_name]').value,rep:box.querySelector('[data-k=rep_phone]')&&box.querySelector('[data-k=rep_phone]').value,name:!!box.querySelector('[data-fk=prod_name]'),brand:!!box.querySelector('[data-fk=prod_brand]'),domain:!!box.querySelector('[data-fk=prod_domain]'),oldName:box.textContent.includes('نام فنی محصول'),place:!!box.querySelector('[data-fk=fb3_21]')};
  const callKey=!![...FORMS.call.s[0][2]].find(f=>f[4]==='call_title');
  const titleGone=![...FORMS.call.s[0][2]].find(f=>f[4]==='title'&&f[0].includes('فراخوان'));
  return {fb2,fb3,callKey,titleGone};
 });
 if(repoKeys.fb2.nat!=='0011111111'||repoKeys.fb2.co!=='شرکت مخزن مشترک'||!repoKeys.fb2.hint)crash('repo same-key fb2 '+JSON.stringify(repoKeys.fb2));
 if(repoKeys.fb3.nat!=='0011111111'||repoKeys.fb3.co!=='شرکت مخزن مشترک'||repoKeys.fb3.contractor)crash('repo collide/changed '+JSON.stringify(repoKeys.fb3));
+if(!repoKeys.fb3.name||!repoKeys.fb3.brand||!repoKeys.fb3.domain||repoKeys.fb3.oldName||!repoKeys.fb3.place)crash('fb3 labels '+JSON.stringify(repoKeys.fb3));
 if(!repoKeys.callKey||!repoKeys.titleGone)crash('call_title key '+JSON.stringify(repoKeys));
 res.widgets.repoKeys=1;
 const tx5=await p.evaluate(()=>{
@@ -151,8 +153,7 @@ if(tbAudit.live.length)crash('tb columns '+tbAudit.live.join(' ; '));
 res.widgets.tbAudit=tbAudit.live.length;
 
 async function otp(fac){
- const ids=fac?['o1','o2']:['o1'];
- for(const i of ids)await p.fill('#'+i,'1234');
+ await p.fill('#o1','1234');
  const cap=(await p.textContent('.cap')).trim();
  await p.fill('#oc',cap);
  await A('[data-a=otpok]');
@@ -197,6 +198,7 @@ async function setMeet(){
   document.querySelector('#md').value='۱۴۰۵/۰۹/۱۰';
   const set=(k,v)=>{const s=document.querySelector('.act [data-part="'+k+'"]');if(s)s.value=v};
   set('from','10:00');set('to','11:30');
+  const place=document.querySelector('#mp');if(place)place.value='دفتر نواکو';
   const n=document.querySelector('#anote');if(n)n.value='یادداشت جلسه';
  });
  await A('[data-a=mset]');
@@ -254,7 +256,7 @@ async function drive(cid,opts){
   else if(s.k==='meet')await setMeet();
   else if(s.k==='do')await A('[data-a=ado]');
   else if(s.k==='dec'||s.k==='review')await A('[data-a=adec][data-i="0"]');
-  else if(s.k==='form'){await A('.act [data-a=fill]');await A('[data-a=afrm]');const er=await errsOf();if(er.length)crash('afrm '+s.id+' '+er.join('|'))}
+  else if(s.k==='form'){if(s.id==='o4'&&await p.locator('.act [data-fk=rep_1]').count())crash('fore summary still required');await A('.act [data-a=fill]');await A('[data-a=afrm]');const er=await errsOf();if(er.length)crash('afrm '+s.id+' '+er.join('|'))}
   else if(s.k==='team'){if(!(await p.$('.tm')))crash('no approved expert');await p.check('.tm');await p.fill('#glink','https://ble.ir/join/x');await A('[data-a=ateam]')}
   else if(s.k==='pick')await A('[data-a=ado]');
   else crash('STUCK '+s.id+' '+s.k);
@@ -377,7 +379,8 @@ try{
 
  // faculty: no separate proof gate
  await A('[data-r=fac]');await A('[data-a=fill]');await p.fill('[data-k=user]','fac1');await A('[data-a=regsend]');
- if(await p.locator('#o3').count())crash('faculty otp should not ask company codes');
+ const facCodes=await p.locator('#o1,#o2,#o3,#o4').count();
+ if(facCodes!==1)crash('faculty otp count '+facCodes);
  await otp(true);
  if(await p.evaluate(()=>S.v)!=='dash')crash('fac should enter after otp, got '+await p.evaluate(()=>S.v));
  await A('[data-a=calls]');
@@ -471,7 +474,29 @@ try{
   return cid;
  }
  await runSvc('kbp',ids.sub,'kbp');
- await runSvc('fore',ids.sub,'fore');
+ const kbpReview=await newCase(ids.sub,'kbp');
+ if(await drive(kbpReview,{stopAt:'k4b'})!=='k4b')crash('kbp review stop');
+ await p.evaluate(c=>go('acase',{c}),kbpReview);
+ const form1=await p.evaluate(()=>({sheet:!!document.querySelector('.submitted-sheet table.vt'),text:document.body.innerText}));
+ if(!form1.sheet||!form1.text.includes('فرم ۱ ارسال‌شده'))crash('kbp form1 reviewer '+JSON.stringify(form1));
+ await p.evaluate(cid=>{
+  const c=DB.cases.find(x=>x.id===cid);
+  if(c&&!['xok','xrej'].includes(c.cur)){c.cur='xok';if(!c.vis.includes('xok'))c.vis.push('xok');save()}
+ },kbpReview);
+ const foreCid=await runSvc('fore',ids.sub,'fore');
+ await out();await loginUser('sub1');
+ await p.evaluate(c=>go('case',{c}),foreCid);
+ const foreOwn=await p.evaluate(()=>({
+  quest:document.body.innerText.includes('پرسشنامه ارسال‌شده'),
+  hidden:document.body.innerText.includes('فقط برای کارشناسان نواکو قابل مشاهده است'),
+  file:!![...document.querySelectorAll('a')].find(a=>a.textContent.includes('دانلود سند آینده‌پژوهی و نقشه راه'))
+ }));
+ if(!foreOwn.quest||foreOwn.hidden||!foreOwn.file)crash('fore applicant view '+JSON.stringify(foreOwn));
+ await out();
+ await loginUser('kb1');
+ await p.evaluate(c=>go('case',{c}),foreCid);
+ if(!(await p.innerText('body')).includes('پرونده پیدا نشد'))crash('fore case leaked to unrelated company');
+ await out();await adminIn();
  await runSvc('fb',ids.sub,'fb');
  await runSvc('fbr',ids.sub,'fbr');
  await runSvc('tax',ids.sub,'tax');
@@ -513,6 +538,10 @@ try{
  await runSvc('call',ids.kb,'call');
 
  // E1 re-request after kbp rejection
+ await p.evaluate(uid=>{
+  DB.cases.filter(c=>c.uid===uid&&c.svc==='kbp'&&!['xok','xrej'].includes(c.cur)).forEach(c=>{c.cur='xrej';if(!c.vis.includes('xrej'))c.vis.push('xrej')});
+  save();
+ },ids.sub);
  const rej=await newCase(ids.sub,'kbp');
  await jump(rej,'k2b');
  await p.evaluate(c=>go('acase',{c}),rej);
@@ -660,6 +689,7 @@ try{
  await runPlatform(b,p.url().split('#')[0],res,errs);
  res.r3=await runR3(b);
  res.release=await runRelease(b);
+ res.taxCredit=await runTax(b);
  res.errs=[errs[0]||null,errs.length];
  console.log(JSON.stringify(res));
  await b.close();

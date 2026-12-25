@@ -2,7 +2,7 @@
 const {createHash,createHmac,randomBytes,randomInt,timingSafeEqual} = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const {check,clean,iso,encode,decode,id,object} = require('./db');
-const {mobile,enqueue} = require('./sms');
+const {mobile,enqueue,mockDelivery,verifiedMobile} = require('./sms');
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
 const FIVE_MINUTES = 5 * 60 * 1000;
@@ -131,16 +131,65 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     check(a.kind==='admin',403);
     const target=getAccount(db,request.body?.id);
     check(target && target.id!=='admin' && target.status!=='disabled',404,'account_missing');
-    const temporaryPassword=randomBytes(18).toString('base64url');
-    const hashed=await passwordHash(temporaryPassword);
+    const setupCode=String(randomInt(10000,100000));
+    const hashed=await passwordHash(randomBytes(18).toString('base64url'));
+    const mobileTo=verifiedMobile(target);
+    const mock=mockDelivery(env,transport);
+    check(mock||mobileTo,409,'reset_mobile_unavailable');
+    if(!mock)try{await transport.otp([mobileTo],setupCode)}catch{check(false,502,'otp_delivery_failed')}
     db.transaction(()=>{
       check(db.prepare("UPDATE accounts SET password_hash=?,force_change=1,version=version+1 WHERE id=? AND status<>'disabled'")
         .run(hashed,target.id).changes,404,'account_missing');
       db.prepare('DELETE FROM sessions WHERE account_id=?').run(target.id);
+      db.prepare('DELETE FROM otp WHERE binding=?').run(encode(['setup',target.id]));
+      db.prepare('INSERT INTO otp(id,binding,code_hash,expiry) VALUES (?,?,?,?)')
+        .run(id('otp'),encode(['setup',target.id]),otpHash('setup:'+target.id,setupCode),clock()+FIVE_MINUTES);
     })();
+    if(mobileTo)enqueue(db,{uid:target.id,kind:'setup',title:'کد تنظیم رمز',text:'کد تنظیم رمز حساب',mobiles:[mobileTo],status:mock?'mock':'sent'});
     audit(db,request,'password.reset');
     broadcast([{collection:'accounts',id:target.id}]);
-    return {temporaryPassword};
+    return {setup:true,...(mock?{mockCode:setupCode}:{})};
+  });
+  app.post('/api/password/setup',async (request,reply)=>{
+    const candidate=username(request.body?.username);
+    const code=String(request.body?.code||'');
+    const next=request.body?.password;
+    rate(db,'setup:'+request.ip+':'+candidate,clock(),60000,8);
+    const account=db.prepare('SELECT * FROM accounts WHERE username=?').get(candidate);
+    const row=account&&db.prepare('SELECT * FROM otp WHERE binding=?').get(encode(['setup',account.id]));
+    check(account&&account.status!=='disabled'&&row&&row.expiry>clock()&&row.attempts<5,403,'otp_invalid');
+    if(!equal(row.code_hash,otpHash('setup:'+account.id,code))){
+      db.prepare('UPDATE otp SET attempts=attempts+1 WHERE id=?').run(row.id);
+      check(false,403,'otp_invalid');
+    }
+    const hashed=await passwordHash(next);
+    db.transaction(()=>{
+      check(db.prepare('DELETE FROM otp WHERE id=? AND expiry>? AND attempts<5').run(row.id,clock()).changes,403,'otp_invalid');
+      check(db.prepare("UPDATE accounts SET password_hash=?,force_change=0,version=version+1 WHERE id=? AND status<>'disabled'")
+        .run(hashed,account.id).changes,404,'account_missing');
+      db.prepare('DELETE FROM sessions WHERE account_id=?').run(account.id);
+    })();
+    audit(db,{...request,ip:request.ip,account},'password.setup');
+    return authenticate(request,reply,getAccount(db,account.id));
+  });
+  app.post('/api/password/forgot',async request=>{
+    const candidate=username(request.body?.username);
+    rate(db,'forgot:'+request.ip+':'+candidate,clock(),60000,5);
+    const account=candidate&&db.prepare('SELECT * FROM accounts WHERE username=?').get(candidate);
+    const mock=mockDelivery(env,transport);
+    if(mock&&env.NOVACO_PUBLIC_SITE==='1')return {ok:true,delivery:'assisted'};
+    const delivery=mock?'demo':'sms', mobileTo=verifiedMobile(account||{});
+    if(!account||account.status==='disabled'||(!mock&&!mobileTo))return {ok:true,delivery};
+    const setupCode=String(randomInt(10000,100000));
+    if(!mock)try{await transport.otp([mobileTo],setupCode)}catch{
+      request.log.warn('Password recovery SMS delivery failed');
+      return {ok:true,delivery};
+    }
+    db.prepare('DELETE FROM otp WHERE binding=?').run(encode(['setup',account.id]));
+    db.prepare('INSERT INTO otp(id,binding,code_hash,expiry) VALUES (?,?,?,?)')
+      .run(id('otp'),encode(['setup',account.id]),otpHash('setup:'+account.id,setupCode),clock()+FIVE_MINUTES);
+    if(mobileTo)enqueue(db,{uid:account.id,kind:'setup',title:'کد تنظیم رمز',text:'کد تنظیم رمز حساب',mobiles:[mobileTo],status:mock?'mock':'sent'});
+    return {ok:true,delivery,...(mock?{mockCode:setupCode}:{})};
   });
   app.post('/api/subs/verify',async request=>{
     rate(db,'verify-sub:'+request.ip,clock(),60000,5);
@@ -153,18 +202,19 @@ function auth(app, {db,env,clock,transport,broadcast}) {
   function destinations(role,p) {
     check(['fac','kb','nkb','sub'].includes(role)&&object(p),400,'invalid_registration');
     const email=x=>goodText(x,254)&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(x);
-    if(role==='fac'){check(mobile(p.mob)&&email(p.mail),400,'invalid_registration');return [p.mob,p.mail]}
+    if(role==='fac'){check(mobile(p.mob)&&email(p.mail),400,'invalid_registration');return [p.mob]}
     // Company registration: one SMS code to the liaison's mobile only (v5 client decision).
     check(mobile(p.mob2),400,'invalid_registration');
     return [p.mob2];
   }
   app.post('/api/otp',async request=>{
     const {role,contacts}=request.body||{};
-    const targets=destinations(role,contacts), demo=env.DEMO_OTP==='1';
+    const targets=destinations(role,contacts), demo=mockDelivery(env,transport);
+    if(request.body?.password!==undefined)validPassword(request.body.password);
     rate(db,'otp-ip:'+request.ip,clock(),FIVE_MINUTES,12);
     for(const target of new Set(targets.map(x=>x.toLowerCase().replace(/^\+98/,'0'))))
       rate(db,'otp-target:'+target,clock(),FIVE_MINUTES,3);
-    check(demo||(transport.name!=='log'&&env.OTP_EMAIL_URL?.startsWith('https://')&&env.OTP_EMAIL_TOKEN),503,'otp_provider_unavailable');
+    check(demo||transport.name==='kavenegar',503,'otp_provider_unavailable');
     const challenge=id('otp'),codes=[];
     while(codes.length<targets.length){
       const code=String(randomInt(10000,100000));
@@ -173,21 +223,15 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     const x=randomInt(11,60),y=randomInt(2,30);
     if(!demo)try {
       for(const [i,target] of targets.entries()){
-        if(mobile(target))await transport.otp([target],codes[i]);
-        else {
-          const response=await fetch(env.OTP_EMAIL_URL,{method:'POST',redirect:'error',
-            headers:{'Content-Type':'application/json',Authorization:'Bearer '+env.OTP_EMAIL_TOKEN},
-            body:JSON.stringify({to:target,code:codes[i],contact:i===3?'liaison':role==='fac'?'faculty':'rd'}),
-            signal:AbortSignal.timeout(10000)});
-          if(!response.ok)throw Error('delivery');
-        }
+        check(mobile(target),502,'otp_delivery_failed');
+        await transport.otp([target],codes[i]);
       }
     } catch {check(false,502,'otp_delivery_failed')}
     db.prepare('DELETE FROM otp WHERE binding=?').run(encode([role,...targets]));
     db.prepare('INSERT INTO otp(id,binding,code_hash,expiry) VALUES (?,?,?,?)')
       .run(challenge,encode([role,...targets]),otpHash(challenge,encode([...codes,String(x+y)])),clock()+FIVE_MINUTES);
-    enqueue(db,{kind:'otp',title:'کد تأیید ثبت‌نام',text:'درخواست کد تأیید ثبت‌نام',mobiles:targets.filter(mobile),status:demo?'demo':'sent'});
-    return {challenge,captcha:[x,y],...(demo?{codes}:{})};
+    enqueue(db,{kind:'otp',title:'کد تأیید ثبت‌نام',text:'درخواست کد تأیید ثبت‌نام',mobiles:targets.filter(mobile),status:demo?'mock':'sent'});
+    return {challenge,captcha:[x,y],...(demo?{codes,mock:true}:{})};
   });
   function consumeCodes(b,role,profile){
     const row=db.prepare('SELECT * FROM otp WHERE id=?').get(typeof b.challenge==='string'?b.challenge:'');
@@ -211,8 +255,8 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     check(db.prepare('SELECT 1 FROM files WHERE id=? AND owner_id=? AND case_id IS NULL').get(profile.fac_doc,actor.id),403,'invalid_file_reference');
     const data=decode(actor.data);
     const ok=db.transaction(()=>{
-      if((reg.mob!==data.vmob||reg.mail!==data.reg?.mail)&&!consumeCodes(b,'fac',reg))return false;
-      data.reg=reg;data.vmob=reg.mob;data.prof={done:1,s1:1,s2:1,d:profile};
+      if(reg.mob!==data.vmob&&!consumeCodes(b,'fac',reg))return false;
+      data.reg=reg;if(reg.mob!==data.vmob)data.vmob=reg.mob;data.prof={done:1,s1:1,s2:1,d:profile};
       data.fst='wait';delete data.fnote;
       check(db.prepare("UPDATE accounts SET status='pending',name=?,data=?,version=version+1 WHERE id=? AND version=? AND status='rejected'")
         .run(reg.name,encode(data),actor.id,b.version).changes,409,'stale_record');
@@ -232,6 +276,7 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     const user=username(b.username);
     check(object(reg) && user && user!=='admin' && user.length<=100 && ['sub','kb','nkb','fac'].includes(b.role) &&
       goodText(reg.name,200) && mobile(reg.mob) && b.termsAccepted===true,400,'invalid_registration');
+    validPassword(b.password);
     const row=db.prepare('SELECT * FROM otp WHERE id=?').get(typeof b.challenge==='string'?b.challenge:'');
     check(row && row.binding===encode([b.role,...destinations(b.role,reg)]) && row.expiry>clock() && row.attempts<3,403,'otp_invalid');
     const hashed=await passwordHash(b.password);
@@ -246,7 +291,7 @@ function auth(app, {db,env,clock,transport,broadcast}) {
       if(!consumeCodes(b,b.role,reg))return false;
       check(!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(user),409,'username_taken');
       addAccount(db,{id:newId,kind:'user',role:b.role,username:user,passwordHash:hashed,name:reg.name,
-        termsAt:iso(),termsVersion:b.role==='fac'?'v4-fac':'v4-company',status:b.role==='fac'?'pending':'active',data:{reg,vmob:reg.mob,pts:20,plog:[{n:20,why:'ثبت‌نام',at:iso()}],prof:{},...(sub&&(sub.need_fore||sub.need_inv||sub.need_kbp||sub.need_tax)?{mand:{fore:sub.need_fore?1:0,inv:sub.need_inv?1:0,kbp:sub.need_kbp?1:0,tax:sub.need_tax?1:0}}:{})}});
+        termsAt:iso(),termsVersion:b.role==='fac'?'v4-fac':'v4-company',status:b.role==='fac'?'pending':'active',data:{reg,vmob:b.role==='fac'?reg.mob:reg.mob2,pts:20,plog:[{n:20,why:'ثبت‌نام',at:iso()}],prof:{},...(sub&&(sub.need_fore||sub.need_inv||sub.need_kbp||sub.need_tax)?{mand:{fore:sub.need_fore?1:0,inv:sub.need_inv?1:0,kbp:sub.need_kbp?1:0,tax:sub.need_tax?1:0}}:{})}});
       if(sub)check(db.prepare('UPDATE sub_codes SET used_by=?,version=version+1 WHERE code=? AND used_by IS NULL AND archived=0 AND version=?').run(newId,sub.code,sub.version).changes,409,'code_used');
       const aliases={name:'co_name',mob:'rd_mob',mail:'rd_mail',mob2:'liaison_mob'};
       const put=db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)');
@@ -261,7 +306,8 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     const a=getAccount(db,newId);
     audit(db,{...request,ip:request.ip,account:a},'register');
     const cfg=require('./sms').config(db);
-    if(cfg.events.account)enqueue(db,{uid:newId,kind:'account',title:'ثبت‌نام',text:'حساب شما ایجاد شد.',mobiles:[reg.mob]});
+    const verified=b.role==='fac'?reg.mob:reg.mob2;
+    if(cfg.events.account)enqueue(db,{uid:newId,kind:'account',title:'ثبت‌نام',text:'حساب شما ایجاد شد.',mobiles:[verified]});
     broadcast([{collection:'accounts',id:newId}]);
     return authenticate(request,reply,a);
   });

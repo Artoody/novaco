@@ -162,7 +162,7 @@ test('deactivation revokes sessions and returns work while retaining historical 
 
 test('staff portal edits a direct report, assigns two requests, and deactivates an employee',async t=>{
   const app=await fixture(t);
-  const address=await app.listen({host:'localhost',port:0});
+  const address=await app.listen({host:'127.0.0.1',port:0});
   const browser=await chromium.launch(process.env.NOVACO_TEST_CHROMIUM?{executablePath:process.env.NOVACO_TEST_CHROMIUM}:{});
   t.after(async()=>await browser.close());
   const admin=await browser.newPage({viewport:{width:1280,height:850}});

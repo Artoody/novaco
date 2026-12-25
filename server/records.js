@@ -1,14 +1,31 @@
 'use strict';
 const {check,clean,object,encode,decode,id,iso,award} = require('./db');
 const {required,browserId,getAccount,addAccount,passwordHash,username,audit,goodText} = require('./auth');
-const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,validId} = require('./policy');
-const {getCase,viewCase,insertCase,updateCase,same,inbox,fileIds} = require('./cases');
+const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,validId,verifyNumericAnswers} = require('./policy');
+const {getCase,viewCase,insertCase,updateCase,undoDecision,same,inbox,fileIds,caseCipher,recognizedOnboarding} = require('./cases');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const TAX_ASSETS=['commitment-letter-band-b.docx','outsourced-project-questionnaire.xlsx','trl-guide.pdf','depreciation-table.png','regulation-band-b.pdf','guideline-band-b.pdf','tax-support-rules.pdf'];
+const {VERSIONS,activeVersions,currentVersion,TAX_REG_TYPES}=require('./tax-rules');
+function canReadTaxAsset(a){
+  if(!a)return false;
+  if(admin(a)||canSeeService(a,'tax'))return true;
+  return !!(user(a)&&ACCESS[a.role]?.includes('tax'));
+}
+const COMMITMENT_EXT=/^(pdf|doc|docx|xls|xlsx|png|jpg|jpeg|webp)$/i;
+function publicPrep(prep){
+  if(!object(prep))return undefined;
+  const {branch,handoff,commitmentStatus,commitmentFile,commitmentReason,profileDone,personnel,goods,equipment,reveals}=prep;
+  return {branch,handoff:handoff?1:0,commitmentStatus,commitmentFile,commitmentReason,profileDone,personnel,goods,equipment,reveals:Array.isArray(reveals)?reveals:[]};
+}
 const sms = require('./sms');
 const {staffRoutes,managerId} = require('./staff');
 
 const publicAccount = a => ({id:a.id,name:a.name,role:a.role});
 const findChat = (db,chatId) => db.prepare('SELECT * FROM chats WHERE id=?').get(chatId);
-const canChat = (a,t) => !!t && (support(a) || user(a) && t.account_id===a.id);
+const handlesTickets = a => admin(a) || support(a);
+const canChat = (a,t) => !!t && (handlesTickets(a) || user(a) && t.account_id===a.id);
 function repo(db,uid) {
   return Object.fromEntries(db.prepare('SELECT * FROM profile_values WHERE account_id=?').all(uid)
     .map(r=>[r.key,{v:JSON.parse(r.value),from:r.source_form,at:r.updated_at}]));
@@ -17,7 +34,8 @@ function accountView(db,row,actor) {
   const full=actor.id===row.id||admin(actor)||supervisory(actor);
   if(!full) {
     if(user(row)) {
-      return publicAccount(row);
+      const extra=canEditService(actor,'tax')?{version:row.version,taxPrep:publicPrep(decode(row.data).taxPrep)}:{};
+      return {...publicAccount(row),...extra};
     }
     if(specialist(row))return {id:row.id,name:row.name,ok:true};
     const manager = managerId(db,row.id);
@@ -25,12 +43,17 @@ function accountView(db,row,actor) {
       ...(manager===actor.id?{managerId:manager}:{})};
   }
   const base={...decode(row.data),...publicAccount(row),user:row.username,version:row.version};
+  delete base.taxCipher;
+  if(base.taxPrep)base.taxPrep=publicPrep(base.taxPrep);
+  const known=user(row)?recognizedOnboarding(db,row.id):'';
+  if(known)base.taxRecognized=known;
   if(user(row)) return {...base,repo:repo(db,row.id),terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
   if(specialist(row))return {...base,ok:true,termsPending:!row.terms_at,terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
   return {...base,kind:row.role,managerId:managerId(db,row.id),disabled:row.status==='disabled'};
 }
 function viewChat(db,t) {
   return {id:t.id,uid:browserId(getAccount(db,t.account_id)),topic:t.topic,version:t.version,
+    ...(t.case_id?{caseId:t.case_id}:{}),
     messages:db.prepare('SELECT * FROM chat_messages WHERE chat_id=? ORDER BY rowid').all(t.id).map(m=>{
       const a=getAccount(db,m.account_id);
       return {id:m.id,by:a.name,support:m.account_id!==t.account_id,text:m.text,at:m.at};
@@ -62,6 +85,8 @@ function downloadable(db,a,file) {
     .some(r=>{const d=decode(r.data).d;return d?.cat===file.id||d?.media?.includes(file.id)}))return true;
   if(!file.case_id) {
     const owner=getAccount(db,file.owner_id);
+    const prep=owner&&decode(owner.data).taxPrep;
+    if(prep&&prep.commitmentFile===file.id&&(a.id===owner.id||admin(a)||supervisory(a)||canEditService(a,'tax')))return true;
     return user(owner) && (admin(a)||supervisory(a));
   }
   const c=getCase(db,file.case_id);
@@ -103,6 +128,13 @@ function projected(db,a) {
         empty.staff.push(accountView(db,row,a));
     }
   }
+  if(canEditService(a,'tax')){
+    for(const row of db.prepare("SELECT * FROM accounts WHERE kind='user'").all()){
+      const prep=decode(row.data).taxPrep;
+      if(prep&&(prep.commitmentStatus==='submitted'||prep.handoff===1)&&!empty.users.some(u=>u.id===row.id))
+        empty.users.push(accountView(db,row,a));
+    }
+  }
   if(user(a)&&ACCESS[a.role]?.includes('fb'))empty.directory=db.prepare("SELECT id,name,role FROM accounts WHERE kind='user' AND role IN ('sub','kb') AND status='active'").all();
   empty.cases=cases.map(c=>viewCase(db,c,a));
   if(callsReady(a))
@@ -123,6 +155,34 @@ function projected(db,a) {
   if(adminOrLeader||a.role==='sub')empty.ranking=displayRank(db);
   return empty;
 }
+function tableOk(rows){
+  return Array.isArray(rows)&&rows.length<=40&&rows.every(row=>Array.isArray(row)&&row.length<=8&&row.every(cell=>typeof cell==='string'&&cell.length<=200));
+}
+function filled(rows){return tableOk(rows)&&rows.some(row=>row.some(cell=>cell.trim()))}
+function storeTaxPrep(db,a,current,t){
+  check(object(t));
+  const out={...(current.taxPrep||{})};
+  if(t.branch&&!out.handoff&&out.commitmentStatus!=='accepted'&&out.commitmentStatus!=='submitted'){
+    check(['has','none'].includes(t.branch));out.branch=t.branch;
+  }
+  if(t.commitmentFile){
+    check(typeof t.commitmentFile==='string'&&/^file-[a-f0-9-]{36}$/.test(t.commitmentFile));
+    const file=db.prepare('SELECT owner_id,case_id FROM files WHERE id=?').get(t.commitmentFile);
+    check(file&&file.owner_id===a.id&&!file.case_id,403,'invalid_file_reference');
+    const stored=db.prepare('SELECT name FROM files WHERE id=?').get(t.commitmentFile);
+    check(COMMITMENT_EXT.test(path.extname(stored.name).slice(1)),415,'unsupported_file');
+    const unchanged=out.commitmentFile===t.commitmentFile&&(out.commitmentStatus==='accepted'||out.commitmentStatus==='submitted');
+    if(!unchanged){out.branch='none';out.commitmentFile=t.commitmentFile;out.commitmentStatus='submitted';out.commitmentReason=''}
+  }
+  if(t.profileDone===1){
+    const known=recognizedOnboarding(db,a.id);
+    const branchReady=(out.branch==='has'&&out.handoff===1)||(out.branch==='none'&&(out.commitmentStatus==='submitted'||out.commitmentStatus==='accepted'))||!!known;
+    check(branchReady,403,'tax_onboarding_required');
+    check(filled(t.personnel)&&filled(t.goods)&&filled(t.equipment),400,'required_form_field');
+    out.personnel=t.personnel;out.goods=t.goods;out.equipment=t.equipment;out.profileDone=1;
+  }
+  current.taxPrep=out;
+}
 function applyAccount(db,a,record) {
   const row=getAccount(db,record.id);
   check(row&&row.kind===({users:'user',experts:'expert',staff:'staff'})[record.collection] || row&&record.collection==='staff'&&support(row));
@@ -142,17 +202,24 @@ function applyAccount(db,a,record) {
     inbox(db,row.id,{title:'نتیجه بررسی ثبت‌نام',text,event:'account',smsText:outcome});
     return;
   }
-  const allowed=user(a)?['name','reg','repo','s2','s2d','s2dr','prof','ast','fst']:specialist(a)?['name','terms','termsPending']:['name'];
+  const allowed=user(a)?['name','reg','repo','s2','s2d','s2dr','s2x','prof','ast','fst','taxPrep','taxCipher']:specialist(a)?['name','terms','termsPending']:['name'];
   check(!support(a) && Object.keys(next).every(k=>allowed.includes(k)));
   const name=next.name??row.name;
   check(goodText(name,200));
   let status=row.status,termsAt=row.terms_at,termsVersion=row.terms_version;
   if(user(a)){
     if(row.role==='fac'&&row.status==='rejected')check(false,403,'use_correction_form');
-    if(next.s2===1&&object(next.s2d)&&row.role!=='fac')next.s2d=require('./policy').cleanS2(db,a,next.s2d);
+    if(object(next.s2d)&&row.role!=='fac'&&(next.s2===1||current.s2===1)){
+      if(row.role==='sub'&&current.s2d?.cbs_wbs&&!next.s2d.cbs_wbs)next.s2d={...next.s2d,cbs_wbs:current.s2d.cbs_wbs};
+      next.s2d=require('./policy').cleanS2(db,a,next.s2d);
+    }
+    if(object(next.s2d)&&row.role==='sub'&&(next.s2===1||current.s2===1))next.s2x=require('./policy').supplementaryDone(next.s2d);
+    if(object(next.prof?.d)&&!same(next.prof.d,current.prof?.d))
+      verifyNumericAnswers(row.role==='fac'?'pfac':'pcom',next.prof.d);
     for(const key of ['reg','s2d','s2dr','prof'])if(Object.hasOwn(next,key)){
       check(object(next[key]));current[key]=next[key];
     }
+    if(Object.hasOwn(next,'s2x'))current.s2x=next.s2x?1:0;
     if(next.s2===1&&object(next.s2d)&&row.role!=='fac'){if(!current.s2)award(current,30,'اطلاعات شرکت');current.s2=1}
     if(next.ast!==undefined) {
       check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&(object(next.s2d)||object(current.s2d))&&(!current.ast||['wait','rej'].includes(current.ast)));
@@ -161,6 +228,8 @@ function applyAccount(db,a,record) {
     if(next.fst!==undefined) {
       check(row.role==='fac'&&next.fst==='wait'&&object(next.prof?.d));current.fst='wait';status='pending';
     }
+    if(next.taxCipher){check(caseCipher(next.taxCipher));current.taxCipher=next.taxCipher;current.taxPrep={...(current.taxPrep||{}),branch:'has',handoff:1}}
+    if(next.taxPrep)storeTaxPrep(db,a,current,next.taxPrep);
     if(next.repo) {
       check(object(next.repo)&&Object.keys(next.repo).length<=3000);
       const put=db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)');
@@ -181,7 +250,17 @@ function applyChat(db,a,record) {
   let t=findChat(db,record.id);
   if(!t) {
     check(user(a)&&!record.version&&(data.topic==='general'||ACCESS[a.role]?.includes(data.topic)));
-    db.prepare('INSERT INTO chats(id,account_id,topic) VALUES(?,?,?)').run(record.id,a.id,data.topic);
+    let caseId=null;
+    if(data.caseId!=null&&data.caseId!==''){
+      check(typeof data.caseId==='string'&&validId(data.caseId),400,'invalid_case');
+      const linked=getCase(db,data.caseId);
+      check(linked&&linked.owner_id===a.id,403,'forbidden');
+      check(linked.svc==='fore'&&data.topic==='fore',403,'forbidden');
+      const body=decode(linked.data);
+      check(linked.cur==='xok'&&body.d?.o4,403,'forbidden');
+      caseId=linked.id;
+    }
+    db.prepare('INSERT INTO chats(id,account_id,topic,case_id) VALUES(?,?,?,?)').run(record.id,a.id,data.topic,caseId);
     t=findChat(db,record.id);
   } else {check(canChat(a,t));check(t.version===record.version,409,'stale_record')}
   const before=viewChat(db,t).messages;
@@ -190,8 +269,11 @@ function applyChat(db,a,record) {
   check(Array.isArray(messages)&&messages.length===before.length+1&&same(messages.slice(0,-1),before)&&validId(tail?.id)&&goodText(tail.text,10000));
   db.prepare('INSERT INTO chat_messages VALUES(?,?,?,?,?)').run(tail.id,t.id,a.id,tail.text.trim(),iso());
   db.prepare('UPDATE chats SET version=version+1 WHERE id=?').run(t.id);
-  const target=support(a)?[t.account_id]:db.prepare("SELECT id FROM accounts WHERE kind='support' AND status='active'").pluck().all();
-  target.forEach(uid=>inbox(db,uid,{title:'پیام پشتیبانی',text:a.name+'، '+tail.text.trim(),threadId:t.id}));
+  const created=before.length===0;
+  const target=handlesTickets(a)?[t.account_id]:
+    db.prepare("SELECT id FROM accounts WHERE kind IN ('admin','support') AND status='active'").pluck().all();
+  if(created&&t.case_id&&!handlesTickets(a))target.push(t.account_id);
+  target.forEach(uid=>inbox(db,uid,{title:t.case_id?'درخواست اصلاح آینده‌پژوهی':'پیام پشتیبانی',text:a.name+'، '+tail.text.trim(),threadId:t.id,caseId:t.case_id||undefined}));
 }
 function updateSettings(db,a,record) {
   check(admin(a)&&record.id==='sms');
@@ -256,24 +338,107 @@ function apply(db,a,record) {
 }
 function canSeeEvent(db,a,e) {
   if(!a||a.force_change)return false;
+  if(e.collection==='draft')return e.id===a.id;
   if(e.collection==='cases')return canRead(db,a,getCase(db,e.id));
   if(e.collection==='chats')return canChat(a,findChat(db,e.id));
   if(e.collection==='calls')return callsReady(a);
   if(e.collection==='plans')return canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans'));
   if(e.collection==='inbox')return !!db.prepare('SELECT 1 FROM inbox WHERE id=? AND account_id=?').get(e.id,a.id);
+  if(e.collection==='inbox-read-all')return e.id===a.id;
   if(e.collection==='settings'||e.collection==='subs')return admin(a);
   return e.id===a.id||admin(a)||supervisory(a);
 }
-function records(app,{db,broadcast}) {
+function records(app,{db,broadcast,taxAssetsDir}) {
   staffRoutes(app,{db,broadcast,projected});
+  const assetRoot=taxAssetsDir||path.join(__dirname,'..','assets');
+  app.get('/api/tax/rules',async r=>{
+    required(r);
+    return {current:currentVersion(),versions:VERSIONS,active:activeVersions(),types:TAX_REG_TYPES};
+  });
+  app.get('/api/tax/assets',async r=>{
+    const a=required(r);
+    check(canReadTaxAsset(a),403,'forbidden');
+    return {items:TAX_ASSETS.map(name=>{
+      const filename=path.join(assetRoot,name);
+      if(!fs.existsSync(filename))return {name,status:'pending'};
+      const bytes=fs.readFileSync(filename);
+      return {name,status:'present',size:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+    })};
+  });
+  app.get('/api/tax/assets/:name',async (r,reply)=>{
+    const a=required(r);
+    check(canReadTaxAsset(a),403,'forbidden');
+    check(TAX_ASSETS.includes(r.params.name),404,'not_found');
+    const filename=path.join(assetRoot,r.params.name);
+    check(fs.existsSync(filename),404,'asset_pending');
+    return reply.header('content-disposition',"attachment; filename*=UTF-8''"+encodeURIComponent(r.params.name)).send(fs.createReadStream(filename));
+  });
+  app.post('/api/tax/commitment',async r=>{
+    const a=required(r);check(admin(a)||canEditService(a,'tax'));
+    const body=r.body||{};
+    check(['accepted','rejected'].includes(body.status),400,'invalid_request');
+    if(body.status==='rejected')check(goodText(body.reason,500));
+    const row=getAccount(db,body.accountId);
+    check(user(row)&&row.version===body.version,409,'stale_record');
+    const data=decode(row.data);
+    check(data.taxPrep&&data.taxPrep.branch==='none'&&data.taxPrep.commitmentStatus==='submitted',403,'forbidden');
+    data.taxPrep.commitmentStatus=body.status;
+    data.taxPrep.commitmentReason=body.status==='rejected'?String(body.reason).trim():'';
+    db.prepare('UPDATE accounts SET data=?,version=version+1 WHERE id=?').run(encode(data),row.id);
+    inbox(db,row.id,{title:'تعهدنامه اعتبار مالیاتی',text:body.status==='accepted'?'تعهدنامه پذیرفته شد.':'تعهدنامه رد شد. '+(data.taxPrep.commitmentReason||''),event:'account'});
+    audit(db,r,'tax.commitment');
+    broadcast([{collection:'accounts',id:row.id}]);
+    return {ok:true};
+  });
+  app.post('/api/tax/reveal',async r=>{
+    const a=required(r);check(admin(a));
+    const row=getAccount(db,r.body?.accountId);
+    check(user(row));
+    const data=decode(row.data);
+    check(data.taxPrep&&data.taxPrep.handoff===1&&caseCipher(data.taxCipher),403,'forbidden');
+    data.taxPrep.reveals=[...(Array.isArray(data.taxPrep.reveals)?data.taxPrep.reveals:[]),{at:iso(),by:a.id}].slice(-50);
+    db.prepare('UPDATE accounts SET data=?,version=version+1 WHERE id=?').run(encode(data),row.id);
+    audit(db,r,'tax.reveal');
+    broadcast([{collection:'accounts',id:row.id}]);
+    return {cipher:data.taxCipher};
+  });
   app.get('/api/state',async r=>({state:projected(db,r.account)}));
+  app.post('/api/inbox/read-all',async r=>{
+    const a=required(r);
+    const updated=db.prepare('UPDATE inbox SET read=1,version=version+1 WHERE account_id=? AND read=0').run(a.id);
+    if(updated.changes){
+      audit(db,r,'inbox.read-all');
+      broadcast([{collection:'inbox-read-all',id:a.id}]);
+    }
+    return {state:projected(db,a)};
+  });
+  app.post('/api/cases/:id/undo-decision',async r=>{
+    const a=required(r), body=r.body||{};
+    db.transaction(()=>undoDecision(db,a,getCase(db,r.params.id),body))();
+    audit(db,r,'cases.undo-decision');
+    broadcast([{collection:'cases',id:r.params.id}]);
+    return {state:projected(db,a)};
+  });
   app.patch('/api/records',async r=>{
     const a=required(r);
     const changes=r.body?.records || [r.body];
     check(Array.isArray(changes)&&changes.length>0&&changes.length<=40,400,'invalid_batch');
-    db.transaction(()=>changes.forEach(record=>apply(db,a,record)))();
+    const events=db.transaction(()=>changes.map(record=>{
+      const {collection,id,data}=record||{};
+      const keys=Object.keys(data||{});
+      let profileDraft=false;
+      if(collection==='users'&&id===a.id&&object(data?.prof)){
+        const {dr:oldDraft,...before}=decode(getAccount(db,id)?.data).prof||{};
+        const {dr:newDraft,...after}=data.prof;
+        profileDraft=object(newDraft)&&same(before,after);
+      }
+      const draft=keys.length>0&&(collection==='cases'&&keys.every(key=>['dr','proposalDrafts','proposalDraftMode','callWorkbook'].includes(key))||
+        collection==='users'&&keys.every(key=>key==='s2dr'||key==='prof'&&profileDraft));
+      apply(db,a,record);
+      return draft?{collection:'draft',id:a.id}:{collection,id};
+    }))();
     audit(db,r,'records.patch');
-    broadcast(changes.map(({collection,id})=>({collection,id})));
+    broadcast(events);
     return {state:projected(db,a)};
   });
   app.get('/api/sms/settings',async r=>{

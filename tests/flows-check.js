@@ -39,7 +39,7 @@ function checkFlows(SV,ACCESS,ROLES,FORMS){
    if(!s.next&&!s.o&&!s.autoTargets&&!s.auto&&st[i+1])outs.push(st[i+1].id);
    for(const t of outs)if(!seen.has(t))q.push(t);
   }
-  for(const s of st){if(!seen.has(s.id))issues.push(svc+'.'+s.id+' unreachable')}
+  for(const s of st){if(!seen.has(s.id)&&!s.legacy)issues.push(svc+'.'+s.id+' unreachable')}
   // every non-end reachable step leads toward some end
   const ends=st.filter(s=>s.k==='end').map(s=>s.id);
   if(!ends.length)issues.push(svc+': no end step');

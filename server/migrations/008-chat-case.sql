@@ -1,0 +1,1 @@
+ALTER TABLE chats ADD COLUMN case_id TEXT REFERENCES cases(id);
