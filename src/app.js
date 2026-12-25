@@ -1073,10 +1073,33 @@ function roadHTML(c,admin){
  const turn=turnOf(c),mine=turn==='u'&&!admin,step=Math.min(m.at+1,m.n);
  const chip=m.done?'<span class="rm-turn ok">تکمیل شد</span>':m.stop?'<span class="rm-turn stop">پایان بدون تأیید</span>':'<span class="rm-turn '+(mine?'me':'')+'">'+(turn==='u'?(admin?'نوبت شرکت':'نوبت شما'):turn==='x'?'نوبت متخصصین':'نوبت نواکو')+'</span>';
  const now=m.done||m.stop?'':m.steps[m.at].t;
+ if(!admin)return caseSky(c,m,turn,chip);
  return '<nav class="rm" aria-label="نقشه راه پرونده"><div class="rm-h"><h3>نقشه راه</h3><span class="rm-c">'+(m.done?'همه گام‌ها انجام شد':'گام '+fa(step)+' از '+fa(m.n))+'</span>'+chip+'</div>'+
   (now?'<p class="rm-now"><b>'+esc(now)+'</b>'+(m.steps[m.at+1]?'<span>گام بعد: '+esc(m.steps[m.at+1].t)+'</span>':'')+'</p>':'')+
   '<ol style="--n:'+m.n+'">'+m.steps.map((s,i)=>'<li class="'+s.state+' '+s.who+'"'+(s.state==='cur'?' aria-current="step"':'')+'><i aria-hidden="true">'+(s.state==='done'?ic('check',16):fa(i+1))+'</i><div><b>'+esc(s.t)+'</b><small>'+({done:'انجام شد',stop:'متوقف شد',cur:'در حال انجام'}[s.state]||(s.who==='u'?(admin?'با شرکت':'با شما'):'با نواکو'))+'</small></div></li>').join('')+'</ol>'+
   '<button type="button" class="rm-more" data-a="rmtoggle" aria-expanded="false">دیدن همه گام‌ها</button></nav>';
+}
+function caseSky(c,m,turn,chip){
+ const s=stepOf(c),nodes=m.steps.map(x=>({t:x.t,state:x.state,note:{done:'انجام شد',stop:'متوقف شد',cur:'در حال انجام'}[x.state]||(x.who==='u'?'با شما':'با نواکو')}));
+ nodes.push({t:(ROUTES[c.svc]||ROUTES.me).goal,goal:1,state:m.done?'done':'next',note:m.done?'رسیدید':'مقصد'});
+ const live=m.done?'این مسیر کامل شد و در «آسمان شما» روشن می‌ماند.':m.stop?'این درخواست در همین گام پایان یافت.':turn==='u'?(s.k==='form'?'':'یک انتخاب تا گام بعد'):turn==='x'?'متخصصین در حال کار هستند. فعلاً کاری لازم نیست.':'نواکو در حال انجام این گام است. فعلاً کاری لازم نیست.';
+ return skyRoute({id:c.id,key:c.svc,nodes,mode:turn==='u'&&s.k==='form'?'form':'',turn,cls:m.done?'won':m.stop?'halt':'',title:'مسیر '+SV[c.svc].t.replace(/^مسیر /,'').replace(/ \(.*\)$/,''),count:m.done?'همه گام‌ها انجام شد':'گام '+fa(Math.min(m.at+1,m.n))+' از '+fa(m.n),chip,live,label:'نقشه راه پرونده'});
+}
+const S2_SHORT=['هویت شرکت','نشانی','مدیرعامل','هیئت مدیره','تحقیق و توسعه','پرسش‌های ثبت‌نام','مدارک مالی','مدل فعالیت'];
+function s2Sky(u){
+ const all=FORMS.regs2.s.slice(0,u.role==='sub'?undefined:5),later=!!(S.second||S.s2extra);
+ const part=(a,b,key,goal,title,hide)=>{const nodes=all.slice(a,b).map((s,k)=>({t:a===0?S2_SHORT[k]||s[0]:s[0],state:k?'next':'cur',note:'',act:' data-a="secgo" data-i="'+(a+k)+'"'}));nodes.push({t:goal,goal:1,state:'next',note:'مقصد'});
+  return skyRoute({id:'s2:'+u.id+':'+a,key,nodes,mode:'secs',title,cls:'sk-s2',attr:' data-from="'+a+'" data-upto="'+Math.min(b,all.length)+'"'+(hide?' hidden':''),label:title})};
+ return part(0,S2_INITIAL,'reg','خدمات باز می‌شود','مسیر اطلاعات شرکت',later)+(all.length>S2_INITIAL?part(S2_INITIAL,all.length,'reg2','۲۰ امتیاز','مسیر اطلاعات تکمیلی',!later):'');
+}
+function routeOf(k,u){
+ const list=DB.cases.filter(c=>c.svc===k&&fbParticipant(c,u.id)),done=list.find(c=>c.cur==='xok'),open=list.filter(c=>!['xok','xrej'].includes(c.cur)).at(-1),c=done||open;
+ if(c)return {c,m:roadMap(c)};
+ const m=roadMap({svc:k,cur:'',vis:[]});return {m:{...m,at:0,started:false}};
+}
+function mySkyHTML(u){
+ const keys=ACCESS[u.role].filter(k=>SV[k]&&!(k==='call'&&u.role==='nkb')),rows=keys.map(k=>({k,...routeOf(k,u)})),won=rows.filter(x=>x.m.done).length;
+ return '<section class="sky my-sky"><canvas data-stars aria-hidden="true"></canvas><div class="rm-h"><h3>آسمان شما</h3><span class="rm-c">'+fa(won)+' از '+fa(rows.length)+' مسیر کامل شده</span></div><div class="sk-grid">'+rows.map(({k,c,m})=>'<button type="button" class="sk-tile'+(m.done?' won':c?'':' idle')+'" data-a="rmgo" '+(c?'data-to="case" data-c="'+esc(c.id)+'"':'data-to="'+(k==='call'?'calls':k==='plans'&&u.role==='sub'?'plist':'start')+'" data-s="'+k+'"')+'>'+miniRoute(k,m)+'<b>'+esc(SV[k].t.replace(/ \(.*\)$/,''))+'</b><small>'+(m.done?'کامل شد':c?'گام '+fa(Math.min(m.at+1,m.n))+' از '+fa(m.n):'شروع نشده')+'</small></button>').join('')+'</div></section>';
 }
 // Dashboard: where the account stands overall, and which open request needs the user now.
 function journey(u){
@@ -1096,8 +1119,8 @@ function journey(u){
 }
 function journeyHTML(u){
  const steps=journey(u),left=steps.filter(s=>s.state!=='done').length;
- return '<section class="rm jr" aria-label="نقشه راه شما"><div class="rm-h"><h3>نقشه راه شما</h3><span class="rm-c">'+(left?fa(steps.length-left)+' از '+fa(steps.length)+' گام انجام شده':'همه گام‌ها انجام شد')+'</span></div><ol style="--n:'+steps.length+'">'+
-  steps.map((s,i)=>'<li class="'+s.state+'"><i aria-hidden="true">'+(s.state==='done'?ic('check',16):fa(i+1))+'</i><div>'+(s.act&&s.state!=='done'?'<button type="button" class="rm-go"'+s.act+'>'+esc(s.t)+'</button>':'<b>'+esc(s.t)+'</b>')+'<small>'+esc(s.note)+'</small></div></li>').join('')+'</ol></section>';
+ const first=steps.findIndex(s=>s.state==='cur'),at=first<0?steps.findIndex(s=>s.state!=='done'):first,now=steps[at];
+ return skyRoute({id:'me:'+u.id,key:'me',nodes:steps.map((s,i)=>({...s,state:s.state==='done'?'done':i===at?'cur':'next'})),cls:'jr'+(left?'':' won'),title:'نقشه راه شما',count:left?fa(steps.length-left)+' از '+fa(steps.length)+' گام انجام شده':'همه گام‌ها انجام شد',live:now?'گام فعلی: '+now.t+(now.note?'، '+now.note:''):'همه گام‌های اصلی را پشت سر گذاشته‌اید.',label:'نقشه راه شما'});
 }
 function openWork(u){return DB.cases.filter(c=>fbParticipant(c,u.id)&&SV[c.svc]&&stepOf(c)&&stepOf(c).k!=='end').map(c=>({c,me:turnOf(c)==='u',m:roadMap(c)})).sort((a,b)=>b.me-a.me)}
 const OPEN_SHOWN=6;
@@ -1105,7 +1128,7 @@ function openWorkHTML(u){
  const open=openWork(u);
  if(!open.length)return '';
  const shown=open.slice(0,OPEN_SHOWN);
- return '<section class="ow"><div class="sech"><h2>درخواست‌های باز</h2><span>'+(open.some(x=>x.me)?fa(open.filter(x=>x.me).length)+' مورد نوبت شماست':'منتظر نواکو')+'</span></div><div class="ow-l">'+shown.map(({c,me,m})=>'<button class="ow-i" data-a="case" data-c="'+esc(c.id)+'"><span class="ow-t"><b>'+esc(caseTitle(c))+'</b><small>'+esc(pubStepTitle(c))+'</small></span><span class="ow-p" aria-hidden="true">'+m.steps.map(s=>'<i class="'+s.state+'"></i>').join('')+'</span><span class="rm-turn '+(me?'me':'')+'">'+(me?'نوبت شما':'نوبت نواکو')+'</span></button>').join('')+'</div>'+(open.length>shown.length?'<button class="gh" data-a="requests">همه درخواست‌ها ('+fa(open.length)+')</button>':'')+'</section>';
+ return '<section class="ow"><div class="sech"><h2>درخواست‌های باز</h2><span>'+(open.some(x=>x.me)?fa(open.filter(x=>x.me).length)+' مورد نوبت شماست':'منتظر نواکو')+'</span></div><div class="ow-l">'+shown.map(({c,me,m})=>'<button class="ow-i" data-a="case" data-c="'+esc(c.id)+'"><span class="ow-t"><b>'+esc(caseTitle(c))+'</b><small>'+esc(pubStepTitle(c))+'</small></span>'+miniRoute(c.svc,m)+'<span class="rm-turn '+(me?'me':'')+'">'+(me?'نوبت شما':'نوبت نواکو')+'</span></button>').join('')+'</div>'+(open.length>shown.length?'<button class="gh" data-a="requests">همه درخواست‌ها ('+fa(open.length)+')</button>':'')+'</section>';
 }
 function timeline(c,admin){const cur=c.cur;const done=[],live=[],later=[];
  const steps=SVt(c).st;
@@ -1630,7 +1653,7 @@ function queueIntent(){
 function V_points(){const u=U();if(!u)return '';const p=u.pts||0,l=lvl(p),log=(u.plog||[]).slice().reverse();
  const ladder=LV.map((x,i)=>'<li class="'+(i<l.i?'done':i===l.i?'now':'')+'"><span class="lk" aria-hidden="true">'+(i<l.i?ic('check',16):fa(i+1))+'</span><div><b>'+x[1]+'</b><small>'+(x[0]?'از '+fa(x[0])+' امتیاز':'شروع مسیر')+'</small></div></li>').join('');
  const next=l.nx?'<div class="pt-next"><b>قدم بعدی</b><p>'+fa(l.nx[0]-p)+' امتیاز تا «'+l.nx[1]+'». هر فرم تکمیل‌شده و هر درخواست ثبت‌شده امتیاز دارد.</p></div>':'<div class="pt-next"><b>بالاترین سطح</b><p>به آخرین سطح رسیده‌اید. از اینجا به بعد، هر فعالیت در تاریخچه ثبت می‌شود.</p></div>';
- return '<section class="dash pt-page"><h2>امتیاز و سطح</h2><div class="pt-hero">'+ring(l.pct,'سطح «'+l.n+'»',fa(p)+' امتیاز')+next+'</div>'+
+ return '<section class="dash pt-page"><h2>امتیاز و سطح</h2><div class="pt-hero">'+ring(l.pct,'سطح «'+l.n+'»',fa(p)+' امتیاز')+next+'</div>'+mySkyHTML(u)+
   '<div class="card"><h3>مسیر سطح‌ها</h3><ol class="pt-ladder">'+ladder+'</ol></div>'+
   '<div class="card"><h3>تاریخچه امتیاز</h3>'+(log.length?'<ul class="pt-log">'+log.map(r=>'<li><span>'+esc(r.why||'')+'<small>'+esc(fdt(r.at))+'</small></span><b>+'+fa(r.n)+'</b></li>').join('')+'</ul>':'<p class="muted">هنوز امتیازی ثبت نشده. با تکمیل اطلاعات شرکت و ثبت اولین درخواست شروع می‌شود.</p>')+'</div></section>'}
 function taxRows(rows){return Array.isArray(rows)&&rows.some(r=>Array.isArray(r)&&r.some(x=>String(x||'').trim()))}
@@ -1936,6 +1959,8 @@ function s2Page(second){
  if(!section)return;
  S.second=second;
  section.classList.toggle('later',second);
+ document.querySelectorAll('.sk-s2').forEach(n=>{n.hidden=(Number(n.dataset.from)>0)!==second});
+ prog($('.frm'));
  section.querySelectorAll('fieldset[data-sec],a[data-sec]').forEach(el=>{
   el.style.display=(Number(el.dataset.sec)>=S2_INITIAL)===second?'':'none';
  });
@@ -1943,7 +1968,7 @@ function s2Page(second){
  section.scrollIntoView({block:'start'});
 }
 function s2ExtraDone(u){if(u?.s2x)return true;const d=u?.s2d||{};return FORMS.regs2.s.slice(S2_INITIAL).every(sec=>sec[2].every(f=>{if(!String(f[3]||'').includes('*')||f[1]==='h')return true;if(f[5]){const [pk,pv]=f[5].split('=');if(!String(pv).split('|').includes(d[pk]))return true}const v=d[f[4]];return Array.isArray(v)?v.flat(Infinity).some(Boolean):!!String(v??'').trim()}))}
-function V_s2gate(){const u=U(),extra=!!S.s2extra;return '<section class="box '+(u.role==='sub'?(S.second||extra?'s2pages later':'s2pages'):'')+'"><h2>'+(extra?'اطلاعات تکمیلی':'اطلاعات شرکت')+'</h2>'+intentNote()+'<p class="note">'+(extra?'این بخش اختیاری است و دسترسی به خدمات را تغییر نمی‌دهد. با تکمیل آن ۲۰ امتیاز می‌گیرید.':'هشت بخش اول برای شروع خدمات لازم است. اطلاعات تکمیلی بعداً قابل تکمیل است.')+'</p>'+formHTML('regs2',S.draft||u.s2d||u.s2dr||{},null,{user:u,lock:true})+'<div class="bar">'+(u.role==='sub'&&!extra?'<button class="cta" data-a="s2next">بعدی</button><button class="gh" data-a="s2prev">قبلی</button>':'')+'<button class="cta" data-a="s2save">'+(extra?'ذخیره اطلاعات تکمیلی':'ذخیره و ادامه')+'</button>'+FILL_BTN+''+(u.role==='sub'&&!extra?'<button class="gh" data-a="start" data-s="inv">درخواست سرمایه‌گذاری</button>':'')+(extra?'<button class="gh" data-a="dash">بازگشت</button>':'<button class="gh" data-a="out">خروج</button>')+'</div></section>'}
+function V_s2gate(){const u=U(),extra=!!S.s2extra;return s2Sky(u)+'<section class="box '+(u.role==='sub'?(S.second||extra?'s2pages later':'s2pages'):'')+'"><h2>'+(extra?'اطلاعات تکمیلی':'اطلاعات شرکت')+'</h2>'+intentNote()+'<p class="note">'+(extra?'این بخش اختیاری است و دسترسی به خدمات را تغییر نمی‌دهد. با تکمیل آن ۲۰ امتیاز می‌گیرید.':'هشت بخش اول برای شروع خدمات لازم است. اطلاعات تکمیلی بعداً قابل تکمیل است.')+'</p>'+formHTML('regs2',S.draft||u.s2d||u.s2dr||{},null,{user:u,lock:true})+'<div class="bar">'+(u.role==='sub'&&!extra?'<button class="cta" data-a="s2next">بعدی</button><button class="gh" data-a="s2prev">قبلی</button>':'')+'<button class="cta" data-a="s2save">'+(extra?'ذخیره اطلاعات تکمیلی':'ذخیره و ادامه')+'</button>'+FILL_BTN+''+(u.role==='sub'&&!extra?'<button class="gh" data-a="start" data-s="inv">درخواست سرمایه‌گذاری</button>':'')+(extra?'<button class="gh" data-a="dash">بازگشت</button>':'<button class="gh" data-a="out">خروج</button>')+'</div></section>'}
 function V_wait(){const u=U();const rej=u&&(u.role==='fac'?u.fst==='rej':u.ast==='rej');const rn=rej&&(u.role==='fac'?u.fnote:u.anote);if(rej)return '<section class="box"><h2>حساب شما تأیید نشد</h2>'+intentNote()+'<p>کارشناس نواکو ثبت‌نام شما را تأیید نکرد.'+(rn?' دلیل: '+esc(rn):'')+' برای پیگیری با پشتیبانی نواکو تماس بگیرید.</p><div class="res">'+dumpUser(u)+'</div>'+(u.role==='fac'?'<button class="cta" data-a="prof">اصلاح اطلاعات و ارسال مجدد</button>':'')+'<button class="gh" data-a="out">خروج</button></section>';return '<section class="box"><h2>در انتظار تأیید نواکو</h2>'+intentNote()+'<p>اطلاعات شما ثبت شد. پس از تأیید کارشناس نواکو به خدمات دسترسی پیدا می‌کنید.</p><div class="res">'+dumpUser(u)+'</div>'+(u.role==='fac'?'<button class="gh" data-a="calls">مشاهده فراخوان‌ها</button>':'')+'<button class="gh" data-a="out">خروج</button></section>'}
 function dsheetVal(x){const b=blobOf(x);if(b)return fileA(b);if(Array.isArray(x))return esc(JSON.stringify(x).slice(0,180));return esc(fa(String(x==null?'':x)))}
 function tbFieldFor(key){for(const fid of Object.keys(FORMS)){const f=fields(fid).find(x=>x[4]===key&&x[1]==='tb');if(f)return f}return null}
@@ -2322,7 +2347,7 @@ function openCal(inp){CAL={inp};pkOpenDate(inp)}
 function paintCal(){if(PK.kind==='date')pkPaintDate()}
 function closeCal(){if(PK.el)pkClose(true);CAL=null}
 
-function prog(box){paintWordCounts(box);const ds=[...box.querySelectorAll('.fld[data-req="1"]')].filter(d=>!d.hidden);const v=readF(box);const ok=ds.filter(d=>{const x=v[d.dataset.fk];return Array.isArray(x)?x.some(r=>Array.isArray(r)?r.some(Boolean):!!r):x}).length;const p=ds.length?Math.round(ok/ds.length*100):100;const e=box.querySelector('.fp');if(e){e.querySelector('i').style.width=p+'%';e.querySelector('small').textContent='پیشرفت این فرم: '+fa(p)+'٪، ذخیره خودکار'}}
+function prog(box){paintWordCounts(box);const st=formState(box),p=st.n?Math.round(st.ok/st.n*100):100,e=box.querySelector('.fp');if(e){e.querySelector('i').style.width=p+'%';e.querySelector('small').textContent=st.n?(st.ok===st.n?'همه موارد لازم پر شد':fa(st.ok)+' از '+fa(st.n)+' مورد لازم')+'، ذخیره خودکار':'ذخیره خودکار'}skyForm(box,st)}
 let _t;document.addEventListener('input',()=>{clearTimeout(_t);_t=setTimeout(autosave,400)});
 document.addEventListener('change',()=>{clearTimeout(_t);_t=setTimeout(autosave,50)});
 document.addEventListener('change',e=>{if(e.target.matches?.('[data-sndpref]')&&e.target.checked!==SND.on)return soundToggle();if(!e.target.matches?.('[data-smspref]'))return;const u=U();if(!u)return;u.smsOff=e.target.checked?0:1;save();toast(u.smsOff?'پیامک مراحل پرونده خاموش شد':'پیامک مراحل پرونده روشن شد')});
@@ -2387,6 +2412,7 @@ const A={
  mobilesend:()=>{const num=en($('#mob-new')?.value||'').trim(),u=U();if(!/^09\d{9}$/.test(num))return toast('شماره همراه ۱۱ رقمی با ۰۹');if(num===en(mobileOf(u)||'')&&mobileVerified(u))return toast('این شماره همین حالا ثبت است');const code=String(10000+Math.floor(Math.random()*89999));go('mobile',{num,code,demoCodes:[code]})},
  mobilesave:()=>{const u=U();if(!u||en($('#mob-code')?.value||'').trim()!==S.code)return toast('کد تأیید درست نیست');u.reg=u.reg||{};u.reg[u.role==='fac'?'mob':'mob2']=S.num;u.vmob=S.num;for(const k of u.role==='fac'?['mob']:['mob2','liaison_mob'])repoSet(u,k,S.num,'تنظیمات حساب');save();go('account');toast('شماره همراه تأیید و ذخیره شد')},
  rmgo:e=>A[e.dataset.to]?.(e),
+ secgo:e=>{const f=document.getElementById('sec-regs2-'+e.dataset.i);if(f)f.scrollIntoView({behavior:R4_REDUCED?'auto':'smooth',block:'start'})},
  rmtoggle:e=>{const n=e.closest('.rm'),on=n.classList.toggle('open');e.setAttribute('aria-expanded',on);e.textContent=on?'بستن گام‌ها':'دیدن همه گام‌ها'},
  accountsave:()=>{
   const u=account();
@@ -3152,7 +3178,7 @@ function bindSelFull(root){(root||document).querySelectorAll('select[data-k]').f
 function bindSecNav(box){const nav=box&&box.querySelector('.sec-nav');if(!nav||nav.dataset.bound)return;nav.dataset.bound=1;
  const fid=box.dataset.f,links=[...nav.querySelectorAll('a[data-sec]')],lab=nav.querySelector('.sec-lab');
  const secs=links.map(a=>box.querySelector('#sec-'+fid+'-'+a.dataset.sec));
- const upd=()=>{let cur=Math.max(0,secs.findIndex(el=>el?.getClientRects().length));secs.forEach((el,n)=>{if(el?.getClientRects().length){const t=el.getBoundingClientRect().top;if(t<140)cur=n}});links.forEach((a,n)=>a.classList.toggle('on',n===cur));if(lab)lab.textContent='بخش '+fa(cur+1)+' از '+fa(secs.length)};
+ const upd=()=>{let cur=Math.max(0,secs.findIndex(el=>el?.getClientRects().length));secs.forEach((el,n)=>{if(el?.getClientRects().length){const t=el.getBoundingClientRect().top;if(t<140)cur=n}});links.forEach((a,n)=>a.classList.toggle('on',n===cur));const paged=!!box.closest('.s2pages'),shown=secs.map((el,n)=>!paged||el?.getClientRects().length?n:-1).filter(n=>n>=0);if(lab)lab.textContent='بخش '+fa(Math.max(0,shown.indexOf(cur))+1)+' از '+fa(shown.length||secs.length)};
  nav.addEventListener('click',e=>{const a=e.target.closest('a[href^="#sec-"]');if(!a)return;e.preventDefault();const t=document.getElementById(a.getAttribute('href').slice(1));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
  document.addEventListener('scroll',upd,{passive:true});upd()}
 const platformViews = {

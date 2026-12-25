@@ -1231,13 +1231,13 @@ html[data-theme=dark] .dsheet dd table.vt thead th{background:rgba(255,255,255,.
  .rm:not(.jr) .rm-now{display:grid;gap:2px;margin:0 0 14px}
  .rm-now b{font-size:17px;line-height:1.5;color:var(--ink)}
  .rm-now span{font-size:14.5px;color:var(--ink3)}
- .rm:not(.jr):not(.open) ol{gap:5px}
- .rm:not(.jr):not(.open) li{padding:0;block-size:6px;border-radius:3px;background:var(--line2)}
- .rm:not(.jr):not(.open) li::before,.rm:not(.jr):not(.open) li>i{display:none}
- .rm:not(.jr):not(.open) li>div{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
- .rm:not(.jr):not(.open) li.done{background:var(--ok)}
- .rm:not(.jr):not(.open) li.cur{background:var(--royal)}
- .rm:not(.jr):not(.open) li.stop{background:var(--bad)}
+ .rm:not(.jr):not(.open):not(.sky) ol{gap:5px}
+ .rm:not(.jr):not(.open):not(.sky) li{padding:0;block-size:6px;border-radius:3px;background:var(--line2)}
+ .rm:not(.jr):not(.open):not(.sky) li::before,.rm:not(.jr):not(.open):not(.sky) li>i{display:none}
+ .rm:not(.jr):not(.open):not(.sky) li>div{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+ .rm:not(.jr):not(.open):not(.sky) li.done{background:var(--ok)}
+ .rm:not(.jr):not(.open):not(.sky) li.cur{background:var(--royal)}
+ .rm:not(.jr):not(.open):not(.sky) li.stop{background:var(--bad)}
  .rm-more{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;padding:0;background:none;border:0;font:600 15px/1.5 inherit;font-family:inherit;color:var(--royal);cursor:pointer;text-decoration:underline;text-underline-offset:5px}
  .rm.open ol,.rm.jr ol{grid-template-columns:minmax(0,1fr)}
  .rm.open li,.rm.jr li{grid-template-columns:34px minmax(0,1fr);justify-items:start;text-align:start;gap:12px;padding:0 0 18px}
@@ -1328,3 +1328,105 @@ html[data-theme=dark] :is(.rm,.ow-i,.set-c){background:var(--card)}
 .tax-table{min-width:0}.tax-table .bdg{white-space:normal}
 .tax-table th,.tax-table td{padding-inline:8px}
 @media(max-width:900px) and (min-width:761px){.tax-table{min-width:860px}}
+
+/* ===== sky route: a request drawn as a path between stars; the lit line follows the form ===== */
+html .rm.sky,html .my-sky{position:relative;isolation:isolate;overflow:hidden;color:#fff;border:0;border-radius:24px;padding:22px 26px 24px;
+ background:radial-gradient(75% 130% at 12% 0%,#2B2C93 0%,#0A0F7D 48%,#01043a 100%);box-shadow:0 18px 44px -30px rgba(2,8,135,.75)}
+.sky[hidden]{display:none!important}
+.sky>canvas{position:absolute;inset:0;inline-size:100%;block-size:100%;opacity:.45;pointer-events:none;z-index:-1}
+.sky .rm-h{margin-bottom:4px}
+.sky .rm-h h3{color:#fff}.sky .rm-c{color:#C5CEF0}
+.sky .rm-turn{background:rgba(255,255,255,.14);color:#fff}
+.sky .rm-turn.me,.sky .rm-turn.ok{background:var(--tea);color:#01043a}
+.sky .rm-turn.stop{background:#FBD9D5;color:#6E130D}
+.sk-live{margin:0 0 16px;color:var(--tea);font-size:15.5px;line-height:1.8;min-height:1.8em}
+.sk-stage{position:relative}
+.sk-sky{position:absolute;inset-inline:0;top:0;block-size:120px}
+.sk-sky svg,.sk-mini svg{position:absolute;inset:0;inline-size:100%;block-size:100%;overflow:visible}
+.sk-sky path,.sk-mini path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.sk-base path{stroke:rgba(197,206,240,.42);stroke-width:1.5;stroke-dasharray:1 7}
+.sk-lit path{stroke:var(--celadon);stroke-width:3}
+.sk-sky .sk-lit{transition:clip-path .7s cubic-bezier(.3,.7,.2,1);filter:drop-shadow(0 0 5px rgba(169,219,184,.6))}
+.sk-head{position:absolute;inline-size:12px;block-size:12px;margin:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(198,235,190,.3),0 0 16px 4px rgba(198,235,190,.65);transition:left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1)}
+.sky.still :is(.sk-lit,.sk-head){transition:none}
+.sky.won .sk-head,.sky.halt .sk-head{display:none}
+.sk-sub{position:absolute;inline-size:7px;block-size:7px;margin:-3.5px;border-radius:50%;background:#0A0F7D;border:1.5px solid rgba(197,206,240,.75);transition:background .3s,box-shadow .3s,border-color .3s}
+.sk-sub.on{background:var(--tea);border-color:var(--tea);box-shadow:0 0 9px 2px rgba(198,235,190,.6)}
+.rm.sky ol{position:relative;padding-top:142px}
+.rm.sky li{position:static;padding:0 5px}
+.rm.sky li::before{display:none}
+.rm.sky li>i{position:absolute;left:var(--x);top:calc(var(--y)*1.2);margin:-15px;inline-size:30px;block-size:30px;background:#0A0F7D;border:1.5px solid rgba(197,206,240,.6);color:#DDE3FA;font-size:14px;transition:background .3s,color .3s}
+.rm.sky li>i svg{inline-size:20px;block-size:20px;fill:currentColor}
+.rm.sky li.done>i{background:none;border-color:transparent;color:var(--tea);filter:drop-shadow(0 0 7px rgba(198,235,190,.75))}
+.rm.sky li.done>i svg{inline-size:28px;block-size:28px}
+.rm.sky li.cur>i{background:#fff;border-color:#fff;color:var(--royal);box-shadow:0 0 0 5px rgba(255,255,255,.16)}
+.rm.sky li.stop>i{background:#FBD9D5;border-color:#FBD9D5;color:#6E130D;box-shadow:none}
+.rm.sky li.goal:not(.done)>i{border-style:dashed;color:#C5CEF0}
+.rm.sky li b,.rm.sky li .rm-go{color:#E6EAFB}.rm.sky li small{color:#B9C4EC}
+.rm.sky li.cur b,.rm.sky li.cur .rm-go{color:#fff}
+.rm.sky .rm-go{text-decoration-color:rgba(255,255,255,.4)}
+.sky :is(.rm-go,.rm-more,.sk-tile):focus-visible{outline:3px solid var(--tea);outline-offset:3px;border-radius:8px}
+.sky .rm-now b,.sky .rm-more{color:#fff}
+@keyframes sk-ring{from{box-shadow:0 0 0 0 rgba(198,235,190,.8)}to{box-shadow:0 0 0 26px rgba(198,235,190,0)}}
+.sky.arrive li.cur>i{animation:sk-ring .9s ease-out .6s 1}
+.sky li.lit>i{animation:sk-ring .8s ease-out 1;border-radius:50%}
+/* small routes in lists */
+.sk-mini{position:relative;display:block;block-size:34px;margin:0 2px}
+.sk-mini .sk-base path{stroke:#8E97BD;stroke-dasharray:1 5}
+.sk-mini .sk-lit{clip-path:inset(-9px -9px -9px var(--clip))}
+.sk-mini .sk-lit path{stroke:var(--ok);stroke-width:2}
+.sk-mini i{position:absolute;inline-size:6px;block-size:6px;margin:-3px;border-radius:50%;background:#fff;border:1px solid #8E97BD}
+.sk-mini i.on{background:var(--ok);border-color:var(--ok)}
+.sk-mini i.cur{inline-size:10px;block-size:10px;margin:-5px;background:var(--royal);border-color:var(--royal)}
+/* collection on the points page */
+.my-sky{margin:0 0 22px}
+.sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:16px}
+.sk-tile{display:grid;gap:3px;align-content:start;text-align:start;font-family:inherit;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(197,206,240,.22);border-radius:16px;padding:16px 16px 13px;cursor:pointer}
+.sk-tile:hover{background:rgba(255,255,255,.12);border-color:rgba(197,206,240,.5)}
+.sk-tile .sk-mini{block-size:56px;margin:0 0 12px}
+.sk-tile b{font-size:16px;line-height:1.6}.sk-tile small{font-size:14px;color:#C5CEF0}
+.sk-tile .sk-mini .sk-base path{stroke:rgba(197,206,240,.6)}
+.sk-tile .sk-mini .sk-lit path{stroke:var(--celadon)}
+.sk-tile .sk-mini i{background:#0A0F7D;border-color:rgba(197,206,240,.75)}
+.sk-tile .sk-mini i.on{background:var(--tea);border-color:var(--tea);box-shadow:0 0 7px 1px rgba(198,235,190,.55)}
+.sk-tile .sk-mini i.cur{background:#fff;border-color:#fff}
+.sk-tile.idle .sk-lit{display:none}
+.sk-tile.won{border-color:rgba(198,235,190,.6)}.sk-tile.won small{color:var(--tea)}
+/* the form's own bar: one star per section, lit when that section is complete */
+.fp .bar2{position:relative;overflow:visible}
+.fp .bar2 i{border-radius:inherit}
+.fp-s{position:absolute;top:50%;inline-size:14px;block-size:14px;margin-block-start:-7px;margin-inline-start:-7px;background:#A9B1CF;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);transition:background .35s,transform .35s}
+.fp-s.on{background:var(--ok);transform:scale(1.35)}
+.sk-s2{max-width:880px;margin-inline:auto!important}
+/* finished sections in the form's own index */
+nav.sec-nav a.full{color:var(--ok)}
+nav.sec-nav a.full::before{content:'';display:inline-block;flex:none;inline-size:13px;block-size:13px;margin-inline-end:6px;vertical-align:-2px;background:currentColor;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+@keyframes sk-pop{40%{transform:scale(1.07)}}
+nav.sec-nav a.pop{animation:sk-pop .45s ease-out 1}
+@media(max-width:760px){
+ html .rm.sky,html .my-sky{padding:18px 16px;border-radius:20px}
+ .rm.sky .rm-now{display:block;margin:0}
+ .sky.won .rm-now{display:none}
+ .sk-sky{block-size:84px}.sk-sub{display:none}.sk-head{inline-size:8px;block-size:8px;margin:-4px}.fp-s{inline-size:10px;block-size:10px;margin-block-start:-5px;margin-inline-start:-5px}
+ .rm.sky:not(.open) ol{gap:0;padding-top:0;block-size:92px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+ .rm.sky:not(.open) li{padding:0;block-size:auto;background:none}
+ .rm.sky:not(.open) li>i{display:grid;top:calc(var(--y)*.84);margin:-10px;inline-size:20px;block-size:20px;font-size:12px}
+ .rm.sky:not(.open) li:not(.done):not(.goal)>i{font-size:12px}
+ .rm.sky:not(.open) li>i svg{inline-size:13px;block-size:13px}
+ .rm.sky:not(.open) li.done>i svg{inline-size:20px;block-size:20px}
+ .rm.sky:not(.open) li>div{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+ .rm.sky.open .sk-sky{display:none}
+ .rm.sky.open ol{padding-top:8px;grid-template-columns:minmax(0,1fr)}
+ .rm.sky.open li{grid-template-columns:30px minmax(0,1fr)}
+ .rm.sky.open li>i{position:static;margin:0}
+ .rm.sky.open li>div{justify-items:start}
+ .sk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sk-tile{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){.sk-lit,.sk-head,.sk-sub,.rm.sky li>i,.fp-s{transition:none!important}.sky li>i,nav.sec-nav a.pop{animation:none!important}}
+html[data-theme=dark] .sk-mini .sk-lit path{stroke:var(--celadon)}
+@media print{html .rm.sky,html .my-sky{background:none;box-shadow:none;border:1px solid #999}.sky>canvas,.sk-sky{display:none}.sky,.sky *{color:#000!important}.rm.sky ol{padding-top:0}.rm.sky li>i{position:static;margin:0;background:none}}
+/* wide screens: the form's star bar stays in view above the section index */
+@media(min-width:761px){
+ .frm .fp{position:sticky!important;top:84px;z-index:6;padding-block:9px;box-shadow:0 8px 20px -16px rgba(2,8,135,.4)}
+ .frm:has(.fp) nav.sec-nav{top:136px}
+}
