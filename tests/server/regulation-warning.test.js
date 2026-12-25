@@ -19,7 +19,7 @@ test('saved company answers keep an earlier regulation reason without requiring 
  const db={prepare(){return {get(){return {mime:'application/pdf',owner_id:'sub1'}}}}};
  const saved=cleanS2(db,{id:'sub1',role:'sub'},{
   nat_id:'10101234567',reg_no:'123',eco_code:'411',legal_type:'سهامی خاص',capital:'1000',reg_date:'1400/01/01',
-  reg_province:'تهران',reg_city:'تهران',hq_province:'تهران',hq_city:'تهران',address:'نشانی',postal:'1234567890',phone:'02188776655',settle_type:'مالک',
+  reg_province:'تهران',reg_city:'تهران',hq_province:'تهران',hq_city:'تهران',address:'نشانی',postal:'1234567890',phone:'02188776655',ind_place:'کارگاه تهران',settle_type:'مالک',
   ceo:[['مدیر','0012345678','1400/01/01','کارشناسی','09121234567','a@co.ir']],
   board:[['عضو','0012345678','عضو','کارشناسی','09121234567']],
   rd_staff:[['نیرو','0012345678','برق','کارشناسی','کارشناس','09121234567']],

@@ -773,6 +773,7 @@ function formHTML(fid,vals,stage,ctx){
     const repoValue=stored??fallback;
     const fromRepo=u&&(v==null||v==='')&&repoValue!=null&&repoValue!=='';
     if(fromRepo)v=repoValue;
+    if(k==='kb_products'&&u&&!taxRowsFilled(v||[]))v=kbFromTax(u)||v;
    const autoRound=fid==='tx5'&&k==='eval_round';
    if(autoRound&&(v==null||v===''))v=nextEvalRound(ctx.case);
    const force=(ctx.lockKeys||[]).includes(k)||autoRound;
@@ -1752,6 +1753,8 @@ function migrateTaxPeople(rows){return (rows||[]).map(r=>{
  if(r.length>=8)return [r[0]||'',r[1]||'',r[2]||'',r[3]||'',r[4]||'',r[5]||'',r[7]||''];
  return r;
 })}
+// Products entered for the tax profile open Form 1 of the knowledge-based path, so nobody types them twice.
+function kbFromTax(u){const rows=migrateTaxGoods(u.taxPrep?.goods).filter(r=>Array.isArray(r)&&r[0]).map(r=>[r[0],'',r[2]||'',r[3]||'','','','']);return rows.length?rows:null}
 function migrateTaxGoods(rows){return (rows||[]).map(r=>Array.isArray(r)&&r.length===2?[r[0]||'','',r[1]||'','','']:r)}
 function migrateTaxEquip(rows){return (rows||[]).map(r=>Array.isArray(r)&&r.length===2?[r[0]||'','',r[1]||'', '']:r)}
 function taxRowsFilled(rows){return Array.isArray(rows)&&rows.some(r=>Array.isArray(r)&&r.some(Boolean))}
@@ -1925,7 +1928,7 @@ function actionBox(c,admin){const s=stepOf(c),u=DB.users.find(x=>x.id===c.uid);l
   return h+'<div class="act">'+lab+'<button class="cta" data-a="uvid">دیدم، ادامه</button></div>'}
  if(admin)return h+adminAct(c,s)+taxExtraForms(c,admin);
  if(s.a==='x')return h+'<div class="act wait"><b>در حال انجام توسط تیم متخصصین:</b> '+esc(s.t)+'</div>'+taxExtraForms(c,admin);
- return h+'<div class="act wait"><b>'+(c.svc==='call'&&c.d?.c6?(s.a==='u'?'در دست بررسی توسط شرکت':'در دست بررسی توسط نواکو'):'نوبت نواکو')+':</b> '+esc(s.t)+(c.meet&&c.meet[s.id]?'<div class="mt big">'+meetTxt(c.meet[s.id])+'</div>':s.k==='meet'?'<div class="muted">زمان جلسه به‌زودی روی همین صفحه اعلام می‌شود.</div>':'')+'</div>'+taxExtraForms(c,admin)}
+ return h+'<div class="act wait"><b>'+(c.svc==='call'&&c.d?.c6?(s.a==='u'?'در دست بررسی توسط شرکت':'در دست بررسی توسط نواکو'):'نوبت نواکو')+':</b> '+esc(s.t)+(c.handler?'<p class="note">کارشناس پرونده: '+esc(c.handler)+'</p>':'')+(c.meet&&c.meet[s.id]?'<div class="mt big">'+meetTxt(c.meet[s.id])+'</div>':s.k==='meet'?'<div class="muted">زمان جلسه به‌زودی روی همین صفحه اعلام می‌شود.</div>':'')+'</div>'+taxExtraForms(c,admin)}
 function caseDownloads(c,admin){
  const links=[];
  if(c.svc==='tax'&&!admin&&c.d.t29)links.push(escFileLink(submittedFile(c,'t29'),'دانلود گواهی اعتبار مالیاتی'));
@@ -2073,7 +2076,7 @@ function adminAct(c,s){
  if(c.svc==='fb'&&s.id==='m3b'&&c.d.m3a)h+='<div class="res">'+summ('fb3',c.d.m3a)+'</div>';
  if(s.a==='x'){const got=c.xs[s.id]||{};h+='<p>'+(c.team||[]).map(x=>{const e=DB.experts.find(y=>y.id===x);return (e?esc(e.name):'')+(got[x]?' ✓ ارسال شد':' … در انتظار')}).join('<br>')+'</p><button class="gh" data-a="ado">پیشروی دستی</button></div>';return h}
  if(s.k==='meet'){const m=c.meet[s.id]||{};if(c.team&&c.team.length)h+='<p class="note">آمادگی متخصصین: '+c.team.map(x=>{const e=DB.experts.find(y=>y.id===x);return (e?esc(e.name):'')+((c.ready||{})[x]?' ✓':' …')}).join('، ')+'</p>';
-  h+='<div class="g"><div class="fld"><label>نوع جلسه</label><select id="mmode"><option value="inperson"'+(m.mode!=='online'?' selected':'')+'>حضوری</option><option value="online"'+(m.mode==='online'?' selected':'')+'>آنلاین</option></select></div><div class="fld"><label>تاریخ</label><input id="md" data-cal="1" readonly value="'+esc(m.d||'')+'" placeholder="انتخاب از تقویم"></div><div class="fld w"><label>ساعت</label>'+trHTML(parseTR(m.tm),false)+'</div><div class="fld w" data-meet="inperson"'+(m.mode==='online'?' hidden':'')+'><label>محل جلسه</label><input id="mp" value="'+esc(m.mode==='online'?'':(m.pl||''))+'"></div><div class="fld w" data-meet="online"'+(m.mode==='online'?'':' hidden')+'><label>لینک جلسه آنلاین</label><input id="mlink" dir="ltr" value="'+esc(m.mode==='online'?(m.pl||''):'')+'" placeholder="https://"></div>'+note+'</div><div class="bar"><button class="cta" data-a="mset">ثبت زمان جلسه</button>'+(s.skip&&canEditCase(c)?'<button class="gh" data-a="skipMeet">جلسه لازم نیست</button>':'')+(m.d?'<button class="cta" data-a="ado">جلسه برگزار شد ←</button>':'')+'</div>'}
+  h+='<div class="g"><div class="fld"><label>نوع جلسه</label><select id="mmode"><option value="inperson"'+(m.mode!=='online'?' selected':'')+'>حضوری</option><option value="online"'+(m.mode==='online'?' selected':'')+'>آنلاین</option></select></div><div class="fld"><label>تاریخ</label><input id="md" data-cal="1" readonly value="'+esc(m.d||'')+'" placeholder="انتخاب از تقویم"></div><div class="fld w"><label>ساعت</label>'+trHTML(parseTR(m.tm),false)+'</div><div class="fld w" data-meet="inperson"'+(m.mode==='online'?' hidden':'')+'><label>محل جلسه</label><input id="mp" value="'+esc(m.mode==='online'?'':(m.pl||''))+'"></div><div class="fld w" data-meet="online"'+(m.mode==='online'?'':' hidden')+'><label>لینک جلسه آنلاین</label><input id="mlink" dir="ltr" value="'+esc(m.mode==='online'?(m.pl||''):'')+'" placeholder="https://"></div>'+note+'</div><div class="bar"><button class="cta" data-a="mset">ثبت زمان جلسه</button>'+(s.skip&&canEditCase(c)?'<button class="gh" data-a="skipMeet">جلسه لازم نیست</button>':'')+(s.rej&&canEditCase(c)?'<button class="gh bad" data-a="rejMeet">رد درخواست</button>':'')+(m.d?'<button class="cta" data-a="ado">جلسه برگزار شد ←</button>':'')+'</div>'}
  else if(s.k==='do')h+='<div class="g">'+note+'</div><button class="cta" data-a="ado">انجام شد ←</button>';
  else if(s.k==='dec'||s.k==='review'){if(s.k==='review'){h+='<div class="card">'+['n8','n9'].map(k=>Object.entries(c.xs[k]||{}).map(([x,v])=>{const e=DB.experts.find(y=>y.id===x);return '<div class="xr"><b>'+(e?esc(e.name):'')+'</b> — '+(k==='n8'?'نیازها':'RFP')+': '+fileA(Object.values(v).find(z=>typeof z==='string'&&(DB.blobs[z]||/\./.test(z)))||'')+'</div>'}).join('')).join('')+'<h4>امتیاز و کامنت به متخصصین</h4>'+(c.team||[]).map(x=>{const e=DB.experts.find(y=>y.id===x);return '<div class="g xs" data-x="'+x+'"><div class="fld"><label>'+(e?esc(e.name):'')+' — امتیاز</label><select><option>۵</option><option>۴</option><option>۳</option><option>۲</option><option>۱</option></select></div><div class="fld"><label>کامنت برای متخصص</label><input></div></div>'}).join('')+'</div>'}
   h+='<div class="g">'+note+'</div><div class="bar">'+s.o.map((o,i)=>'<button class="'+(i?'gh':'cta')+'" data-a="adec" data-i="'+i+'">'+esc(o[0])+'</button>').join('')+'</div>'}
@@ -2413,6 +2416,7 @@ const A={
  mobilesave:()=>{const u=U();if(!u||en($('#mob-code')?.value||'').trim()!==S.code)return toast('کد تأیید درست نیست');u.reg=u.reg||{};u.reg[u.role==='fac'?'mob':'mob2']=S.num;u.vmob=S.num;for(const k of u.role==='fac'?['mob']:['mob2','liaison_mob'])repoSet(u,k,S.num,'تنظیمات حساب');save();go('account');toast('شماره همراه تأیید و ذخیره شد')},
  rmgo:e=>A[e.dataset.to]?.(e),
  secgo:e=>{const f=document.getElementById('sec-regs2-'+e.dataset.i);if(f)f.scrollIntoView({behavior:R4_REDUCED?'auto':'smooth',block:'start'})},
+ skytop:()=>{const t=document.querySelector('.sky[data-sky]:not([hidden])')||$('.frm');if(t)t.scrollIntoView({behavior:R4_REDUCED?'auto':'smooth',block:'start'})},
  rmtoggle:e=>{const n=e.closest('.rm'),on=n.classList.toggle('open');e.setAttribute('aria-expanded',on);e.textContent=on?'بستن گام‌ها':'دیدن همه گام‌ها'},
  accountsave:()=>{
   const u=account();
@@ -2713,6 +2717,7 @@ const A={
   proposalMode:()=>{const c=currentCase();autosave();S.pm=proposalMode(c)?'upload':'form';c.proposalDraftMode=S.pm==='form'?'proposal':'prop';save();render()},
   printCommitment:()=>{const box=$('.act .frm');if(box)dlText('تعهدنامه.html','text/html;charset=utf-8',printDocument('تعهدنامه شرکت','<p>'+esc(commitmentText(box))+'</p>'))},
   skipMeet:()=>{const c=currentCase(),s=stepOf(c);if(s?.skip&&guard(c.svc)){adv(c,s.skip,novacoName(),'جلسه لازم نیست');render()}},
+  rejMeet:()=>{const c=currentCase(),s=stepOf(c),why=($('#anote')?.value||'').trim();if(!s?.rej||!guard(c.svc))return;if(!why){$('#anote')?.focus();return toast('دلیل رد را در کادر یادداشت بنویسید')}adv(c,s.rej,novacoName(),why);render();toast('درخواست رد شد')},
   fbInvite:()=>{
    const c=currentCase(),u=(R4?DB.directory||[]:DB.users).find(x=>x.id===$('#fb-counterpart')?.value);
    if(!c||c.uid!==ME||c.svc!=='fb'||c.cur==='f0'||c.fbCounterparty||!u||!['sub','kb'].includes(u.role)||u.id===ME)return;
@@ -2751,6 +2756,7 @@ const r4Message={
  invalid_batch:'تعداد تغییرات در یک درخواست بیش از حد مجاز است.',
  unknown_step:'مرحلهٔ فعلی پرونده معتبر نیست. آخرین نسخه بارگیری شد.',
  decision_undo_unavailable:'پس از آن تصمیم، پرونده تغییر کرده یا تصمیم قابل بازگردانی نیست.',
+ reason_required:'دلیل رد را وارد کنید.',
  undo_reason_required:'دلیل بازگردانی را وارد کنید.',
  reset_mobile_unavailable:'برای این حساب شمارهٔ همراه تأییدشده در دسترس نیست.',
  network_error:'ارتباط با سامانه برقرار نشد. اتصال را بررسی و دوباره تلاش کنید.',

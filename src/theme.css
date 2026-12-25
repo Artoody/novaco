@@ -1425,14 +1425,36 @@ nav.sec-nav a.pop{animation:sk-pop .45s ease-out 1}
 @media(prefers-reduced-motion:reduce){.sk-lit,.sk-head,.sk-sub,.rm.sky li>i,.fp-s{transition:none!important}.sky li>i,nav.sec-nav a.pop{animation:none!important}}
 html[data-theme=dark] .sk-mini .sk-lit path{stroke:var(--celadon)}
 @media print{html .rm.sky,html .my-sky{background:none;box-shadow:none;border:1px solid #999}.sky>canvas,.sk-sky{display:none}.sky,.sky *{color:#000!important}.rm.sky ol{padding-top:0}.rm.sky li>i{position:static;margin:0;background:none}}
-/* wide screens: the form's star bar stays in view above the section index */
-@media(min-width:761px){
- .frm .fp{position:sticky!important;top:84px;z-index:6;padding-block:9px;box-shadow:0 8px 20px -16px rgba(2,8,135,.4)}
- .frm:has(.fp) nav.sec-nav{top:136px}
+/* small tracker: sticks to the bottom of the window for as long as its form is on screen */
+@media(min-width:761px){.frm:has(.fp) nav.sec-nav{top:84px}}
+.frm>.sk-strip{position:sticky;bottom:12px;z-index:6;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;align-items:center;gap:22px;inline-size:100%;min-block-size:60px;margin:18px 0 6px;padding:8px 20px;overflow:hidden;
+ text-align:start;font-family:inherit;color:#fff;cursor:pointer;border:1px solid rgba(197,206,240,.28);border-radius:18px;background:linear-gradient(100deg,#01043a,#0A0F7D 60%,#2B2C93);box-shadow:0 16px 34px -18px rgba(1,4,58,.8);transition:opacity .25s,visibility .25s}
+.sk-strip.rest{opacity:0;visibility:hidden}
+.sk-strip:focus-visible{outline:3px solid var(--egypt);outline-offset:3px}
+.ss-t{display:grid;min-inline-size:0}.ss-t small{font-size:13px;line-height:1.5;color:#C5CEF0}
+.ss-t b{font-size:15.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-r{position:relative;block-size:34px;min-inline-size:0}
+.ss-r svg{position:absolute;inset:0;inline-size:100%;block-size:100%;overflow:visible}
+.ss-r path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ss-r .sk-lit path{stroke-width:2.5}
+.ss-r .sk-lit{transition:clip-path .7s cubic-bezier(.3,.7,.2,1)}
+.ss-r>i{position:absolute;inline-size:8px;block-size:8px;margin:-4px;border-radius:50%;background:#0A0F7D;border:1.5px solid rgba(197,206,240,.75);transition:background .3s}
+.ss-r>i.on{background:var(--tea);border-color:var(--tea);box-shadow:0 0 7px 1px rgba(198,235,190,.55)}
+.ss-r>i.cur{inline-size:12px;block-size:12px;margin:-6px;background:#fff;border-color:#fff}
+.ss-r .sk-head{inline-size:8px;block-size:8px;margin:-4px}
+.ss-n{font-size:15px;font-weight:700;white-space:nowrap;color:var(--tea);min-inline-size:104px;text-align:end}
+.ss-p{position:absolute;inset-inline-start:0;bottom:0;block-size:3px;inline-size:calc(var(--p)*100%);background:var(--celadon);transition:inline-size .5s}
+.frm .fld{scroll-margin-block-end:96px}
+@media(max-width:760px){
+ .frm>.sk-strip{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 14px 10px;bottom:8px;border-radius:16px}
+ .ss-t{order:1}.ss-n{order:2;min-inline-size:0;font-size:14px}.ss-r{order:3;grid-column:1/-1;block-size:20px;margin:4px 0 5px}
 }
+@media(prefers-reduced-motion:reduce){.sk-strip,.sk-strip *{transition:none!important}}
+@media print{.sk-strip{display:none!important}}
 /* the live line changes while someone types: its height is fixed so the form below never moves */
 .sky:is([data-mode=form],[data-mode=secs]) .sk-live{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;block-size:1.8em;overflow:hidden}
 @media(max-width:760px){
  .sky:is([data-mode=form],[data-mode=secs]) .sk-live{-webkit-line-clamp:2;block-size:3.6em}
  .sky[data-mode=secs] .rm-now b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+.sr-only{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

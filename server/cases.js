@@ -45,6 +45,11 @@ function viewCase(db,row,actor) {
     if(assignment) result.staffAssignment={staffId:assignment.staff_id,managerId:assignment.manager_id,
       staffName:getAccount(db,assignment.staff_id).name};
   }
+  else {
+    // The company sees who is handling the request, by name only.
+    const handler=!policy.specialist(actor)&&caseAssignment(db,row.id);
+    if(handler) result.handler=getAccount(db,handler.staff_id).name;
+  }
   if(!canWorkCase(db,actor,row)||row.svc!=='tax'||row.cur!=='t12')delete result.etebarCipher;
   delete result.etebarAudit;
   return result;
@@ -369,10 +374,11 @@ function updateCase(db,a,row,record) {
         if(!same(form,data.d?.[step.id]))(data.d ||= {})[step.id]=form;
       }
     }
-    const targets=step.o?.map(option=>option[1]) || [defaultTarget({...row,...data},step,form),step.skip].filter(Boolean);
+    const targets=step.o?.map(option=>option[1]) || [defaultTarget({...row,...data},step,form),step.skip,step.rej].filter(Boolean);
     check(targets.includes(delta.cur)&&stepOf(row.svc,delta.cur));
     if(step.k==='form'&&step.a!=='x')check(step.f==='txHandoff'?!!delta.etebarCipher:!!form,400,'form_required');
-    if(step.k==='meet'&&delta.cur!==step.skip)check(base.meet[step.id]||delta.meet);
+    if(step.rej&&delta.cur===step.rej)check(typeof last?.txt==='string'&&last.txt.trim(),400,'reason_required');
+    else if(step.k==='meet'&&delta.cur!==step.skip)check(base.meet[step.id]||delta.meet);
     if(step.k==='team')check(delta.team?.length);
     if(step.a==='x')check(delta.xs&&base.team.every(uid=>data.xs?.[step.id]?.[uid]));
     if(step.eitherParty)data.form3SubmittedBy=a.id;

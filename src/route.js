@@ -36,7 +36,7 @@ function skyRoute(o){const n=o.nodes.length,pts=routePts(o.key,n),cur=o.nodes.fi
 }
 const SKY_AT={}; // last drawn head per route, for this visit
 function skyHead(nav,seg,f,arrived){
- const path=nav.querySelector('.sk-lit path'),lit=nav.querySelector('.sk-lit'),head=nav.querySelector('.sk-head'),pts=routePts(nav.dataset.key,nav.querySelectorAll('li').length);
+ const path=nav.querySelector('.sk-lit path'),lit=nav.querySelector('.sk-lit'),head=nav.querySelector('.sk-head'),pts=routePts(nav.dataset.key,nav._n||nav.querySelectorAll('li').length);
  if(!path||!path.getTotalLength)return;
  const last=pts.length-1,total=path.getTotalLength(),find=x=>{let a=0,b=total;for(let i=0;i<22;i++){const m=(a+b)/2;if(path.getPointAtLength(m).x>x)a=m;else b=m}return (a+b)/2};
  const from=find(pts[Math.min(seg,last)].x),to=find(pts[Math.min(seg+1,last)].x),pt=path.getPointAtLength(from+(to-from)*f);
@@ -53,7 +53,7 @@ function skyHead(nav,seg,f,arrived){
 function legF(ok,n){return ok&&n?.2+.6*ok/n:0}
 /* Required answers per section of a form. The company-info form counts only the page that is open. */
 function formState(box){
- const v=readF(box),filled=d=>{const x=v[d.dataset.fk];return Array.isArray(x)?x.some(r=>Array.isArray(r)?r.some(Boolean):!!r):!!x};
+ const v=readF(box),filled=d=>{const x=v[d.dataset.fk];if(d.dataset.ty==='tb'&&Array.isArray(x)){const need=(d.querySelector('table')?.dataset.requiredCells||'').split(',').filter(Boolean),rows=x.filter(r=>Array.isArray(r)&&r.some(Boolean));return rows.length>0&&rows.every(r=>need.every(i=>r[i]))}return Array.isArray(x)?x.some(r=>Array.isArray(r)?r.some(Boolean):!!r):!!x};
  const part=list=>({ok:list.filter(filled).length,n:list.length});
  const need=[...box.querySelectorAll('.fld[data-req="1"]')].filter(d=>!d.hidden);
  const secs=[...box.querySelectorAll('fieldset[data-sec]')].map(fs=>({i:+fs.dataset.sec,...part(need.filter(d=>fs.contains(d)))}));
@@ -96,6 +96,38 @@ function skyForm(box,st){
    sky.querySelector('.rm-c').textContent=fa(list.filter(full).length)+' از '+fa(list.length)+' بخش';
   }
  });
+ skyStrip(box,st);
+}
+/* Small tracker that travels with the person while a long form is open: the same route as the big map,
+   the current phase or section, and what is left. It rests while the big map itself is on screen. */
+function skyStrip(box,st){
+ if(ST()||ME==='admin'||!st.n)return;
+ const big=document.querySelector('.sky[data-sky]:not([hidden])'),own=big&&(big.dataset.mode==='secs'?!box.closest('.act'):!!box.closest('.act'));
+ const secs=st.open.filter(s=>s.n);let key,states,name,count,seg,f,id;
+ if(own){
+  const lis=[...big.querySelectorAll('li')];states=lis.map(li=>li.classList.contains('done')?'on':li.classList.contains('cur')?'cur':'');
+  seg=states.indexOf('cur');if(seg<0)seg=lis.length-1;
+  key=big.dataset.key;id=big.dataset.sky;name=lis[seg].querySelector('b,button').textContent;
+  if(big.dataset.mode==='secs'){const s=st.open[seg];count='بخش '+fa(Math.min(seg+1,st.open.length))+' از '+fa(st.open.length);f=s?legF(s.ok,s.n):0}
+  else{count='گام '+fa(seg+1)+' از '+fa(lis.length-1);f=legF(st.ok,st.n)}
+ }else{
+  if(secs.length<3)return;
+  const first=secs.findIndex(s=>s.ok<s.n);seg=first<0?secs.length:first;key='reg';id=box.dataset.f;
+  states=[...secs.map((s,k)=>s.ok===s.n?'on':k===seg?'cur':''),first<0?'on':''];
+  name=first<0?'همه بخش‌ها کامل شد':secName(box,secs[seg].i)||'بخش '+fa(seg+1);count='بخش '+fa(Math.min(seg+1,secs.length))+' از '+fa(secs.length);f=first<0?0:legF(secs[seg].ok,secs[seg].n);
+ }
+ let el=box.querySelector(':scope>.sk-strip');
+ if(!el||el._id!==id||el._n!==states.length){
+  el?.remove();const pts=routePts(key,states.length);
+  box.insertAdjacentHTML('beforeend','<button type="button" class="sk-strip" data-a="skytop"><span class="sr-only">رفتن به نقشه راه. </span><span class="ss-t"><small></small><b></b></span><span class="ss-r" aria-hidden="true">'+routeLines(key,pts)+pts.map(p=>'<i style="left:'+(p.x/10).toFixed(2)+'%;top:'+p.y.toFixed(1)+'%"></i>').join('')+'<span class="sk-head"></span></span><span class="ss-n"></span><span class="ss-p" aria-hidden="true"></span></button>');
+  el=box.querySelector(':scope>.sk-strip');el._id=id;el._n=states.length;el.dataset.key=key;el.dataset.sky='strip:'+id;
+  if(big&&own&&window.IntersectionObserver){const io=new IntersectionObserver(es=>{if(!el.isConnected)return io.disconnect();el.classList.toggle('rest',es.at(-1).isIntersecting)},{threshold:.35});io.observe(big)}
+ }
+ const put=(sel,t)=>{const e=el.querySelector(sel);if(e.textContent!==t)e.textContent=t};
+ put('small',count);put('b',name);put('.ss-n',st.ok<st.n?fa(st.n-st.ok)+' مورد مانده':own&&big.dataset.mode==='form'?'آماده ارسال':'کامل شد');
+ el.classList.toggle('full',st.ok===st.n);el.style.setProperty('--p',(st.ok/st.n).toFixed(3));
+ el.querySelectorAll('.ss-r>i').forEach((x,i)=>{if(x.className!==states[i])x.className=states[i]});
+ skyHead(el,seg,f,false);
 }
 /* Routes without an open form: place the head on the current star. */
 function skyMount(){document.querySelectorAll('.sky[data-sky]').forEach(nav=>{if(nav._sky)return;const lis=[...nav.querySelectorAll('li')];let seg=lis.findIndex(li=>li.classList.contains('cur')||li.classList.contains('stop'));if(seg<0)seg=lis.length-1;skyHead(nav,seg,0,true)})}
