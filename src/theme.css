@@ -1555,3 +1555,5 @@ html[data-theme=dark] .bdg.wd{background:rgba(255,255,255,.1)}
  header nav>.nl .platform-badge{position:absolute;inset-block-start:2px;inset-inline-end:2px;min-inline-size:19px;block-size:19px;padding:0 5px;display:grid;place-items:center;font-size:12px;line-height:1;border-radius:10px;box-shadow:0 0 0 2px #fff}
 }
 .qb .bdg{margin:0;min-block-size:0}
+html[data-theme=dark] :is(.rk-go,.rk-n){color:#B4BEFF}
+html[data-theme=dark] .rk-s>i{background:rgba(255,255,255,.14)}
