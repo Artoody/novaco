@@ -7,10 +7,12 @@ function rankPeriod(rows){return S.rk||(rows.some(x=>x.s)?'s':'a')}
 function rankRows(period,who){const rows=board().rows;return ranked(who&&who!=='all'?rows.filter(x=>who==='sub'?x.r==='sub':x.r!=='sub'):rows,period||rankPeriod(rows))}
 function seasonLabel(){const s=board().season;return s?s.name+' '+fa(s.year):''}
 function rankMove(x){return !x.move?'':'<span class="rk-mv '+(x.move>0?'up':'down')+'">'+fa(Math.abs(x.move))+' پله '+(x.move>0?'بالاتر':'پایین‌تر')+'</span>'}
+// A long name breaks between words; inside a word only at a half-space.
+const podName=n=>n.split(' ').map(w=>'<span>'+esc(w).replace(/\u200c/g,'\u200c<wbr>')+'</span>').join(' ');
 function podium(rows){
  const top=rows.filter(x=>x.place&&x.place<=3).slice(0,3);if(!top.length)return '';
  const order=top.length===3?[1,0,2]:top.length===2?[1,0]:[0];
- return '<ol class="rk-pod n'+top.length+'">'+order.map(i=>{const x=top[i];return '<li class="p'+(i+1)+(x.me?' me':'')+'" style="order:'+order.indexOf(i)+'"><span class="rk-star">'+STAR5(x.place)+'</span><strong>'+esc(rankName(x))+'</strong><small>'+fa(x.score)+' امتیاز</small></li>'}).join('')+'</ol>';
+ return '<ol class="rk-pod n'+top.length+'">'+order.map(i=>{const x=top[i];return '<li class="p'+x.place+(x.me?' me':'')+'" style="order:'+order.indexOf(i)+'"><span class="rk-star">'+STAR5(x.place)+'</span><strong>'+podName(rankName(x))+'</strong><small>'+fa(x.score)+' امتیاز</small></li>'}).join('')+'</ol>';
 }
 function rankRow(x,max){
  return '<li class="rk-r'+(x.me?' me':'')+'"><span class="rk-n">'+(x.place?fa(x.place):'')+'</span><span class="rk-t"><strong>'+esc(rankName(x))+(x.me?' <em>شما</em>':'')+(x.h?' <em class="off">نام پنهان</em>':'')+'</strong><small>'+lvl(x.a).n+(x.d?'، '+fa(x.d)+' مسیر کامل‌شده':'')+'</small></span>'+rankMove(x)+
@@ -22,6 +24,22 @@ function rankGap(rows){ // what the viewer needs for the next place
  const above=rows.filter(x=>x.score>me.score).at(-1);
  return above?fa(above.score-me.score+1)+' امتیاز تا بالاتر از '+(above.n?'«'+esc(above.n)+'»':'رتبه '+fa(above.place)):'در صدر جدول هستید.';
 }
+/* What points bring. The first one is applied in the staff queue by taxQueueOrder(). */
+function pointPerks(){
+ return '<div class="card rk-perk"><h3>امتیاز بیشتر چه مزیتی دارد؟</h3><dl><div><dt>اولویت در بررسی اعتبار مالیاتی</dt><dd>درخواست شرکتی که امتیاز بیشتری دارد، در نوبت بررسی کارشناسان نواکو جلوتر قرار می‌گیرد.</dd></div>'+
+  '<div><dt>معرفی در صفحه اصلی</dt><dd>سه شرکت اول جدول، در صفحه اصلی پلتفرم معرفی می‌شوند.</dd></div></dl>'+
+  '<p class="note">ملاک نوبت، امتیاز کل شرکت است. امتیاز بر نتیجه ارزیابی اثری ندارد و هر درخواست بر اساس مدارک خودش بررسی می‌شود.</p></div>';
+}
+function taxTurnNote(u){
+ return !u||u.role==='fac'?'':'<p class="note tx-turn">نوبت بررسی درخواست‌ها با امتیاز شرکت مشخص می‌شود. امتیاز فعلی شما '+fa(u.pts||0)+' است. <button type="button" class="lnk" data-a="rank">راه‌های افزایش امتیاز</button></p>';
+}
+/* Tax requests in the staff queue: Novaco's turn first, then more points, then the longer wait.
+   Other services keep their own places in the list. */
+function taxQueueOrder(list){
+ const pts=c=>DB.users.find(u=>u.id===c.uid)?.pts||0,ours=c=>stepOf(c)?.a==='n',since=c=>Date.parse(c.log?.at(-1)?.at||c.at)||0;
+ const tax=list.filter(c=>c.svc==='tax').sort((a,b)=>ours(b)-ours(a)||pts(b)-pts(a)||since(a)-since(b)),turn=new Map(tax.filter(ours).map((c,i)=>[c.id,i+1]));let i=0;
+ return {list:list.map(c=>c.svc==='tax'?tax[i++]:c),turn,pts};
+}
 function V_rank(){
  const b=board(),period=rankPeriod(b.rows),who=S.rf||'all',rows=rankRows(period,who),scored=rows.filter(x=>x.place),me=rows.find(x=>x.me),max=scored[0]?.score||0,full=!!S.rall,shown=full?scored:scored.slice(0,20);
  const tab=(on,a,v,t)=>'<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-a="'+a+'" data-v="'+v+'">'+t+'</button>';
@@ -32,7 +50,7 @@ function V_rank(){
   '<div class="rk-bar"><div class="rk-seg" role="group" aria-label="گروه شرکت‌ها">'+Object.entries(RANK_WHO).map(([k,t])=>tab(who===k,'rankwho',k,t)).join('')+'</div><span>'+fa(scored.length)+' شرکت دارای امتیاز</span></div>'+
   (shown.length?'<ol class="rk-l platform-list">'+shown.map(x=>rankRow(x,max)).join('')+(!full&&me?.place&&!shown.some(x=>x.me)?'<li class="rk-gap" aria-hidden="true"></li>'+rankRow(me,max):'')+'</ol>':'')+
   (scored.length>shown.length?'<button class="gh" data-a="rankall">دیدن همه '+fa(scored.length)+' شرکت</button>':'')+
-  '<div class="card rk-how"><h3>امتیاز از کجا می‌آید؟</h3><ul>'+[[POINTS.signup,'ثبت‌نام'],[POINTS.info,'تکمیل اطلاعات شرکت'],[POINTS.extra,'اطلاعات تکمیلی (اختیاری)'],[POINTS.submit,'اولین فرم هر درخواست'],[POINTS.finish,'پایان موفق هر مسیر']].map(([n,t])=>'<li><b dir="ltr">+'+fa(n)+'</b><span>'+t+'</span></li>').join('')+'</ul><p class="note">جدول فصل، ابتدای هر فصل از نو شروع می‌شود. امتیاز کل و سطح شما باقی می‌ماند. فقط نام شرکت و امتیاز نمایش داده می‌شود'+(me?' و نام را می‌توانید از تنظیمات پنهان کنید':'')+'.</p></div></section>';
+  pointPerks()+'<div class="card rk-how"><h3>امتیاز از کجا می‌آید؟</h3><ul>'+[[POINTS.signup,'ثبت‌نام'],[POINTS.info,'تکمیل اطلاعات شرکت'],[POINTS.extra,'اطلاعات تکمیلی (اختیاری)'],[POINTS.submit,'اولین فرم هر درخواست'],[POINTS.finish,'پایان موفق هر مسیر']].map(([n,t])=>'<li><b dir="ltr">+'+fa(n)+'</b><span>'+t+'</span></li>').join('')+'</ul><p class="note">جدول فصل، ابتدای هر فصل از نو شروع می‌شود. امتیاز کل و سطح شما باقی می‌ماند. فقط نام شرکت و امتیاز نمایش داده می‌شود'+(me?' و نام را می‌توانید از تنظیمات پنهان کنید':'')+'.</p></div></section>';
 }
 /* Compact place on the dashboard and the points page. */
 function rankStrip(u){
@@ -47,7 +65,7 @@ function homeRankFill(){const e=document.querySelector('[data-homerank]');if(e&&
 function homeRankBody(){
  const rows=rankRows(),scored=rows.filter(x=>x.place);if(scored.length<3)return '';
  const season=rankPeriod(board().rows)==='s';
- return '<div class="rk-home my-sky sky"><canvas data-stars aria-hidden="true"></canvas><div class="rk-h"><div><h2>درخشان‌ترین شرکت‌ها'+(season?'ی فصل '+seasonLabel():'')+'</h2><p>هر فرم و هر مسیر کامل‌شده، یک قدم به بالای جدول است.</p></div><button class="cta" data-a="rank">دیدن رتبه‌بندی</button></div>'+podium(rows)+'</div>';
+ return '<div class="rk-home my-sky sky"><canvas data-stars aria-hidden="true"></canvas><div class="rk-h"><div><h2>درخشان‌ترین شرکت‌ها'+(season?'ی فصل '+seasonLabel():'')+'</h2><p>هر فرم و هر مسیر کامل‌شده امتیاز دارد. شرکت‌هایی که امتیاز بیشتری دارند، در بررسی اعتبار مالیاتی اولویت می‌گیرند.</p></div><button class="cta" data-a="rank">دیدن رتبه‌بندی</button></div>'+podium(rows)+'</div>';
 }
 
 /* ---------- Loading and connection states ---------- */
