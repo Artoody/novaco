@@ -160,13 +160,13 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   passed.A4='ok';
 
   await menu(page,'rank');
-  assert.match(await page.locator('.platform-list li').first().innerText(),/شرکت آزمون[\s\S]*۲۰ امتیاز/);
+  assert.match(await page.locator(':is(.rk-pod,.platform-list) li').first().innerText(),/شرکت آزمون[\s\S]*۲۰ امتیاز/);
   await peer.evaluate(()=>{
    const c=caseNew('r3-sub2','need');
    c.d.n1={nd1_0:'درخواست'};
    adv(c,'xok','مریم','پایان');
   });
-  await page.waitForFunction(()=>[...document.querySelectorAll('.platform-list li')].some(row=>row.textContent.includes('شرکت دوم') && row.textContent.includes('۲۰ امتیاز')));
+  await page.waitForFunction(()=>[...document.querySelectorAll(':is(.rk-pod,.platform-list) li')].some(row=>row.textContent.includes('شرکت دوم') && row.textContent.includes('۲۰ امتیاز')));
   await page.setViewportSize({width:390,height:800});
   await overflow(page);
   await page.setViewportSize({width:1280,height:900});

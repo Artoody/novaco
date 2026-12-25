@@ -92,8 +92,8 @@ function insertCase(db,a,record) {
   let cur=SV[svc].st[0].id;
   if(svc==='tax'){check(taxReadyAccount(db,a),403,'tax_onboarding_required');cur='t14'}
   if(svc==='inv'){
-    const own=db.prepare("SELECT svc,data FROM cases WHERE owner_id=? AND svc IN ('tax','kbp')").all(a.id).map(r=>({svc:r.svc,d:decode(r.data).d}));
-    check(!policy.invMissing(own,decode(a.data).mand).length,403,'investment_locked');
+    const {pts,mand}=decode(a.data);
+    check(!policy.invShort(pts,mand),403,'investment_locked');
   }
   if(svc==='fore')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='fore'").get(a.id),409,'duplicate_foresight');
   if(svc==='kbp')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='kbp' AND cur NOT IN ('xok','xrej')").get(a.id),409,'duplicate_kbp');

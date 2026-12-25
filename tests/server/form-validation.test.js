@@ -7,7 +7,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
-const { cleanS2, FORMS, verifyForm, verifyNumericAnswers } = require('../../server/policy');
+const { splitCols, cleanS2, FORMS, verifyForm, verifyNumericAnswers } = require('../../server/policy');
 const {createApp}=require('../../server');
 const {addAccount,passwordHash}=require('../../server/auth');
 
@@ -30,7 +30,7 @@ function validAffidavitForm() {
   const file = 'file-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const answers = Object.fromEntries(FORMS.kbsup.s.flatMap(s=>s[2]).filter(f=>f[1]!=='h'&&(!f[5]||f[5]==='kb_account=دارد')).map(f=>{
     const [label,type,options,flags,key]=f;
-    const defaults={f:file,fm:[file],tb:[['۱']],nda:'1',y:'خیر',s:String(options).split('|')[0],d:'۱۴۰۵/۰۱/۱۲'};
+    const defaults={f:file,fm:[file],tb:type==='tb'?Array.from({length:options.rl?options.rl.split('|').length:1},()=>splitCols(options.c).map(()=>'۱')):[],nda:'1',y:'خیر',s:String(options).split('|')[0],d:'۱۴۰۵/۰۱/۱۲'};
     return [key,defaults[type]||'1234567890'];
   }));
   return {...answers,nat_id:'10101234567',kb_registration_completed_on:'۱۴۰۵/۰۱/۱۲',affidavit_signed_on:'1405/1/12',reg_date:'۱۳۹۰/۰۳/۰۱'};
@@ -120,7 +120,7 @@ test('form UI reports numeric input errors and hints the supported upload format
     }
 
     const company = render('regs2', { nat_id: '۱۲۳ب', postal: '۱۲' });
-    const proposal = render('proposal', { proposal_team: [['abc']] });
+    const proposal = render('proposal', { proposal_team: [['abc','نام','رشته','مقطع','سمت']] });
     const kb = render('kbsup', {kb_account:'دارد'});
     showIf(kb);
     kb.querySelector('[data-k=kb_registration_completed_on]').value='۱۴۰۵/۰۱/۱۲';

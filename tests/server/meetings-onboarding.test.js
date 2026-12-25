@@ -77,7 +77,7 @@ test('subsidiary onboarding accepts the first eight sections and rejects a start
  let me=(await state(app,cookie)).users.find(u=>u.id==='fresh');
  const incomplete=await patch(app,cookie,'users','fresh',me.version,{s2:1,s2d:firstEight(files,{act_portfolio:[['محصول','','چرخه','سایت']]})});
  assert.equal(incomplete.statusCode,400);
- assert.equal(incomplete.json().error,'required_form_field');
+ assert.equal(incomplete.json().error,'incomplete_table_row');
  me=(await state(app,cookie)).users.find(u=>u.id==='fresh');
  const noFin1=firstEight(files); delete noFin1.fin_y1;
  const missingFin1=await patch(app,cookie,'users','fresh',me.version,{s2:1,s2d:noFin1});

@@ -6,9 +6,9 @@ module.exports=async function runR6Access(H){
  if(await p.$('[data-a=out]'))await out();
  await loginUser('sub1');
  if(await p.evaluate(()=>S.v)!=='dash')crash('r6 sub dash');
- // Investment stays locked until tax credit and the knowledge-based path are filled in; Novaco's mandatory flag opens it.
- const lock=await p.evaluate(()=>{const u=U(),mand=u.mand,cases=DB.cases;u.mand=null;DB.cases=cases.filter(c=>c.uid!==u.id);A.start({dataset:{s:'inv'}});const r={view:S.v,n:DB.cases.filter(c=>c.uid===u.id).length,text:invGate(u).text};DB.cases=cases;u.mand={...(mand||{}),inv:1};save();go('dash');return r});
- if(lock.view!=='dash'||lock.n||!lock.text.includes('اعتبار مالیاتی')||!lock.text.includes('دانش‌بنیان'))crash('r6 investment lock '+JSON.stringify(lock));
+ // Investment stays locked below 80 points; Novaco's mandatory flag opens it.
+ const lock=await p.evaluate(()=>{const u=U(),mand=u.mand,cases=DB.cases,pts=u.pts;u.mand=null;u.pts=79;DB.cases=cases.filter(c=>c.uid!==u.id);A.start({dataset:{s:'inv'}});const r={view:S.v,n:DB.cases.filter(c=>c.uid===u.id).length,text:invGate(u).text};u.pts=80;r.open=invGate(u).ok;u.pts=pts;DB.cases=cases;u.mand={...(mand||{}),inv:1};save();go('dash');return r});
+ if(lock.view!=='dash'||lock.n||!lock.open||!lock.text.includes('۸۰ امتیاز')||!lock.text.includes('۱ امتیاز دیگر'))crash('r6 investment lock '+JSON.stringify(lock));
  await A('[data-a=start][data-s=inv]');
  if(await p.evaluate(()=>S.v)!=='case')crash('r6 first inv');
  await A('[data-a=dash]');

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { decode, object, check } = require('./db');
 const load = name => fs.readFileSync(path.join(__dirname,'../src',name),'utf8');
-const { SV, ACCESS, invMissing, FORMS, TAX_CATALOG, CALL_REJECTION, CALL_CONDITIONAL, CALL_RESERVE, numericFormError, splitCols, wbsError, cbsRowTotal, TAX_IT, TAX_INTERNAL, affidavitDateError, applicableKbAccountAnswers, POINTS, rankBoard, ranked } = vm.runInNewContext(load('forms.js')+'\n'+load('flows.js')+'\n({SV,ACCESS,invMissing,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,numericFormError,splitCols,wbsError,cbsRowTotal,TAX_IT,TAX_INTERNAL,affidavitDateError,applicableKbAccountAnswers,POINTS,rankBoard,ranked})',
+const { SV, ACCESS, invShort, FORMS, TAX_CATALOG, CALL_REJECTION, CALL_CONDITIONAL, CALL_RESERVE, numericFormError, splitCols, wbsError, cbsRowTotal, TAX_IT, TAX_INTERNAL, affidavitDateError, applicableKbAccountAnswers, POINTS, rankBoard, ranked, tableRule, tableGap, hasAnswer } = vm.runInNewContext(load('forms.js')+'\n'+load('flows.js')+'\n({SV,ACCESS,invShort,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,numericFormError,splitCols,wbsError,cbsRowTotal,TAX_IT,TAX_INTERNAL,affidavitDateError,applicableKbAccountAnswers,POINTS,rankBoard,ranked,tableRule,tableGap,hasAnswer})',
   {Date}, {filename:'portal-workflows',timeout:1000});
 const stepOf = (svc, id) => SV[svc]?.st.find(step => step.id === id);
 // Retired ids the client already rewrites. Only map a target that exists in the current flow.
@@ -171,6 +171,7 @@ function verifyForm(fid, values, partial = false, skipRequired = []) {
     check(Array.isArray(children)&&children.includes(values.tx_sub),400,'invalid_option');
   }
   if (partial) return;
+  check(hasAnswer(values),400,'empty_form');
   if(fid==='kbsup'&&values.kb_account==='دارد'){
     const error=affidavitDateError(values.kb_registration_completed_on,values.affidavit_signed_on);
     check(!error,400,error);
@@ -203,6 +204,8 @@ function verifyForm(fid, values, partial = false, skipRequired = []) {
     }
   }
   for (const [key,f] of keys) {
+    if (f[1]==='tb'&&!skipRequired.includes(key)&&(!f[5]||String(f[5].slice(f[5].indexOf('=')+1)).split('|').includes(values[f[5].slice(0,f[5].indexOf('='))])))
+      startedRowError(f,values[key],key);
     if (!String(f[3] || '').includes('*') || f[1] === 'h') continue;
     if (f[5]) {
       const index = f[5].indexOf('=');
@@ -230,14 +233,10 @@ const REGS2_INITIAL_TITLES = ['شناسه و نوع حقوقی شرکت','محل
 function regs2InitialFields() {
   return FORMS.regs2.s.filter(section => REGS2_INITIAL_TITLES.includes(section[0])).flatMap(section => section[2]);
 }
-function startedRowError(field, value) {
+// A started table row must be complete. The rule is shared with the page (tableRule/tableGap in forms.js).
+function startedRowError(field, value, key=field[4]) {
   if (field[1] !== 'tb' || !Array.isArray(value)) return;
-  const needed = field[2]?.requiredCells;
-  if (!needed?.length) return;
-  for (const row of value) {
-    if (!Array.isArray(row) || !row.some(cell => String(cell ?? '').trim())) continue;
-    check(needed.every(i => String(row[i] ?? '').trim()), 400, 'required_form_field');
-  }
+  check(!tableGap(tableRule(key,field[2]),value), 400, 'incomplete_table_row');
 }
 function fileOwned(db, a, id) {
   const f = db.prepare('SELECT mime,owner_id FROM files WHERE id=?').get(id);
@@ -297,8 +296,8 @@ function supplementaryDone(d) {
       if (!String(pv).split('|').includes(d[pk])) return true;
     }
     const value = d[f[4]];
-    return Array.isArray(value) ? value.flat(Infinity).some(Boolean) : !!String(value ?? '').trim();
+    return Array.isArray(value) ? value.flat(Infinity).some(Boolean)&&(f[1]!=='tb'||!tableGap(tableRule(f[4],f[2]),value)) : !!String(value ?? '').trim();
   }) ? 1 : 0;
 }
-module.exports = {POINTS,rankBoard,ranked,invMissing,cleanS2,supplementaryDone,REGS2_INITIAL,REGS2_INITIAL_TITLES,verifyNumericAnswers,applicableKbAccountAnswers,SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,stepOf,canonicalStep,user,admin,specialist,support,supervisory,canSeeService,canEditService,permission,caseAssignment,canWorkCase,
+module.exports = {splitCols,startedRowError,POINTS,rankBoard,ranked,invShort,cleanS2,supplementaryDone,REGS2_INITIAL,REGS2_INITIAL_TITLES,verifyNumericAnswers,applicableKbAccountAnswers,SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,stepOf,canonicalStep,user,admin,specialist,support,supervisory,canSeeService,canEditService,permission,caseAssignment,canWorkCase,
   canRead,canPerform,canStart,startBlock,validId,verifyForm,defaultTarget,privateStep,lockTx7Identity,applyCbsTotals,taxProcessOnly,taxProductCardRequired};

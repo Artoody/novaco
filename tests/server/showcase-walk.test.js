@@ -110,11 +110,7 @@ test('showcase roles can sign up, approve, start, review and return work',async 
  await page.locator('[data-a=regsend]').click();
  await otp(page);
  await page.waitForFunction(()=>['s2gate','dash','case'].includes(S.v));
- const inv=page.locator('[data-a=start][data-s=inv]');
- if(await inv.count()){
-  await inv.click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('.toast')].some(x=>x.textContent.includes('سرمایه‌گذاری بعد از تکمیل')));
- }
+ if(await page.evaluate(()=>S.v)==='dash')assert.match(await page.locator('[data-inv-lock]').innerText(),/۸۰ امتیاز/);
  await logout(page);
 
  await login(page,'ready-kb');

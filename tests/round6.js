@@ -33,15 +33,15 @@ module.exports=async function runRound6(H){
     if(ty==='tb'){
      d.querySelectorAll('tr').forEach(tr=>{
       if(tr.rowIndex===0)return;
-      if(d.dataset.fk==='tx_wbs'&&tr.rowIndex>1)return;
-      tr.querySelectorAll('input,select').forEach((i,ci)=>{
+      if((d.dataset.fk==='tx_wbs'||!req)&&tr.rowIndex>1)return; // a started row must be complete
+      tr.querySelectorAll('input,select,textarea').forEach((i,ci)=>{
        if(i.disabled||(i.readOnly&&!i.dataset.cal))return;
        const head=(i.closest('table')?.rows[0]?.cells[i.closest('td')?.cellIndex]||{}).textContent||'';
        if(i.type==='file'){const b=put();i.dataset.fn='hand-r6.txt';i.dataset.bid=b;const em=i.parentNode.querySelector('em');if(em)em.textContent='hand-r6.txt'}
        else if(i.tagName==='SELECT'){if(!i.value&&i.options.length>1)i.selectedIndex=1}
        else if(i.dataset.cal){if(!i.value)i.value=fa('1404')+'/'+fa('06')+'/'+fa('15')}
        else if(i.getAttribute('inputmode')==='numeric'){if(!i.value)i.value=d.dataset.fk==='tx_wbs'&&i.closest('td')===tr.cells[3]?'100':/TRL/.test(head)?'3':'12'}
-       else if(!i.value)i.value=d.dataset.fk==='tx_wbs'&&i.closest('td')===tr.cells[1]?'1.0':/کد ملی/.test(head)?'0012345678':(req||tr.rowIndex===1?'نمونه دستی ردیف '+tr.rowIndex:'');
+       else if(!i.value)i.value=d.dataset.fk==='tx_wbs'&&i.closest('td')===tr.cells[1]?'1.0':/کد ملی/.test(head)?'0012345678':'نمونه دستی ردیف '+tr.rowIndex;
       });
      });
      return;
