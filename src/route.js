@@ -71,7 +71,7 @@ function skyForm(box,st){
  if(bar){let sum=0;const html=marks.length>1?marks.map(s=>{sum+=s.n;return '<span class="fp-s" data-i="'+s.i+'" style="inset-inline-start:'+(sum/st.n*100).toFixed(1)+'%"></span>'}).join(''):'';if(bar._m!==html){bar._m=html;bar.querySelectorAll('.fp-s').forEach(x=>x.remove());bar.insertAdjacentHTML('beforeend',html)}bar.querySelectorAll('.fp-s').forEach(x=>x.classList.toggle('on',box._done.has(+x.dataset.i)))}
  if(fresh.length)sfx('date-pick',.35);
  document.querySelectorAll('.sky[data-mode]').forEach(sky=>{
-  const live=sky.querySelector('.sk-live'),note=fresh.length&&secName(box,fresh[0])?'بخش «'+secName(box,fresh[0])+'» کامل شد. ':'';
+  const live=sky.querySelector('.sk-live'),note=fresh.length&&secName(box,fresh[0])?'. بخش «'+secName(box,fresh[0])+'» کامل شد.':'';
   if(sky.dataset.mode==='form'&&box.closest('.act')){
    const seg=[...sky.querySelectorAll('li')].findIndex(li=>li.classList.contains('cur'));if(seg<0)return;
    const stage=sky.querySelector('.sk-sky'),many=st.secs.filter(s=>s.n);
@@ -79,7 +79,7 @@ function skyForm(box,st){
    stage.querySelectorAll('.sk-sub').forEach(x=>x.classList.toggle('on',box._done.has(+x.dataset.i)));
    skyHead(sky,seg,legF(st.ok,st.n),true);
    const next=sky.querySelectorAll('li')[seg+1]?.querySelector('b,button')?.textContent||'گام بعد';
-   const text=st.ok<st.n?note+fa(st.n-st.ok)+' مورد لازم تا «'+next+'»':'همه موارد لازم پر شد. فرم آماده ارسال است.';
+   const text=st.ok<st.n?fa(st.n-st.ok)+' مورد لازم تا «'+next+'»'+note:'همه موارد لازم پر شد. فرم آماده ارسال است.';
    if(live.textContent!==text)live.textContent=text;
   }
   if(sky.dataset.mode==='secs'&&!box.closest('.act')){
@@ -91,9 +91,9 @@ function skyForm(box,st){
    const nm=sky.querySelector('.rm-now b'),nt=lis[first]?.querySelector('b,button')?.textContent||'';if(nm&&nm.textContent!==nt)nm.textContent=nt;
    lis.at(-1).classList.toggle('done',all);lis.at(-1).classList.toggle('next',!all);
    const s=list[first];skyHead(sky,first,s?legF(s.ok,s.n):0,false);
-   const left=list.reduce((x,y)=>x+y.n-y.ok,0),text=all?'همه بخش‌ها کامل شد. اطلاعات را ذخیره کنید.':note+fa(left)+' مورد لازم مانده است';
+   const left=list.reduce((x,y)=>x+y.n-y.ok,0),text=all?'همه بخش‌ها کامل شد. اطلاعات را ذخیره کنید.':fa(left)+' مورد لازم مانده است'+note;
    if(live.textContent!==text)live.textContent=text;
-   sky.querySelector('.rm-c').textContent=fa(list.filter(full).length)+' از '+fa(list.length)+' بخش کامل';
+   sky.querySelector('.rm-c').textContent=fa(list.filter(full).length)+' از '+fa(list.length)+' بخش';
   }
  });
 }

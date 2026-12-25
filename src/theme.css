@@ -1430,3 +1430,9 @@ html[data-theme=dark] .sk-mini .sk-lit path{stroke:var(--celadon)}
  .frm .fp{position:sticky!important;top:84px;z-index:6;padding-block:9px;box-shadow:0 8px 20px -16px rgba(2,8,135,.4)}
  .frm:has(.fp) nav.sec-nav{top:136px}
 }
+/* the live line changes while someone types: its height is fixed so the form below never moves */
+.sky:is([data-mode=form],[data-mode=secs]) .sk-live{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;block-size:1.8em;overflow:hidden}
+@media(max-width:760px){
+ .sky:is([data-mode=form],[data-mode=secs]) .sk-live{-webkit-line-clamp:2;block-size:3.6em}
+ .sky[data-mode=secs] .rm-now b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
