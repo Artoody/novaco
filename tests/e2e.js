@@ -306,7 +306,8 @@ try{
  if(await p.evaluate(()=>S.v)==='s2gate')crash('s2 '+(await errsOf()).join('|'));
  ids.sub=await uid();
  if(await p.$('[data-a=prof]'))crash('subsidiary has profile button');
- if(!(await p.locator('[data-a=start][data-s=inv]').count()))crash('subsidiary cannot start investment immediately');
+ // A new subsidiary has 50 points: the card shows what is missing and offers no start button.
+ if(!(await p.locator('[data-inv-lock]').count())||await p.locator('[data-a=start][data-s=inv]').count())crash('investment is not locked below 80 points');
  res.gates.invIndependent=1;
  await out();
  await A('[data-r=sub]');

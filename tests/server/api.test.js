@@ -242,7 +242,7 @@ test('rejected faculty can correct an email without a new code, and a changed mo
  const cookie=await session('v4-fac');
  const id='file-11111111-2222-3333-4444-555555555555';
  app.db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(id,'v4-fac',null,'proof.pdf','application/pdf',10,'fixture','fixture');
- const profile={postal:'1122334455',address:'test',edu:[['test']],research_counts:[['0']],fac_doc:id};
+ const profile={postal:'1122334455',address:'test',edu:[['کارشناسی','فیزیک','تهران','ایران','تهران','۱۳۹۰','','']],research_counts:Array.from({length:8},()=>['0']),fac_doc:id};
  const version=(await state(cookie)).users.find(u=>u.id==='v4-fac').version;
  const correct=(body,proof={})=>write('POST','/api/faculty/correct',{version,profile,...proof,...body},cookie);
  const emailed=await correct({reg});
@@ -256,7 +256,7 @@ test('rejected faculty must verify a changed mobile with one SMS code',async()=>
  const cookie=await session('v4-fac-mob');
  const id='file-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
  app.db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(id,'v4-fac-mob',null,'proof.pdf','application/pdf',10,'fixture','fixture');
- const profile={postal:'1122334455',address:'test',edu:[['test']],research_counts:[['0']],fac_doc:id};
+ const profile={postal:'1122334455',address:'test',edu:[['کارشناسی','فیزیک','تهران','ایران','تهران','۱۳۹۰','','']],research_counts:Array.from({length:8},()=>['0']),fac_doc:id};
  const version=(await state(cookie)).users.find(u=>u.id==='v4-fac-mob').version;
  const next={...reg,mob:'09128888002'};
  const correct=proof=>write('POST','/api/faculty/correct',{version,reg:next,profile,...proof},cookie);

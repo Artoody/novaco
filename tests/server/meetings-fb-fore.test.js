@@ -70,7 +70,7 @@ test('F03 keeps legacy Form 1 makers and requires them on contractor steps',asyn
  assert.equal(labels('fb3').includes('سازندگان اصلی خارجی و مدل محصول مرجع'),true);
  assert.equal(keys('fbeval1').join(','),'fbeval_0,fb_makers,fbeval_1');
  assert.doesNotThrow(()=>verifyForm('fb1',{...fb1,fb1_21:'مدل قدیمی'},true));
- assert.throws(()=>verifyForm('fb2',{fb_makers:''}),/required_form_field/);
+ assert.throws(()=>verifyForm('fb2',{fb_makers:''}),/empty_form/);
  assert.throws(()=>verifyForm('fbeval1',{fbeval_0:'file-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'}),/required_form_field/);
  assert.doesNotThrow(()=>verifyForm('fbeval',{fbeval_0:'file-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'}));
 

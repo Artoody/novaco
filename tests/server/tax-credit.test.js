@@ -164,7 +164,7 @@ test('commitment review, secret handling and role limits stay on the server',asy
  assert.equal((await write('POST','/api/tax/commitment',{accountId:'fresh',status:'accepted',version},cookies.taxstaff)).statusCode,200);
  version=(await state(cookies.fresh)).users.find(u=>u.id==='fresh').version;
  const acceptedPrep=(await state(cookies.fresh)).users.find(u=>u.id==='fresh').taxPrep;
- assert.equal((await patch(cookies.fresh,'users','fresh',version,{taxPrep:{...acceptedPrep,profileDone:1,personnel:[['یک','سمت']],goods:[['کالا','شرح']],equipment:[['تجهیز','شرح']]}})).statusCode,200);
+ assert.equal((await patch(cookies.fresh,'users','fresh',version,{taxPrep:{...acceptedPrep,profileDone:1,personnel:[['یک','ایرانی','0012345678','مکانیک','دکتری','کارشناس','12']],goods:[['کالا','تجهیزات','نفت','شرح','10']],equipment:[['تجهیز','1','شرح','آزمایشگاه']]}})).statusCode,200);
  assert.equal((await state(cookies.fresh)).users.find(u=>u.id==='fresh').taxPrep.commitmentStatus,'accepted');
  const download=await app.inject({url:'/api/files/'+fileId,headers:{cookie:cookies.taxstaff}});
  assert.equal(download.statusCode,200);

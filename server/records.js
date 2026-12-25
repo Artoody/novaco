@@ -35,7 +35,7 @@ function accountView(db,row,actor) {
   if(!full) {
     if(user(row)) {
       const data=decode(row.data);
-      const extra={...(canSeeService(actor,'tax')?{pts:data.pts||0}:{}),
+      const extra={...(canSeeService(actor,'inv')?{pts:data.pts||0}:{}),
         ...(canEditService(actor,'tax')?{version:row.version,taxPrep:publicPrep(data.taxPrep)}:{})};
       return {...publicAccount(row),...extra};
     }
@@ -185,6 +185,8 @@ function storeTaxPrep(db,a,current,t){
     const branchReady=(out.branch==='has'&&out.handoff===1)||(out.branch==='none'&&(out.commitmentStatus==='submitted'||out.commitmentStatus==='accepted'))||!!known;
     check(branchReady,403,'tax_onboarding_required');
     check(filled(t.personnel)&&filled(t.goods)&&filled(t.equipment),400,'required_form_field');
+    const {FORMS,startedRowError}=require('./policy'),tables=FORMS.txprof.s.flatMap(s=>s[2]);
+    for(const [key,rows] of [['tx_people',t.personnel],['tx_goods',t.goods],['tx_equip',t.equipment]])startedRowError(tables.find(f=>f[4]===key),rows);
     out.personnel=t.personnel;out.goods=t.goods;out.equipment=t.equipment;out.profileDone=1;
   }
   current.taxPrep=out;
@@ -226,7 +228,7 @@ function applyAccount(db,a,record) {
     }
     if(object(next.s2d)&&row.role==='sub'&&(next.s2===1||current.s2===1))next.s2x=require('./policy').supplementaryDone(next.s2d);
     if(object(next.prof?.d)&&!same(next.prof.d,current.prof?.d))
-      verifyNumericAnswers(row.role==='fac'?'pfac':'pcom',next.prof.d);
+      (next.prof.done?require('./policy').verifyForm:verifyNumericAnswers)(row.role==='fac'?'pfac':'pcom',next.prof.d);
     for(const key of ['reg','s2d','s2dr','prof'])if(Object.hasOwn(next,key)){
       check(object(next[key]));current[key]=next[key];
     }

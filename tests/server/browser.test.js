@@ -303,7 +303,7 @@ test('faculty can edit a returned registration, resubmit and browse calls while 
  const reg={name:'نمونه',name_en:'Faculty',nid:'1111111111',org:'University',faculty:'Engineering',field:'test',major:'test',pos:'هیئت علمی',rank:'استاد تمام',mob:'09128888999',mail:'new@uni.ac.ir'};
  const password='test-faculty-local';
  const proof='file-22222222-1111-4444-3333-555555555555';
- const profile={postal:'1122334455',address:'test',edu:[['کارشناسی','فیزیک']],research_counts:[['0']],fac_doc:proof};
+ const profile={postal:'1122334455',address:'test',edu:[['کارشناسی','فیزیک','تهران','ایران','تهران','۱۳۹۰','','']],research_counts:Array.from({length:8},()=>['0']),fac_doc:proof};
  addAccount(app.db,{id:'faculty',username:'faculty',kind:'user',role:'fac',name:reg.name,status:'rejected',passwordHash:await passwordHash(password),data:{reg,vmob:reg.mob,fst:'rej',fnote:'اصلاح نام',prof:{done:1,d:profile}}});
  app.db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(proof,'faculty',null,'proof.pdf','application/pdf',10,'fixture','fixture');
  app.db.prepare('INSERT INTO calls(id,data) VALUES (?,?)').run('c-test',JSON.stringify({title:'فراخوان آزمایشی',who:'هر دو',code:'QA',desc:'شرح',dl:'1405/11/11'}));

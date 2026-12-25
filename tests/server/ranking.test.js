@@ -70,20 +70,20 @@ test('in the hosted page a form is sent, points arrive once, and typing offline 
  assert.deepEqual(errors,[]);
 });
 
-test('tax requests are queued by points, and tax staff see points only where they need them',{timeout:90000},async t=>{
+test('investment requests are queued by points, and investment staff see points only where they need them',{timeout:90000},async t=>{
  const {app,login,state}=await boot(t),hash=await passwordHash('rank-fixture'),day=n=>new Date(Date.now()-n*864e5).toISOString();
  for(const [id,name,pts] of [['hi','امتیاز بالا',90],['lo','امتیاز پایین',50],['lo2','امتیاز برابر',50]])addAccount(app.db,{id,username:id,kind:'user',role:'sub',name,passwordHash:hash,data:{s2:1,pts,plog:[],reg:{name}}});
- addAccount(app.db,{id:'tax',username:'tax',kind:'staff',role:'unit',name:'کارشناس مالیاتی',passwordHash:hash,data:{perm:{tax:'expert',kbp:'expert'}}});
+ addAccount(app.db,{id:'invest',username:'invest',kind:'staff',role:'unit',name:'کارشناس سرمایه‌گذاری',passwordHash:hash,data:{perm:{inv:'expert',kbp:'expert'}}});
  const add=(id,owner,svc,cur,age)=>{app.db.prepare('INSERT INTO cases(id,owner_id,svc,cur,data,created_at,updated_at) VALUES(?,?,?,?,?,?,?)').run(id,owner,svc,cur,JSON.stringify({vis:[cur],d:{},dr:{},xs:{},thread:{},ready:{},log:[]}),day(age),day(age));app.db.prepare("INSERT INTO case_participants VALUES(?,?,'owner')").run(id,owner)};
- add('c-user','hi','tax','t7',20);add('c-new','lo','tax','t8chk',2);add('c-kbp','co','kbp','k4',9);add('c-old','lo2','tax','t8chk',8);add('c-hi','hi','tax','t8chk',1);
- const staff=await state(await login('tax'));assert.equal(staff.users.find(u=>u.id==='hi').pts,90);assert.equal('plog' in staff.users.find(u=>u.id==='hi'),false);
+ add('c-user','hi','inv','i1',20);add('c-new','lo','inv','i1x',2);add('c-kbp','co','kbp','k4',9);add('c-old','lo2','inv','i1x',8);add('c-hi','hi','inv','i1x',1);
+ const staff=await state(await login('invest'));assert.equal(staff.users.find(u=>u.id==='hi').pts,90);assert.equal('plog' in staff.users.find(u=>u.id==='hi'),false);
  const other=await state(await login('exp'));assert.equal('pts' in other.users.find(u=>u.id==='co'),false);
  const url=(await app.listen({port:0,host:'127.0.0.1'})).replace('127.0.0.1','localhost'),browser=await chromium.launch();t.after(()=>browser.close());
- const page=await browser.newPage();await page.goto(url);await page.locator('[data-a=login]:visible').first().click();await page.fill('#lu','tax');await page.fill('#lp','rank-fixture');await page.click('[data-a=dologin]');await page.waitForFunction(()=>ME);
+ const page=await browser.newPage();await page.goto(url);await page.locator('[data-a=login]:visible').first().click();await page.fill('#lu','invest');await page.fill('#lp','rank-fixture');await page.click('[data-a=dologin]');await page.waitForFunction(()=>ME);
  await page.evaluate(()=>go('admin',{t:'q'}));
  const rows=()=>page.locator('.qrow').evaluateAll(l=>l.map(x=>x.dataset.c));
  assert.deepEqual(await rows(),['c-hi','c-kbp','c-old','c-new','c-user']); // the other service keeps its place
- await page.locator('[data-a=qtab][data-s=tax]').click();
+ await page.locator('[data-a=qtab][data-s=inv]').click();
  assert.deepEqual(await rows(),['c-hi','c-old','c-new','c-user']);
  assert.deepEqual(await page.locator('.qrow .trn').allInnerTexts(),['اولویت ۱','اولویت ۲','اولویت ۳']);
 });

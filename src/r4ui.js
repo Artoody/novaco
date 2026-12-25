@@ -362,7 +362,8 @@ function edgeUpdate(){
  if(!EDGE.back){
   EDGE.back=edgeEl('<nav class="route-back edge-back noprint" aria-label="بازگشت"><button type="button" class="eb" data-a="routeback" title="بازگشت به صفحه‌ی قبل">'+ic('arrow-right',22)+'<span>بازگشت</span></button></nav>');
   if(window.ResizeObserver)new ResizeObserver(()=>{
-   document.body.style.setProperty('--back-width',EDGE.back.offsetWidth+'px');
+   // The label opens for a moment on arrival and on hover. The page must not move with it.
+   document.body.style.setProperty('--back-width',(innerWidth>=1500?EDGE.back.offsetWidth:innerWidth<760?36:60)+'px');
   }).observe(EDGE.back);
  }
  const was=EDGE.back.classList.contains('on');EDGE.back.classList.toggle('on',showBack);EDGE.back.inert=!showBack;
