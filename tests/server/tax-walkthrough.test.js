@@ -152,7 +152,7 @@ test('W13 submitted tax forms and attachments stay visible to authorized reviewe
  assert.match(await staffPage.locator('details.submitted-sheet').innerText(),/پروژه بازبینی/);
 });
 
-test('W15 new appeals stay closed for positive, missing, and preliminary negative decisions',async t=>{
+test('W15 an appeal opens only after a recorded rejection, once per case',async t=>{
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'tax-walk-appeal-'));
  const app=await createApp({directory,env:{},jobs:false});
  t.after(async()=>{await app.close();await fs.rm(directory,{recursive:true,force:true})});
@@ -165,7 +165,7 @@ test('W15 new appeals stay closed for positive, missing, and preliminary negativ
  const owner=await session(app,'ready');
  const other=await session(app,'other');
  const appeal={taxReconsider:{tx_reconsider_why:'دلیل آزمون'}};
- for(const id of ['tax-pass','tax-visit','tax-fail','tax-prelim']){
+ for(const id of ['tax-pass','tax-visit','tax-prelim']){
   const version=(await state(app,owner)).cases.find(c=>c.id===id).version;
   const denied=await patch(app,owner,'cases',id,version,appeal);
   assert.equal(denied.statusCode,403,id+' '+denied.body);
@@ -180,6 +180,13 @@ test('W15 new appeals stay closed for positive, missing, and preliminary negativ
  t.after(async()=>{await browser.close()});
  const page=await browser.newPage({viewport:{width:1280,height:900}});
  await signin(page,url,'ready');
+ await page.evaluate(()=>go('case',{c:'tax-fail'}));
+ await page.fill('[data-tax=reconsider] [data-k=tx_reconsider_why]','دلیل آزمون');
+ await page.locator('[data-a=taxreconsider]').click();
+ await page.waitForFunction(()=>currentCase()?.taxReconsider&&!r4Saving);
+ assert.equal((await state(app,owner)).cases.find(c=>c.id==='tax-fail').taxReconsider.tx_reconsider_why,'دلیل آزمون');
+ const again=(await state(app,owner)).cases.find(c=>c.id==='tax-fail').version;
+ assert.equal((await patch(app,owner,'cases','tax-fail',again,appeal)).statusCode,403);
  for(const id of ['tax-pass','tax-fail','tax-prelim']){
   await page.evaluate(cid=>go('case',{c:cid}),id);
   await page.waitForFunction(cid=>currentCase()?.id===cid,id);

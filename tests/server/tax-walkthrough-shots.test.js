@@ -79,7 +79,7 @@ test('walkthrough screenshots, scroll, and separate-lane smoke',async t=>{
  addAccount(app.db,{id:'admin',username:'admin',kind:'admin',role:'admin',name:'admin',passwordHash:hash,data:{},...terms});
  addAccount(app.db,{id:'fresh',username:'freshco',kind:'user',role:'sub',name:'شرکت تعهد',passwordHash:hash,data:{s2:1,reg:{name:'شرکت تعهد'},s2d:{nat_id:'10101234567',ceo:[['مدیر تعهد','0012345678']]}},...terms});
  addAccount(app.db,{id:'commit',username:'commitco',kind:'user',role:'sub',name:'شرکت هویت',passwordHash:hash,data:{s2:1,reg:{name:'شرکت هویت'},s2d:{nat_id:'10101234567',ceo:[['مدیر هویت','0012345678']]}},...terms});
- addAccount(app.db,{id:'ready',username:'readyco',kind:'user',role:'sub',name:'شرکت آماده',passwordHash:hash,data:{s2:1,s2d:{nat_id:'10101234567',ceo:[['مدیر آماده','0012345678']],eco_reg:'خیر',tech_need:'خیر',ind4:'خیر'},taxPrep:readyPrep()},...terms});
+ addAccount(app.db,{id:'ready',username:'readyco',kind:'user',role:'sub',name:'شرکت آماده',passwordHash:hash,data:{s2:1,mand:{inv:1},s2d:{nat_id:'10101234567',ceo:[['مدیر آماده','0012345678']],eco_reg:'خیر',tech_need:'خیر',ind4:'خیر'},taxPrep:readyPrep()},...terms});
  addAccount(app.db,{id:'imported',username:'importco',kind:'user',role:'sub',name:'شرکت واردشده',passwordHash:hash,data:{s2:1,reg:{name:'شرکت واردشده'},s2d:{nat_id:'10101234567',eco_reg:'خیر',tech_need:'خیر',ind4:'خیر'}},...terms});
  addAccount(app.db,{id:'taxstaff',username:'taxstaff',kind:'staff',role:'unit',name:'کارشناس اعتبار',passwordHash:hash,data:{perm:{tax:'expert'}},...terms});
  const owner=await session(app,'freshco');
@@ -166,7 +166,7 @@ test('walkthrough screenshots, scroll, and separate-lane smoke',async t=>{
  await readyPage.waitForTimeout(400);
  findings.w20.push({service:'need',view:await readyPage.evaluate(()=>S.v),case:await readyPage.evaluate(()=>currentCase()?.svc||null),form:await readyPage.locator('.frm').count()});
  await readyPage.evaluate(()=>go('dash'));
- await readyPage.locator('[data-a=start][data-s=inv]').click();
+ await readyPage.locator('[data-a=start][data-s=inv]').first().click();
  await readyPage.waitForTimeout(400);
  findings.w20.push({service:'inv',view:await readyPage.evaluate(()=>S.v),case:await readyPage.evaluate(()=>currentCase()?.svc||null),form:await readyPage.locator('.frm').count()});
  await fs.writeFile(path.join(shots,'verify.json'),JSON.stringify(findings,null,2));

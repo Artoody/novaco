@@ -42,7 +42,7 @@ module.exports=async function runTax(browser){
   assert.ok(await page.locator('.act [data-fk=tx_imgs] input').count());
   assert.ok(await page.locator('.act [data-fk=tx_id_card] input').count());
   assert.equal(await page.locator('.act [data-asset="commitment-letter-band-b.docx"]').count(),0);
-  assert.equal(await page.locator('.act [data-fk=tx_contract] input').count(),0);
+  assert.equal(await page.locator('.act [data-fk=tx_contract] input').count(),1);
   return page.evaluate(()=>currentCase().id);
  };
 
@@ -134,8 +134,7 @@ module.exports=async function runTax(browser){
  await page.screenshot({path:path.join(shots,'costs-1280.png'),fullPage:true});
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:path.join(shots,'costs-390.png'),fullPage:true});
- assert.match(await page.locator('details.depr tbody tr').nth(3).innerText(),/۱۵ سال/);
- assert.match(await page.locator('details.depr tbody tr').nth(3).locator('td').nth(2).evaluate(td=>getComputedStyle(td,'::before').content),/مستقیم به سال/);
+ assert.match(await page.locator('details.depr').innerText(),/معمولاً ۱۰ درصد/);
  await login('taxnone');
  await page.click('[data-a=start][data-s=tax]');
  await page.screenshot({path:path.join(shots,'dashboard-390.png'),fullPage:true});

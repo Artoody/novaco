@@ -240,8 +240,7 @@ module.exports = async function runR3(browser) {
     assert.equal(await guide.evaluate(trl=>!!(trl.compareDocumentPosition(document.querySelector('.act [data-fk=tx_wbs]'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
     const expense=await create('tax','r3co','t24');
     await goto(expense,'r3co');
-    assert.match(await page.locator('.act details.depr').innerText(),/نزولی به درصد/);
-    assert.equal(await page.locator('.act details.depr tbody tr').count(),8);
+    assert.match(await page.locator('.act details.depr').innerText(),/معمولاً ۱۰ درصد/);
     await act('fill').click();
     const body=page.locator('.act [data-fk=txc_0]');
     await body.locator('[data-a=addrow]').click();
@@ -279,6 +278,9 @@ module.exports = async function runR3(browser) {
     await page.locator('[data-k=reg_city]').selectOption('@manual');
     await page.locator('[data-fk=reg_city] [data-city-text]').fill('شهر خارج از فهرست');
     assert.equal(await page.evaluate(()=>readF(document.querySelector('.frm')).reg_city),'شهر خارج از فهرست');
+    await page.locator('[data-a=start][data-s=inv]').click();
+    assert.match(await page.locator('.toast').last().innerText(),/سرمایه‌گذاری بعد از تکمیل/);
+    await page.evaluate(()=>{U().mand={...(U().mand||{}),inv:1};save()});
     await page.locator('[data-a=start][data-s=inv]').click();
     assert.equal(await state(),'i1');
     const investment=await page.evaluate(()=>currentCase().id);

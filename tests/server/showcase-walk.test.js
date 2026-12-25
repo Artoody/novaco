@@ -113,7 +113,7 @@ test('showcase roles can sign up, approve, start, review and return work',async 
  const inv=page.locator('[data-a=start][data-s=inv]');
  if(await inv.count()){
   await inv.click();
-  await page.waitForFunction(()=>currentCase()?.svc==='inv'||S.v==='case');
+  await page.waitForFunction(()=>[...document.querySelectorAll('.toast')].some(x=>x.textContent.includes('سرمایه‌گذاری بعد از تکمیل')));
  }
  await logout(page);
 

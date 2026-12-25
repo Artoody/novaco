@@ -703,11 +703,11 @@ function tx2Fallback(u,k){
  if(k==='tx_liaison_mob')return repoGet(u,'liaison_mob')||repoGet(u,'mob2')||u.reg?.mob2||undefined;
  if(k==='tx_liaison_mail')return repoGet(u,'liaison_mail')||u.reg?.liaison_mail||undefined;
 }
-function taxSecTitle(st){return {'عنوان و نحوه اجرای پروژه':'عنوان','فناوری، صنعت هدف و مدیر فنی':'فناوری','نوع پروژه، مسئله و خروجی‌ها':'مسئله','تصاویر و شماتیک محصول':'تصاویر','نوآوری، فناوری و آثار ملی':'نوآوری','شکست پروژه (WBS)':'شکست کار','اقلام هزینه‌کرد پروژه':'هزینه','ماژول‌ها و مراحل (فقط فناوری اطلاعات)':'ماژول','وضعیت مجری بیرونی':'مجری','رابط‌های فنی مجری و کارفرما':'رابط','فایل‌های مجری بیرونی':'فایل مجری'}[st]||st}
+function taxSecTitle(st){return {'عنوان و نحوه اجرای پروژه':'عنوان','فناوری، صنعت هدف و مدیر فنی':'فناوری','نوع پروژه، مسئله و خروجی‌ها':'مسئله','تصاویر و شماتیک محصول':'تصاویر','نوآوری، فناوری و آثار ملی':'نوآوری','شکست پروژه (WBS)':'شکست کار','اقلام هزینه‌کرد پروژه':'هزینه','ماژول‌ها و مراحل (الزامی برای فناوری اطلاعات)':'ماژول','وضعیت مجری بیرونی':'مجری','رابط‌های فنی مجری و کارفرما':'رابط','فایل‌های مجری بیرونی':'فایل مجری'}[st]||st}
 function paintCbsTotal(tr){
  if(!tr)return;
  const cell=i=>tr.querySelector('[data-c="'+i+'"]'),rate=cell(4),total=cell(6);
- if(rate&&!cell(0)?.disabled){const off=cell(0)?.value!==TAX_MACHINE;rate.disabled=off;if(off)rate.value='';rate.placeholder=off?'ندارد':'درصد'}
+ if(rate&&!cell(0)?.disabled){const off=cell(0)?.value!==TAX_MACHINE;rate.disabled=off;if(off)rate.value='';rate.placeholder=off?'ندارد':'معمولاً ۱۰'}
  if(total){const n=cbsRowTotal([0,1,2,3,4].map(i=>i===3?parseMoney(cell(3)?.value)||'':cell(i)?.value||''));total.value=n?fmtMoney(n):''}
 }
 const wbsMessages={level:'سطح شکست را از فهرست انتخاب کنید',duplicate:'سطح شکست تکراری است',main:'همه ستون‌ها لازم است',sub:'عنوان، درصد ارزش هزینه و شیوه تامین/تولید لازم است',trl:'S-TRL و E-TRL باید عددی از ۱ تا ۹ باشد',share:'درصد باید بین ۰ و ۱۰۰ باشد',parent:'ردیف اصلی این زیرردیف ثبت نشده است',parts:'جمع درصد زیرردیف‌ها باید با درصد ردیف اصلی برابر باشد',sum:'جمع درصد ردیف‌های اصلی باید ۱۰۰ باشد'};
@@ -1018,7 +1018,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  }
  const b=t.closest('.frm');if(b){bindCities(b);showIf(b)}});
 document.addEventListener('change',e=>{if(e.target.id==='mmode'){const online=e.target.value==='online';document.querySelectorAll('[data-meet]').forEach(el=>{el.hidden=el.dataset.meet!==(online?'online':'inperson')})}});
-document.addEventListener('input',e=>{if(e.target.id==='subq'){filterSubs();return}if(e.target.id==='taxq'||e.target.id==='taxst'){filterTax();return}if(e.target.id==='deprq'){filterDepr();return}if(e.target.id==='snm'&&invMandatory(e.target.value)){const c=$('#sinv');if(c)c.checked=true}if(e.target.classList&&e.target.classList.contains('money')){if(/[^\d/,٬]/.test(en(e.target.value)))return;const v=fmtMoney(e.target.value);if(e.target.value!==v)e.target.value=v}if(e.target.dataset&&e.target.dataset.k==='tx_cbs'&&['0','2','3','4'].includes(e.target.dataset.c))paintCbsTotal(e.target.closest('tr'))});
+document.addEventListener('input',e=>{if(e.target.id==='subq'){filterSubs();return}if(e.target.id==='taxq'||e.target.id==='taxst'){filterTax();return}if(e.target.id==='snm'&&invMandatory(e.target.value)){const c=$('#sinv');if(c)c.checked=true}if(e.target.classList&&e.target.classList.contains('money')){if(/[^\d/,٬]/.test(en(e.target.value)))return;const v=fmtMoney(e.target.value);if(e.target.value!==v)e.target.value=v}if(e.target.dataset&&e.target.dataset.k==='tx_cbs'&&['0','2','3','4'].includes(e.target.dataset.c))paintCbsTotal(e.target.closest('tr'))});
 
 const SVt=c=>SV[c.svc];
 function stepOf(c){if(!c||!SV[c.svc])return null;const legacy={call:{c15:'c15b'},need:{n11b:'n12',n17b:'xok'},tax:{t1:'t2',t13:'t17'}};const mapped=legacy[c.svc]?.[c.cur];if(mapped)c.cur=mapped;const st=SV[c.svc].st;let s=st.find(x=>x.id===c.cur);if(!s){const back=(c.vis||[]).slice().reverse().find(i=>st.some(x=>x.id===i));c.cur=back||st[0].id;s=st.find(x=>x.id===c.cur)}return s}
@@ -1034,7 +1034,7 @@ function adv(c,to,who,txt,extra){const s=stepOf(c);to=to||nextOf(c,s);if(!to){to
 function fdt(t){t=String(t==null?'':t);if(!/^\d{4}-\d\d-\d\dT/.test(t))return t;const d=new Date(t);if(isNaN(d))return t;try{return d.toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'})}catch(e){return t}}
 function caseTitle(c){const x=SVt(c).t;if(c.call){const cl=DB.calls.find(k=>k.id===c.call);return x+' — '+(cl?cl.title:'')}if(c.plan){const p=DB.plans.find(k=>k.id===c.plan);return x+' — '+(p?p.t:'')}let extra='';for(const k of Object.keys(c.d||{})){const f=c.d[k];if(f&&(f.title||f.prod_name||f.nd1_0)){extra=f.title||f.prod_name||f.nd1_0;break}}return x+(extra?' — '+extra:'')}
 const userForm=c=>Object.keys(c.d||{}).some(k=>{const s=SVt(c).st.find(x=>x.id===k);return s&&s.a==='u'&&s.k==='form'});
-function invGate(){return {ok:true}}
+function invGate(u=U()){const left=u?invMissing(DB.cases.filter(c=>c.uid===u.id),u.mand):[];return {ok:!left.length,text:left.length?'سرمایه‌گذاری بعد از تکمیل و ارسال این موارد باز می‌شود: '+left.map(k=>'«'+SV[k].t+'»').join(' و '):''}}
 const ACT={u:'شما',n:'نواکو',x:'تیم متخصصین','-':''};
 function meetUrl(v){try{const u=new URL(String(v||'').trim());return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}}
 function meetPlain(m){if(!m)return '';return '📅 '+esc(m.d)+'، ساعت '+esc(fa(String(m.tm||'').replace(/^(\d\d:\d\d)-(\d\d:\d\d)$/,'$1 تا $2')))+(m.mode==='online'?'، آنلاین':m.mode==='inperson'?'، حضوری':'')+(m.pl?'، '+esc(m.pl):'')+(m.note?' — '+esc(m.note):'')}
@@ -1073,10 +1073,17 @@ function timeline(c,admin){const cur=c.cur;const done=[],live=[],later=[];
  const foreBranches=c.svc==='fore'?steps.find(s=>s.id==='o0')?.o?.map(([,id])=>id)||[]:[];
  const choseForeBranch=cur!=='o0'&&foreBranches.some(id=>id===cur||visited.has(id));
  const keep=fbBranchSteps(c);
+ const newStart=c.svc==='tax'?steps.findIndex(s=>s.id==='t14'):-1,skipOld=newStart>0&&(cur==='t14'||visited.has('t14'))&&!visited.has('t2');
  for(const s of steps){if(s.id!==cur&&!visited.has(s.id)){
    if(ended||(keep&&!keep(s.id))||(choseForeBranch&&foreBranches.includes(s.id)))continue;
   }
   if(s.k==='end'&&s.id!==cur)continue;
+  if(s.id!==cur&&!visited.has(s.id)){
+   // Projects that start at the electronic form never pass the older onboarding steps.
+   if(s.legacy||(skipOld&&steps.indexOf(s)<newStart))continue;
+   // Applicants see only their own upcoming steps; Novaco's internal steps stay in the admin view.
+   if(!admin&&s.a!=='u'&&!(EX()&&s.a==='x'))continue;
+  }
   if(!admin&&isStaffStep(s)&&(s.priv||!['kbp','tax','fb'].includes(c.svc)||!(c.log||[]).some(l=>l.s===s.id&&(l.txt||l.file))))continue;
   const st=s.id===cur?(s.k==='end'?'end':'cur'):visited.has(s.id)?'done':'';
   const li=tlItem(c,s,st,admin);
@@ -1084,7 +1091,7 @@ function timeline(c,admin){const cur=c.cur;const done=[],live=[],later=[];
  let h='';
  if(done.length)h+='<details class="tl-done"'+(admin?' open':'')+'><summary>مراحل انجام‌شده ('+fa(done.length)+')</summary><ol class="tl">'+done.join('')+'</ol></details>';
  h+='<ol class="tl tl-live">'+live.join('')+(later[0]||'')+'</ol>';
- if(later.length>1)h+='<details class="tl-later"><summary>مراحل بعدی ('+fa(later.length-1)+')</summary><p class="note">ممکن است بر حسب درخواست و اطلاعات شما، بعضی مراحل شامل حال شما نباشد</p><ol class="tl">'+later.slice(1).join('')+'</ol></details>';
+ if(later.length>1)h+='<details class="tl-later"><summary>'+(admin?'مراحل بعدی':'گام‌های بعدی شما')+' ('+fa(later.length-1)+')</summary><p class="note">ممکن است بر حسب درخواست و اطلاعات شما، بعضی مراحل شامل حال شما نباشد</p><ol class="tl">'+later.slice(1).join('')+'</ol></details>';
  return h}
 function nextHint(c,done){const s=done||stepOf(c);if(s&&s.nx)return s.nx;if(!s||s.k==='end')return 'پرونده شما به پایان رسید.';if(s.a==='n')return 'درخواست شما برای بررسی نزد کارشناس نواکو است.';if(s.a==='u')return 'گام بعدی با شماست: '+s.t;if(s.a==='x')return 'در انتظار اقدام تیم متخصصین است.';return 'گام بعدی: '+s.t}
 function confirmSave(extra){toast('ذخیره شد. '+(extra||'اطلاعات شما ثبت شد.'))}
@@ -1574,27 +1581,7 @@ function taxInternal(v){return v==='پروژه داخلی شرکت'||v===TAX_EXE
 function taxOutsourced(v){return v==='برون‌سپاری شده / مجری بیرونی'||v===TAX_EXEC_KB||v===TAX_EXEC_UNI}
 function taxAssetSlot(name,label,short=false){return '<p class="pending'+(short?' w':'')+'" data-asset="'+esc(name)+'" data-label="'+esc(label)+'"'+(short?' data-download-only':'')+'><b>'+esc(label)+'</b>'+ (short?' — فایل در دسترس نیست.':' فایل رسمی <bdi dir="ltr">'+esc(name)+'</bdi> هنوز در سامانه نیست. تا رسیدن همان فایل، دانلود فعال نمی‌شود.')+'</p>'}
 function taxAssets(){return '<div class="tax-assets"><p class="note">نسخه قواعد فعال: الحاقیه ۱۴۰۴/۰۶/۱۷ روی دستورالعمل ۱۴۰۳/۱۱/۰۸. قواعد با تاریخ اعتبار نسخه‌بندی شده‌اند.</p>'+taxAssetSlot('outsourced-project-questionnaire.xlsx','پرسشنامه مجری بیرونی')+taxAssetSlot('depreciation-table.pdf','جدول نرخ استهلاک تجهیزات')+taxAssetSlot('regulation-band-b.pdf','آیین‌نامه بند ب')+taxAssetSlot('guideline-band-b.pdf','دستورالعمل اجرایی بند ب')+taxAssetSlot('tax-support-rules.pdf','قوانین حمایت‌های مالیاتی، شامل الحاقیه ۱۴۰۴/۰۶/۱۷')+'</div>'}
-function taxDepreciation(){
- const rows=[
-  ['موتورهای مولد نیرو و نیروگاهها', '۱۰٪', ''],
-  ['توربین‌های آب، بخار، گاز و مولد بخار (توربوژنراتورها)', '۱۰٪', ''],
-  ['کوره‌های بخار، دیگ‌های بخار و اجاق و تجهیزات مربوطه', '', '۱۵ سال'],
-  ['برج‌های خنک‌کننده و تصفیه آب و پمپ و مخزن سوخت و غیره', '', '۱۵ سال'],
-  ['موتورهای مولد و ژنراتورها تا ۳۷۵ دور در دقیقه', '۱۲٪', ''],
-  ['موتورهای مولد و ژنراتورها از ۳۷۵ تا ۷۵۰ دور در دقیقه', '۱۲٪', ''],
-  ['موتورهای مولد و ژنراتورها از ۷۵۰ دور در دقیقه بالا', '۲۰٪', ''],
-  ['ترانسفورماتورها، موتورها و تابلوهای برق و ملحقات آن و کلید و کابل و هزینه مستقیم کابل‌کشی و پایه‌ها', '۱۲٪', '']
- ];
- const heads=['شرح دارائیهای قابل استهلاک','نزولی به درصد','مستقیم به سال'];
- return '<details class="depr" open><summary>جدول نرخ استهلاک تجهیزات</summary><p class="note">هشت ردیف اول جدول استهلاک ماده ۱۵۱ برای مراجعه سریع. بقیه ردیف‌ها در فایل جدول کامل است. نرخ را خودتان در جدول هزینه، فقط برای ماشین‌آلات، وارد کنید.</p><label class="depr-search">جستجو در ردیف‌های نقل‌شده <input id="deprq" type="search" placeholder="شرح دارایی"></label><div class="tax-scroll"><table class="tax-table" data-depr="subset"><caption>شرح دارائیهای قابل استهلاک — هشت ردیف نقل‌شده</caption><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
-  rows.map(r=>'<tr data-depr-row>'+r.map((cell,i)=>'<td data-label="'+heads[i]+'">'+(cell?esc(cell):'')+'</td>').join('')+'</tr>').join('')+
-  '</tbody></table></div><p id="deprempty" class="muted" hidden>ردیفی با این جستجو در نقل‌شده‌ها پیدا نشد.</p>'+taxAssetSlot('depreciation-table.pdf','جدول کامل')+'</details>';
-}
-function filterDepr(){
- const q=($('#deprq')&&$('#deprq').value||'').trim();
- let n=0;document.querySelectorAll('[data-depr-row]').forEach(tr=>{tr.hidden=!!(q&&!(tr.textContent||'').includes(q));if(!tr.hidden)n++});
- const empty=$('#deprempty');if(empty)empty.hidden=n!==0;
-}
+function taxDepreciation(){return '<details class="depr" open><summary>نرخ استهلاک تجهیزات</summary><p class="note">نرخ استهلاک را شرکت تعیین می‌کند و معمولاً ۱۰ درصد است. نرخ هر دارایی در جدول رسمی ماده ۱۵۱ آمده است.</p>'+taxAssetSlot('depreciation-table.pdf','جدول کامل استهلاک')+'</details>'}
 function taxWalkFiles(value,ids){
  if(typeof value==='string'&&(blobOf(value)||/^file-/.test(value)))ids.push(value);
  else if(Array.isArray(value))value.forEach(item=>taxWalkFiles(item,ids));
@@ -1704,7 +1691,7 @@ function taxAllocCell(c,which){
 }
 function taxAllocOpen(c){return (c.vis||[]).includes('t23')||['t24','t26','t27','t29','t30','xok'].includes(c.cur)}
 function taxEvalResult(c){const v=c&&c.d&&c.d.t20;return v?(v.tx5_result||v.tx5_2||''):''}
-function taxEvalOpen(c){return false}
+function taxEvalOpen(c){return c.d?.t20?.tx5_result==='عدم تایید'&&stepOf(c)?.k!=='end'}
 function taxExtraForms(c,admin){
  if(!c||c.svc!=='tax')return '';
  let h='';
@@ -1760,7 +1747,7 @@ function V_dash(){const u=U(),l=lvl(u.pts||0),p=u.prof||{};
   else if(k==='fore'&&my.length)btn='<button class="cta" data-a="case" data-c="'+esc(my[0].id)+'">مشاهده درخواست</button>';
   else if(k==='need'&&open.length)btn='<button class="cta" data-a="start" data-s="need">ادامه درخواست</button><button class="gh" data-a="neednew">درخواست جدید</button>';
   else if(k==='kbp'){const active=my.filter(c=>!['xok','xrej'].includes(c.cur)).sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))||String(a.id).localeCompare(String(b.id)));btn=active.length?'<button class="cta" data-a="case" data-c="'+esc(active[0].id)+'">ادامه پرونده فعال</button>':'<button class="cta" data-a="start" data-s="kbp">'+(my.length?'درخواست جدید':'شروع')+'</button>'}
-  else btn='<button class="cta" data-a="start" data-s="'+k+'">'+(my.length?'درخواست جدید':'شروع')+'</button>';
+  else btn=(k==='inv'&&!invGate(u).ok?'<p class="note" data-inv-lock>'+esc(invGate(u).text)+'</p>':'')+'<button class="cta" data-a="start" data-s="'+k+'">'+(my.length?'درخواست جدید':'شروع')+'</button>';
   h+='<div class="svc">'+mimg(SVC_IMG[k],'ico','')+'<b>'+sv.t+'</b><p>'+(sv.d||'')+'</p>'+(st?'<small>'+st+'</small>':'')+my.map(c=>'<button class="row" data-a="case" data-c="'+c.id+'"><span>'+esc(caseTitle(c))+'</span><em>'+esc(pubStepTitle(c))+'</em></button>').join('')+btn+'</div>'}
  h+='</div>';const oth=DB.cases.filter(c=>fbParticipant(c,u.id)&&SV[c.svc]&&SV[c.svc].hide);
  if(oth.length)h+='<h3>سایر پرونده‌ها</h3><div class="svcs"><div class="svc">'+oth.map(c=>'<button class="row" data-a="case" data-c="'+c.id+'"><span>'+esc(caseTitle(c))+'</span><em>'+esc(pubStepTitle(c))+'</em></button>').join('')+'</div></div>';
@@ -1877,7 +1864,7 @@ function s2Page(second){
  section.scrollIntoView({block:'start'});
 }
 function s2ExtraDone(u){if(u?.s2x)return true;const d=u?.s2d||{};return FORMS.regs2.s.slice(S2_INITIAL).every(sec=>sec[2].every(f=>{if(!String(f[3]||'').includes('*')||f[1]==='h')return true;if(f[5]){const [pk,pv]=f[5].split('=');if(!String(pv).split('|').includes(d[pk]))return true}const v=d[f[4]];return Array.isArray(v)?v.flat(Infinity).some(Boolean):!!String(v??'').trim()}))}
-function V_s2gate(){const u=U(),extra=!!S.s2extra;return '<section class="box '+(u.role==='sub'?(S.second||extra?'s2pages later':'s2pages'):'')+'"><h2>'+(extra?'اطلاعات تکمیلی':'اطلاعات شرکت')+'</h2>'+intentNote()+'<p class="note">'+(extra?'این بخش اختیاری است و دسترسی به خدمات را تغییر نمی‌دهد.':'هشت بخش اول برای شروع خدمات لازم است. اطلاعات تکمیلی بعداً قابل تکمیل است.')+'</p>'+formHTML('regs2',S.draft||u.s2d||u.s2dr||{},null,{user:u,lock:true})+'<div class="bar">'+(u.role==='sub'&&!extra?'<button class="cta" data-a="s2next">بعدی</button><button class="gh" data-a="s2prev">قبلی</button>':'')+'<button class="cta" data-a="s2save">'+(extra?'ذخیره اطلاعات تکمیلی':'ذخیره و ادامه')+'</button>'+FILL_BTN+''+(u.role==='sub'&&!extra?'<button class="gh" data-a="start" data-s="inv">درخواست سرمایه‌گذاری</button>':'')+(extra?'<button class="gh" data-a="dash">بازگشت</button>':'<button class="gh" data-a="out">خروج</button>')+'</div></section>'}
+function V_s2gate(){const u=U(),extra=!!S.s2extra;return '<section class="box '+(u.role==='sub'?(S.second||extra?'s2pages later':'s2pages'):'')+'"><h2>'+(extra?'اطلاعات تکمیلی':'اطلاعات شرکت')+'</h2>'+intentNote()+'<p class="note">'+(extra?'این بخش اختیاری است و دسترسی به خدمات را تغییر نمی‌دهد. با تکمیل آن ۲۰ امتیاز می‌گیرید.':'هشت بخش اول برای شروع خدمات لازم است. اطلاعات تکمیلی بعداً قابل تکمیل است.')+'</p>'+formHTML('regs2',S.draft||u.s2d||u.s2dr||{},null,{user:u,lock:true})+'<div class="bar">'+(u.role==='sub'&&!extra?'<button class="cta" data-a="s2next">بعدی</button><button class="gh" data-a="s2prev">قبلی</button>':'')+'<button class="cta" data-a="s2save">'+(extra?'ذخیره اطلاعات تکمیلی':'ذخیره و ادامه')+'</button>'+FILL_BTN+''+(u.role==='sub'&&!extra?'<button class="gh" data-a="start" data-s="inv">درخواست سرمایه‌گذاری</button>':'')+(extra?'<button class="gh" data-a="dash">بازگشت</button>':'<button class="gh" data-a="out">خروج</button>')+'</div></section>'}
 function V_wait(){const u=U();const rej=u&&(u.role==='fac'?u.fst==='rej':u.ast==='rej');const rn=rej&&(u.role==='fac'?u.fnote:u.anote);if(rej)return '<section class="box"><h2>حساب شما تأیید نشد</h2>'+intentNote()+'<p>کارشناس نواکو ثبت‌نام شما را تأیید نکرد.'+(rn?' دلیل: '+esc(rn):'')+' برای پیگیری با پشتیبانی نواکو تماس بگیرید.</p><div class="res">'+dumpUser(u)+'</div>'+(u.role==='fac'?'<button class="cta" data-a="prof">اصلاح اطلاعات و ارسال مجدد</button>':'')+'<button class="gh" data-a="out">خروج</button></section>';return '<section class="box"><h2>در انتظار تأیید نواکو</h2>'+intentNote()+'<p>اطلاعات شما ثبت شد. پس از تأیید کارشناس نواکو به خدمات دسترسی پیدا می‌کنید.</p><div class="res">'+dumpUser(u)+'</div>'+(u.role==='fac'?'<button class="gh" data-a="calls">مشاهده فراخوان‌ها</button>':'')+'<button class="gh" data-a="out">خروج</button></section>'}
 function dsheetVal(x){const b=blobOf(x);if(b)return fileA(b);if(Array.isArray(x))return esc(JSON.stringify(x).slice(0,180));return esc(fa(String(x==null?'':x)))}
 function tbFieldFor(key){for(const fid of Object.keys(FORMS)){const f=fields(fid).find(x=>x[4]===key&&x[1]==='tb');if(f)return f}return null}
@@ -2418,7 +2405,7 @@ const A={
  },
  taxnew:()=>{const u=U();if(!taxReady(u))return go('taxonboard');const c=caseNew(u.id,'tax');go('case',{c:c.id})},
  taxalloc2:()=>{const c=currentCase(),box=$('.frm[data-f=txAlloc2]'),v=box&&check(box);if(!c||!v||!fbParticipant(c,ME)||!taxAllocOpen(c))return;c.taxAlloc2=v;save();toast('تخصیص دوم ثبت شد');render()},
- taxreconsider:()=>{return},
+ taxreconsider:()=>{const c=currentCase(),box=$('.frm[data-f=txReconsider]'),v=box&&check(box);if(!c||!v||!fbParticipant(c,ME)||c.taxReconsider||!taxEvalOpen(c))return;c.taxReconsider=v;save();toast('درخواست تجدید نظر ثبت شد');render()},
  taxdecide:async e=>{
   if(ME!=='admin'&&!canEdit('tax'))return;
   const u=DB.users.find(x=>x.id===e.dataset.u);if(!u||!u.taxPrep||u.taxPrep.commitmentStatus!=='submitted')return;
@@ -2491,7 +2478,7 @@ const A={
  profsave:()=>{const u=U(),v=check($('.frm'));if(!v)return;u.prof=u.prof||{};u.prof.d=v;u.prof.done=1;u.prof.s1=1;u.prof.s2=1;remember(u,v,'پروفایل',false);if(u.role==='fac'){u.fst='wait';notify('admin','بررسی ثبت‌نام',u.name);pts(u,40,'تکمیل پروفایل');save();confirmSave('درخواست شما برای بررسی نزد کارشناس نواکو است');return go('wait')}pts(u,40,'تکمیل پروفایل');save();confirmSave('پروفایل شما به‌روز شد');go('dash')},
  callprof:()=>{const u=U(),v=check($('.frm'));if(!v)return;u.prof=u.prof||{};u.prof.d=Object.assign(u.prof.d||{},v);u.prof.done=1;u.prof.s2=1;remember(u,v,'پروفایل فراخوان',false);save();confirmSave('اکنون می‌توانید در فراخوان‌ها اعلام آمادگی کنید');go('calls',{selected:S.selected})},
  neednew:()=>A.start({dataset:{s:'need',new:'1'}}),
- start:e=>{const u=U(),k=e.dataset.s;if(!u||!ACCESS[u.role]?.includes(k))return toast('این خدمت برای حساب شما در دسترس نیست');if((u.role==='kb'||u.role==='nkb')&&(u.ast==='wait'||u.ast==='rej'))return toast(u.ast==='wait'?'ثبت درخواست پس از تأیید اطلاعات اولیه شرکت توسط نواکو امکان‌پذیر است':'اطلاعات اولیه شرکت تأیید نشده است. پس از اصلاح و ارسال دوباره می‌توانید درخواست ثبت کنید');if(k==='tax'){if(!taxBranchDone(u))return go('taxonboard');if(!(u.taxPrep&&u.taxPrep.profileDone))return go('taxprofile');return go(taxReady(u)?'taxlist':'taxonboard')}
+ start:e=>{const u=U(),k=e.dataset.s;if(!u||!ACCESS[u.role]?.includes(k))return toast('این خدمت برای حساب شما در دسترس نیست');if((u.role==='kb'||u.role==='nkb')&&(u.ast==='wait'||u.ast==='rej'))return toast(u.ast==='wait'?'ثبت درخواست پس از تأیید اطلاعات اولیه شرکت توسط نواکو امکان‌پذیر است':'اطلاعات اولیه شرکت تأیید نشده است. پس از اصلاح و ارسال دوباره می‌توانید درخواست ثبت کنید');if(k==='inv'&&!invGate(u).ok)return toast(invGate(u).text);if(k==='tax'){if(!taxBranchDone(u))return go('taxonboard');if(!(u.taxPrep&&u.taxPrep.profileDone))return go('taxprofile');return go(taxReady(u)?'taxlist':'taxonboard')}
  if(k==='fore'||(k==='need'&&!e.dataset.new)){
   const existing=DB.cases.find(c=>c.uid===u.id&&c.svc===k&&(k==='fore'||stepOf(c)?.k!=='end'));
   if(existing)return go('case',{c:existing.id});
@@ -2595,7 +2582,7 @@ const A={
  newsub:()=>{if(ME!=='admin')return;const n=$('#snm').value.trim(),c=en($('#scd').value),p=en($('#spw').value);if(!n||!c||!p)return toast('هر سه مورد لازم است');if(DB.subs.some(s=>s.code===c)){showSubCodeConflict($('#scd'));return toast(subCodeExistsMessage)}DB.subs.push({name:n,code:c,pw:p,uid:null,used:0,fore:!!$('#sfore')?.checked,inv:!!$('#sinv')?.checked,kbp:!!$('#skbp')?.checked,tax:!!$('#stax')?.checked});save();render()},
  s2next:()=>{if(check($('.frm'),true))s2Page(true)},
  s2prev:()=>s2Page(false),
- s2save:()=>{const u=U(),v=check($('.frm'));if(!v)return;if(u.role==='sub'){for(const k of ['fin_y1','fin_y2']){if(!pdfOrZipFile(v[k])){const d=$('.fld[data-fk="'+k+'"]');if(d){d.classList.add('bad');const er=d.querySelector('.er');if(er)er.textContent='فایل باید PDF یا ZIP باشد'}return toast('فایل باید PDF یا ZIP باشد')}}if(v.eco_reg==='بله'&&v.eco_reg_file&&!/\.(pdf|png|jpe?g|webp)$/i.test((blobOf(v.eco_reg_file)||{}).n||''))return toast('فایل آیین‌نامه باید PDF یا تصویر باشد')}S.draft=v;u.s2d={...(u.s2d||{}),...v};u.s2=1;u.s2x=s2ExtraDone({s2d:u.s2d})?1:0;u.prof=u.prof||{};u.prof.s2=1;remember(u,u.s2d,'اطلاعات شرکت',false);if(!S.s2extra)pts(u,30,'اطلاعات شرکت');if(u.role==='kb'||u.role==='nkb'){u.ast='wait';notify('admin','بررسی ثبت‌نام',u.name);save();confirmSave('درخواست شما برای بررسی نزد کارشناس نواکو است');return go('wait')}save();confirmSave(S.s2extra?'اطلاعات تکمیلی ذخیره شد.':'اکنون می‌توانید خدمات داشبورد را شروع کنید');go('dash')},
+ s2save:()=>{const u=U(),v=check($('.frm'));if(!v)return;if(u.role==='sub'){for(const k of ['fin_y1','fin_y2']){if(!pdfOrZipFile(v[k])){const d=$('.fld[data-fk="'+k+'"]');if(d){d.classList.add('bad');const er=d.querySelector('.er');if(er)er.textContent='فایل باید PDF یا ZIP باشد'}return toast('فایل باید PDF یا ZIP باشد')}}if(v.eco_reg==='بله'&&v.eco_reg_file&&!/\.(pdf|png|jpe?g|webp)$/i.test((blobOf(v.eco_reg_file)||{}).n||''))return toast('فایل آیین‌نامه باید PDF یا تصویر باشد')}S.draft=v;u.s2d={...(u.s2d||{}),...v};u.s2=1;u.s2x=s2ExtraDone({s2d:u.s2d})?1:0;u.prof=u.prof||{};u.prof.s2=1;remember(u,u.s2d,'اطلاعات شرکت',false);if(!S.s2extra)pts(u,30,'اطلاعات شرکت');if(u.s2x&&!(u.plog||[]).some(p=>p.why==='تکمیل اطلاعات تکمیلی'))pts(u,20,'تکمیل اطلاعات تکمیلی');if(u.role==='kb'||u.role==='nkb'){u.ast='wait';notify('admin','بررسی ثبت‌نام',u.name);save();confirmSave('درخواست شما برای بررسی نزد کارشناس نواکو است');return go('wait')}save();confirmSave(S.s2extra?'اطلاعات تکمیلی ذخیره شد.':'اکنون می‌توانید خدمات داشبورد را شروع کنید');go('dash')},
  s2extra:()=>go('s2gate',{s2extra:1,second:1,draft:U()?.s2d||{}}),
  userok:e=>{if(ME!=='admin')return;const u=DB.users.find(x=>x.id===e.dataset.u);if(!u)return;if(u.role==='fac')u.fst='ok';else u.ast='ok';notify(u.id,'نتیجه بررسی ثبت‌نام','حساب شما تأیید شد.',undefined,'account');save();toast('تأیید شد');render()},
  uask:e=>{if(ME!=='admin')return;const id=e.dataset.u,k=e.dataset.k,bar=e.closest('.apv-bar');if(!bar)return;const ok=k==='userok';bar.classList.add('ask');bar.innerHTML='<p class="q">'+(ok?'آیا از تأیید این کاربر مطمئن هستید؟':'آیا از رد این کاربر مطمئن هستید؟')+'</p>'+(ok?'':'<textarea class="rn" rows="2" placeholder="دلیل رد (اختیاری؛ برای کاربر ارسال می‌شود)"></textarea>')+'<div class="btns"><button class="'+(ok?'cta':'cta bad')+' sm" data-a="'+k+'" data-u="'+esc(id)+'">'+(ok?'بله، تأیید شود':'بله، رد شود')+'</button><button class="gh sm" data-a="uback" data-u="'+esc(id)+'">انصراف</button></div>'},
@@ -2667,7 +2654,7 @@ const r4Message={
  file_too_large:'حجم فایل بیش از حد مجاز است.',
  upload_quota_exceeded:'سهمیه بارگذاری این حساب پر شده است.',
  file_required:'فایلی انتخاب نشده است.',
- appeal_not_eligible:'درخواست تجدید نظر تا تأیید کارفرما غیرفعال است.', identity_locked:'هویت شرکت از حساب کاربری خوانده می‌شود و قابل جایگزینی نیست.', form_required:'ارسال انجام نشد. پاسخ‌های این مرحله کامل نیست و پرونده در همان مرحله مانده است.', required_form_field:'فیلدهای الزامی را تکمیل کنید', invalid_option:'گزینه انتخاب‌شده در فهرست مجاز نیست',
+ appeal_not_eligible:'درخواست تجدید نظر فقط پس از ثبت نتیجه «عدم تایید» و یک‌بار ممکن است.', investment_locked:'سرمایه‌گذاری بعد از تکمیل و ارسال «اعتبار مالیاتی» و «مسیر دانش‌بنیان شدن» باز می‌شود.', identity_locked:'هویت شرکت از حساب کاربری خوانده می‌شود و قابل جایگزینی نیست.', form_required:'ارسال انجام نشد. پاسخ‌های این مرحله کامل نیست و پرونده در همان مرحله مانده است.', required_form_field:'فیلدهای الزامی را تکمیل کنید', invalid_option:'گزینه انتخاب‌شده در فهرست مجاز نیست',
  missing_answer:'یکی از پاسخ‌های الزامی اطلاعات شرکت خالی است.', missing_conditional_answer:'پاسخ وابسته به سؤال قبلی را کامل کنید.', missing_file:'یکی از فایل‌های الزامی بارگذاری نشده است.', financial_pdf_or_zip:'فایل باید PDF یا ZIP باشد',
  service_unavailable:'این خدمت برای حساب شما در دسترس نیست', approval_required:'ثبت درخواست پس از تأیید اطلاعات اولیه شرکت توسط نواکو امکان‌پذیر است', profile_required:'ابتدا اطلاعات شرکت را تکمیل کنید'
 };

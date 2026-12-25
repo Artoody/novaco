@@ -66,7 +66,8 @@ header.pub{border-radius:999px}
 .cta.ok{background:var(--ok);border-color:var(--ok)}
 /* surfaces */
 .box,.card,.act,aside{background:rgba(255,255,255,.9);border-color:var(--line);border-radius:24px;box-shadow:var(--sh)}
-.act{border-top:0;position:relative;overflow:hidden}
+.act{border-top:0;position:relative;overflow:hidden;overflow:clip}
+/* clip, not hidden: the section menu must stay visible while a long form scrolls */
 .act::before{content:'';position:absolute;inset-inline:0;top:0;height:4px;background:linear-gradient(90deg,var(--royal),var(--egypt),var(--steel))}
 .act.adm::before{background:linear-gradient(90deg,var(--steel),var(--celadon))}
 .act.wait{background:linear-gradient(160deg,#FFFFFF,#F1F7F4)}.act.wait::before{background:var(--celadon)}

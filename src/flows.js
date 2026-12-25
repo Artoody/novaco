@@ -7,6 +7,13 @@ const CALL_RESERVE='پروپوزال ارائه شده توسط شرکت شما�
 // kinds: form, meet, do, dec (options), video, team, review (dec + expert scoring), pick (choose executors), chat (ticket loop), end
 const ROLES={sub:'شرکت تابعه اهداف',kb:'شرکت دانش‌بنیان',nkb:'شرکت غیر دانش‌بنیان',fac:'عضو هیئت علمی',support:'پشتیبان'};
 // access matrix — from «دسترسی‌ها.xlsx»
+// Investment opens after the company has filled in tax credit and the knowledge-based path (meeting of 20 Dec 2026).
+// A company that Novaco marked «سرمایه‌گذاری الزامی» can start at once.
+function invMissing(cases,mand){
+ if(mand&&mand.inv)return [];
+ const sent=(svc,step)=>(cases||[]).some(c=>c.svc===svc&&c.d&&c.d[step]);
+ return [!sent('tax','t14')&&'tax',!sent('kbp','k7')&&'kbp'].filter(Boolean);
+}
 const ACCESS={sub:['kbp','fore','fb','tax','inv','need','plans'],kb:['call','fore','fb','tax','need','plans'],nkb:['kbp','fore','tax','need'],fac:['call']};
 const SV={
 call:{t:'فراخوان‌ها',d:'پروژه‌هایی که نواکو اعلام می‌کند؛ شرکت اعلام آمادگی می‌کند، پروپوزال می‌فرستد و در صورت پذیرش به قرارداد می‌رسد.',st:[
@@ -191,7 +198,7 @@ fore:{t:'آینده‌پژوهی',d:'تدوین سند آینده‌پژوهی �
  ['o3','n','do','پژوهش و تدوین سند توسط تیم نواکو'],
  ['o4','n','form','تحویل سند آینده‌پژوهی و نقشه راه',{f:'rep'}],
  ['xok','-','end','نتیجه تحویل شد']]},
-inv:{t:'سرمایه‌گذاری',d:'معرفی طرح برای بررسی سرمایه‌گذاری اهداف؛ ویژه شرکت‌های تابعه و بدون پیش‌نیاز قابل شروع است.',st:[
+inv:{t:'سرمایه‌گذاری',d:'معرفی طرح برای بررسی سرمایه‌گذاری اهداف؛ ویژه شرکت‌های تابعه، پس از تکمیل اعتبار مالیاتی و مسیر دانش‌بنیان شدن.',st:[
  ['i1','u','form','پرسشنامه معرفی طرح سرمایه‌گذاری',{f:'inv'}],
  ['i1x','n','form','بخش اختصاصی واحد سرمایه‌گذاری نواکو (بررسی کارشناس)',{f:'invx'}],
  ['i2','n','dec','بررسی اولیه پرونده سرمایه‌گذاری',{o:[['کامل است، ادامه به غربالگری ثانویه','i2b'],['اطلاعات ناقص است، برگردد به متقاضی','i1'],['طرح رد شود','xrej']]}],

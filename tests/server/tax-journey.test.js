@@ -169,12 +169,12 @@ test('API browser journey follows both onboarding branches through staff review'
    await page.locator('.act [data-k=tx_scale][value="مطالعاتی"]').check();
    await page.selectOption('.act [data-k=tx_trl_s]','3');
    await page.locator('.act [data-k=tx_start]').click();
-   await page.locator('[data-a=calmonth][data-m="1"]').click();
-   assert.match(await page.locator('.act [data-k=tx_start]').inputValue(),/^[۰-۹]{4}\/۰۱$/);
+   await page.locator('[data-a=calday][data-d="1"]').first().click();
+   assert.match(await page.locator('.act [data-k=tx_start]').inputValue(),/^[۰-۹]{4}\/[۰-۹]{2}\/۰۱$/);
    await page.selectOption('.act [data-k=tx_trl_e]','4');
    await page.locator('.act [data-k=tx_end]').click();
-   await page.locator('[data-a=calmonth][data-m="6"]').click();
-   assert.match(await page.locator('.act [data-k=tx_end]').inputValue(),/^[۰-۹]{4}\/۰۶$/);
+   await page.locator('[data-a=calday][data-d="1"]').first().click();
+   assert.match(await page.locator('.act [data-k=tx_end]').inputValue(),/^[۰-۹]{4}\/[۰-۹]{2}\/۰۱$/);
    const costs=page.locator('.act [data-fk=tx_cbs] tr').nth(1).locator('input,select');
    await costs.nth(0).selectOption('ماشین‌آلات و تجهیزات آزمایشگاهی');
    await costs.nth(2).fill('6');await costs.nth(3).fill('1000000000');
@@ -317,8 +317,7 @@ test('API browser journey follows both onboarding branches through staff review'
  await legacy.page.waitForSelector('details.depr');
  await legacy.page.waitForFunction(()=>!document.querySelector('.toast'));
  await legacy.page.screenshot({path:path.join(shots,'costs-390.png'),fullPage:true});
- assert.match(await legacy.page.locator('details.depr tbody tr').nth(3).innerText(),/۱۵ سال/);
- assert.match(await legacy.page.locator('details.depr tbody tr').nth(3).locator('td').nth(2).evaluate(td=>getComputedStyle(td,'::before').content),/مستقیم به سال/);
+ assert.match(await legacy.page.locator('details.depr').innerText(),/معمولاً ۱۰ درصد/);
  const download=legacy.page.locator('[data-asset="depreciation-table.pdf"] a');
  await download.waitFor();
  const [file]=await Promise.all([legacy.page.waitForEvent('download'),download.click()]);

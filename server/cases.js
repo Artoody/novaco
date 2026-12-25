@@ -84,6 +84,10 @@ function insertCase(db,a,record) {
   const svc=data.svc;
   let cur=SV[svc].st[0].id;
   if(svc==='tax'){check(taxReadyAccount(db,a),403,'tax_onboarding_required');cur='t14'}
+  if(svc==='inv'){
+    const own=db.prepare("SELECT svc,data FROM cases WHERE owner_id=? AND svc IN ('tax','kbp')").all(a.id).map(r=>({svc:r.svc,d:decode(r.data).d}));
+    check(!policy.invMissing(own,decode(a.data).mand).length,403,'investment_locked');
+  }
   if(svc==='fore')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='fore'").get(a.id),409,'duplicate_foresight');
   if(svc==='kbp')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='kbp' AND cur NOT IN ('xok','xrej')").get(a.id),409,'duplicate_kbp');
   check(data.uid===a.id && data.cur===cur && record.version===0);
@@ -339,7 +343,11 @@ function updateCase(db,a,row,record) {
   }
   if(delta.taxReconsider){
     check(row.svc==='tax'&&a.id===row.owner_id);
-    check(false,403,'appeal_not_eligible');
+    // Appeal only after a recorded rejection, once per case.
+    check(data.d?.t20?.tx5_result==='عدم تایید'&&!data.taxReconsider&&stepOf('tax',row.cur)?.k!=='end',403,'appeal_not_eligible');
+    verifyForm('txReconsider',delta.taxReconsider);bindFiles(db,a,row,delta.taxReconsider);data.taxReconsider=delta.taxReconsider;
+    actionText=actionText||'درخواست تجدید نظر ثبت شد';
+    for(const staff of staffAssigned(db,row))inbox(db,staff.id,{title:SV.tax.t,text:'درخواست تجدید نظر ثبت شد',caseId:row.id});
   }
   if(reveal)actionText='اطلاعات رمزگذاری‌شده مشاهده شد';
   if(orderNote)actionText='درخواست ثبت شد';

@@ -219,7 +219,11 @@ function applyAccount(db,a,record) {
     for(const key of ['reg','s2d','s2dr','prof'])if(Object.hasOwn(next,key)){
       check(object(next[key]));current[key]=next[key];
     }
-    if(Object.hasOwn(next,'s2x'))current.s2x=next.s2x?1:0;
+    if(Object.hasOwn(next,'s2x')){
+      const why='تکمیل اطلاعات تکمیلی';
+      if(next.s2x&&!current.s2x&&!(current.plog||[]).some(p=>p.why===why))award(current,20,why);
+      current.s2x=next.s2x?1:0;
+    }
     if(next.s2===1&&object(next.s2d)&&row.role!=='fac'){if(!current.s2)award(current,30,'اطلاعات شرکت');current.s2=1}
     if(next.ast!==undefined) {
       check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&(object(next.s2d)||object(current.s2d))&&(!current.ast||['wait','rej'].includes(current.ast)));
