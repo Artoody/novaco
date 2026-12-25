@@ -33,7 +33,7 @@ function validAffidavitForm() {
     const defaults={f:file,fm:[file],tb:[['۱']],nda:'1',y:'خیر',s:String(options).split('|')[0],d:'۱۴۰۵/۰۱/۱۲'};
     return [key,defaults[type]||'1234567890'];
   }));
-  return {...answers,kb_registration_completed_on:'۱۴۰۵/۰۱/۱۲',affidavit_signed_on:'1405/1/12',reg_date:'۱۳۹۰/۰۳/۰۱'};
+  return {...answers,nat_id:'10101234567',kb_registration_completed_on:'۱۴۰۵/۰۱/۱۲',affidavit_signed_on:'1405/1/12',reg_date:'۱۳۹۰/۰۳/۰۱'};
 }
 
 test('new affidavit submissions require matching valid Jalali dates while drafts remain editable', () => {
@@ -146,7 +146,7 @@ test('form UI reports numeric input errors and hints the supported upload format
       unspecified: fileAccept('', 'فایل مورد نیاز')
     };
   });
-  assert.match(result.nationalId, /فقط باید شامل رقم/);
+  assert.match(result.nationalId, /باید ۱۱ رقم/);
   assert.match(result.postal, /۱۰ رقمی/);
   assert.match(result.table, /مقدار عددی/);
   assert.equal(result.finance, '.pdf,.zip');

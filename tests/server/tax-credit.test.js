@@ -302,7 +302,7 @@ test('a returned legacy commitment resubmits and another case cannot reuse its f
  fixture('commit-b','ready','t6');
  const fileA=(await upload(cookies.ready,'a.pdf','application/pdf',Buffer.from('%PDF-1.0\na'))).json().id;
  const fileB=(await upload(cookies.ready,'b.pdf','application/pdf',Buffer.from('%PDF-1.0\nb'))).json().id;
- const form=file=>({co_name:'ready',nat_id:'0012345678',ceo_name:'مدیر',ceo_nid:'0012345678',tx7_4:'1',tx7_5:file});
+ const form=file=>({co_name:'ready',nat_id:'10101234567',ceo_name:'مدیر',ceo_nid:'0012345678',tx7_4:'1',tx7_5:file});
  const version=async id=>(await state(cookies.ready)).cases.find(c=>c.id===id).version;
  assert.equal((await patch(cookies.ready,'cases','commit-a',await version('commit-a'),{cur:'t6b',d:{t6:{...form(fileA),co_name:'شرکت دیگر'}}})).json().error,'identity_locked');
  assert.equal((await patch(cookies.ready,'cases','commit-a',await version('commit-a'),{cur:'t6b',d:{t6:form(fileA)}})).statusCode,200);

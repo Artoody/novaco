@@ -16,8 +16,8 @@ module.exports=async function runTax(browser){
  await page.goto(url);
  await page.evaluate(()=>{
   DB.users.push(
-   {id:'taxhas',user:'taxhas',pw:'demo1234',name:'شرکت حساب‌دار',role:'sub',s2:1,prof:{done:1},repo:{co_name:{v:'شرکت حساب‌دار'},nat_id:{v:'0012345678'},ceo_name:{v:'مدیر آزمون'}}},
-   {id:'taxnone',user:'taxnone',pw:'demo1234',name:'شرکت بدون حساب',role:'sub',s2:1,prof:{done:1},repo:{co_name:{v:'شرکت بدون حساب'},nat_id:{v:'0012345678'},ceo_name:{v:'مدیر آزمون'}}}
+   {id:'taxhas',user:'taxhas',pw:'demo1234',name:'شرکت حساب‌دار',role:'sub',s2:1,prof:{done:1},repo:{co_name:{v:'شرکت حساب‌دار'},nat_id:{v:'10101234567'},ceo_name:{v:'مدیر آزمون'}}},
+   {id:'taxnone',user:'taxnone',pw:'demo1234',name:'شرکت بدون حساب',role:'sub',s2:1,prof:{done:1},repo:{co_name:{v:'شرکت بدون حساب'},nat_id:{v:'10101234567'},ceo_name:{v:'مدیر آزمون'}}}
   );
   DB.staff.push({id:'taxed',name:'کارشناس اعتبار',user:'taxed',pw:'demo1234',kind:'unit',perm:{tax:'expert'}});
   DB.cases.push({id:'cost-old',uid:'taxhas',svc:'tax',cur:'t24',vis:['t24'],log:[],d:{},meet:{},xs:{},team:[],thread:{},at:new Date().toISOString()});

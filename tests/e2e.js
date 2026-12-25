@@ -72,7 +72,7 @@ const repoKeys=await p.evaluate(()=>{
 });
 if(repoKeys.fb2.nat!=='0011111111'||repoKeys.fb2.co!=='شرکت مخزن مشترک'||!repoKeys.fb2.hint)crash('repo same-key fb2 '+JSON.stringify(repoKeys.fb2));
 if(repoKeys.fb3.nat!=='0011111111'||repoKeys.fb3.co!=='شرکت مخزن مشترک'||repoKeys.fb3.contractor)crash('repo collide/changed '+JSON.stringify(repoKeys.fb3));
-if(!repoKeys.fb3.name||!repoKeys.fb3.brand||!repoKeys.fb3.domain||repoKeys.fb3.oldName||!repoKeys.fb3.place)crash('fb3 labels '+JSON.stringify(repoKeys.fb3));
+if(!repoKeys.fb3.name||!repoKeys.fb3.brand||!repoKeys.fb3.domain||repoKeys.fb3.oldName||repoKeys.fb3.place)crash('fb3 labels '+JSON.stringify(repoKeys.fb3));
 if(!repoKeys.callKey||!repoKeys.titleGone)crash('call_title key '+JSON.stringify(repoKeys));
 res.widgets.repoKeys=1;
 const tx5=await p.evaluate(()=>{

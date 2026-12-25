@@ -27,6 +27,8 @@ function recipients(db,account,cfg) {
   // A legacy company vmob that still holds the unverified R&D number is not treated as verified.
   // Profile fields such as CEO/R&D numbers are user-editable and never used for delivery.
   const verified=verifiedMobile(account);
+  // Account setting: status messages off. Sign-in and recovery codes never use this list.
+  if(decode(account.data||'{}').smsOff===1)return [];
   return (cfg.to.ceo||cfg.to.rd)&&verified?[verified]:[];
 }
 function provider(env) {

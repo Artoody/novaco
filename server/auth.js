@@ -199,6 +199,53 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     check(good && row && !row.used_by,403,'invalid_subsidiary');
     return {name:row.name};
   });
+  // Settings: change the verified mobile. The code goes to the new number; nothing changes until it is confirmed.
+  const mobileKey=a=>a.role==='fac'?'mob':'mob2';
+  const local=value=>String(value||'').replace(/^\+98/,'0');
+  app.post('/api/account/mobile/code',async request=>{
+    const a=required(request),target=request.body?.mobile,demo=mockDelivery(env,transport);
+    check(a.kind==='user',403,'forbidden');
+    check(mobile(target),400,'invalid_mobile');
+    check(local(target)!==local(decode(a.data).vmob),409,'same_mobile');
+    rate(db,'mobile-code:'+a.id,clock(),FIVE_MINUTES,3);
+    rate(db,'otp-target:'+local(target),clock(),FIVE_MINUTES,3);
+    check(demo||transport.name==='kavenegar',503,'otp_provider_unavailable');
+    const code=String(randomInt(10000,100000));
+    if(!demo)try{await transport.otp([target],code)}catch{check(false,502,'otp_delivery_failed')}
+    db.prepare("DELETE FROM otp WHERE json_extract(binding,'$[0]')='mobile' AND json_extract(binding,'$[1]')=?").run(a.id);
+    db.prepare('INSERT INTO otp(id,binding,code_hash,expiry) VALUES (?,?,?,?)')
+      .run(id('otp'),encode(['mobile',a.id,local(target)]),otpHash('mobile:'+a.id,code),clock()+FIVE_MINUTES);
+    enqueue(db,{uid:a.id,kind:'otp',title:'کد تأیید شماره',text:'درخواست تغییر شماره همراه',mobiles:[target],status:demo?'mock':'sent'});
+    return {ok:true,...(demo?{mockCode:code}:{})};
+  });
+  app.post('/api/account/mobile',async request=>{
+    const a=required(request),target=local(request.body?.mobile);
+    check(a.kind==='user',403,'forbidden');
+    const row=db.prepare('SELECT * FROM otp WHERE binding=?').get(encode(['mobile',a.id,target]));
+    check(row&&row.expiry>clock()&&row.attempts<3,403,'otp_invalid');
+    if(!equal(row.code_hash,otpHash('mobile:'+a.id,String(request.body?.code||'')))){
+      db.prepare('UPDATE otp SET attempts=attempts+1 WHERE id=?').run(row.id);
+      check(false,403,'otp_invalid');
+    }
+    db.transaction(()=>{
+      check(db.prepare('DELETE FROM otp WHERE id=? AND attempts<3').run(row.id).changes,403,'otp_invalid');
+      const fresh=getAccount(db,a.id),data=decode(fresh.data),key=mobileKey(fresh);
+      data.vmob=target;data.reg={...(data.reg||{}),[key]:target};
+      if(key==='mob2'&&data.s2d&&Object.hasOwn(data.s2d,'liaison_mob'))data.s2d.liaison_mob=target;
+      db.prepare('UPDATE accounts SET data=?,version=version+1 WHERE id=?').run(encode(data),a.id);
+      const put=db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)');
+      for(const k of key==='mob2'?['mob2','liaison_mob']:['mob'])put.run(a.id,k,encode(target),'تنظیمات حساب',iso());
+    })();
+    audit(db,request,'mobile.change');
+    broadcast([{collection:'accounts',id:a.id}]);
+    return {ok:true};
+  });
+  app.post('/api/logout-others',async request=>{
+    const a=required(request);
+    const closed=db.prepare('DELETE FROM sessions WHERE account_id=? AND token_hash<>?').run(a.id,request.session).changes;
+    audit(db,request,'logout.others');
+    return {ok:true,closed};
+  });
   function destinations(role,p) {
     check(['fac','kb','nkb','sub'].includes(role)&&object(p),400,'invalid_registration');
     const email=x=>goodText(x,254)&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(x);

@@ -73,7 +73,7 @@ function verifyNumericField(field, key, value, values) {
     const cols=splitCols(options.c);
     for (const [index,col] of cols.entries()) {
       if(!col.endsWith('::n') || col.includes('::s='))continue;
-      check(!value.some(row=>Array.isArray(row)&&numericFormError('','n',row[index])),400,'invalid_number');
+      for(const row of value){const error=Array.isArray(row)&&numericFormError('','n',row[index],col);check(!error,400,error||'invalid_number')}
     }
     return;
   }
@@ -136,6 +136,7 @@ function verifyForm(fid, values, partial = false, skipRequired = []) {
     if(!field && fid==='rep' && key==='rep_1') continue;
     // F03 moved «سازندگان اصلی خارجی و مدل محصول مرجع» off employer Form 1. Keep the old stored key readable.
     if(!field && fid==='fb1' && key==='fb1_21') continue;
+    if(!field && fid==='fb3' && key==='fb3_21') continue;
     if(!field && fid==='tx2' && /^tx2_\d+$/.test(key)) continue;
     if(!field && fid==='tx7' && /^tx7_\d+$/.test(key)) continue;
     if(!field && fid==='tcq' && /^(tcq_0|tcq_23|tcq_24|tcq_25|tcq_26|tcq_27|tcq_29|tcq_31|tcq_32|tcq_34|tcq_36|tcq_37)$/.test(key)) continue;

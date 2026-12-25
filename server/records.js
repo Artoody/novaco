@@ -202,12 +202,16 @@ function applyAccount(db,a,record) {
     inbox(db,row.id,{title:'نتیجه بررسی ثبت‌نام',text,event:'account',smsText:outcome});
     return;
   }
-  const allowed=user(a)?['name','reg','repo','s2','s2d','s2dr','s2x','prof','ast','fst','taxPrep','taxCipher']:specialist(a)?['name','terms','termsPending']:['name'];
+  const allowed=user(a)?['name','reg','repo','s2','s2d','s2dr','s2x','prof','ast','fst','taxPrep','taxCipher','smsOff']:specialist(a)?['name','terms','termsPending']:['name'];
   check(!support(a) && Object.keys(next).every(k=>allowed.includes(k)));
   const name=next.name??row.name;
   check(goodText(name,200));
   let status=row.status,termsAt=row.terms_at,termsVersion=row.terms_version;
   if(user(a)){
+    if(next.smsOff!==undefined){check([0,1].includes(next.smsOff));current.smsOff=next.smsOff}
+    // The verified number changes only through the code flow in auth.js.
+    const phoneKey=row.role==='fac'?'mob':'mob2';
+    if(object(next.reg)&&current.vmob&&current.reg?.[phoneKey]===current.vmob)next.reg[phoneKey]=current.vmob;
     if(row.role==='fac'&&row.status==='rejected')check(false,403,'use_correction_form');
     if(object(next.s2d)&&row.role!=='fac'&&(next.s2===1||current.s2===1)){
       if(row.role==='sub'&&current.s2d?.cbs_wbs&&!next.s2d.cbs_wbs)next.s2d={...next.s2d,cbs_wbs:current.s2d.cbs_wbs};

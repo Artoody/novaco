@@ -199,7 +199,7 @@ test('two isolated browser contexts submit, review and receive a decision within
  await customer.locator('[data-a=case][data-c=tax-legacy]').click();
  await customer.waitForFunction(()=>currentCase()?.id==='tax-legacy' && currentCase()?.cur==='t6' && !r4Saving);
  assert.equal(await customer.locator('[data-k=co_name]').inputValue(),'شرکت نمونه');
- await customer.fill('[data-k=nat_id]','0012345678');
+ await customer.fill('[data-k=nat_id]','10101234567');
  await customer.fill('[data-k=ceo_name]','مدیر آزمون');
  await customer.fill('[data-k=ceo_nid]','0012345678');
  await customer.locator('.act .fld[data-ty=nda] input').check();

@@ -277,7 +277,7 @@ test('API browser journey follows both onboarding branches through staff review'
  await phone.page.locator('[data-a=taxbranch][data-k=none]').click();
  await phone.page.waitForSelector('.frm[data-f=tx7]');
  if(!(await phone.page.inputValue('[data-k=co_name]'))) await phone.page.fill('[data-k=co_name]','شرکت بدون حساب');
- await phone.page.fill('[data-k=nat_id]','0012345678');
+ await phone.page.fill('[data-k=nat_id]','10101234567');
  await phone.page.fill('[data-k=ceo_name]','مدیر آزمون');
  await phone.page.fill('[data-k=ceo_nid]','0012345678');
  await phone.page.locator('.frm[data-f=tx7] input[type=checkbox]').check();
