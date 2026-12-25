@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { decode, object, check } = require('./db');
 const load = name => fs.readFileSync(path.join(__dirname,'../src',name),'utf8');
-const { SV, ACCESS, FORMS, TAX_CATALOG, CALL_REJECTION, CALL_CONDITIONAL, CALL_RESERVE, numericFormError, splitCols, affidavitDateError, applicableKbAccountAnswers } = vm.runInNewContext(load('forms.js')+'\n'+load('flows.js')+'\n({SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,numericFormError,splitCols,affidavitDateError,applicableKbAccountAnswers})',
+const { SV, ACCESS, FORMS, TAX_CATALOG, CALL_REJECTION, CALL_CONDITIONAL, CALL_RESERVE, numericFormError, splitCols, wbsError, cbsRowTotal, TAX_IT, TAX_INTERNAL, affidavitDateError, applicableKbAccountAnswers } = vm.runInNewContext(load('forms.js')+'\n'+load('flows.js')+'\n({SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,numericFormError,splitCols,wbsError,cbsRowTotal,TAX_IT,TAX_INTERNAL,affidavitDateError,applicableKbAccountAnswers})',
   {Date}, {filename:'portal-workflows',timeout:1000});
 const stepOf = (svc, id) => SV[svc]?.st.find(step => step.id === id);
 // Retired ids the client already rewrites. Only map a target that exists in the current flow.
-const LEGACY_STEPS = {need:{n11b:'n12', n17b:'xok'}, call:{c15:'c15b'}, tax:{t1:'t2'}};
+const LEGACY_STEPS = {need:{n11b:'n12', n17b:'xok'}, call:{c15:'c15b'}, tax:{t1:'t2', t13:'t17'}};
 function canonicalStep(svc, id) {
   const alias = LEGACY_STEPS[svc]?.[id];
   return alias && stepOf(svc, alias) ? alias : id;
@@ -89,19 +89,12 @@ function verifyNumericAnswers(fid, values) {
 function digits(value){
   return String(value??'').trim().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,/٬]/g,'');
 }
-function cbsLineTotal(qty,unit){
-  const q=Number(digits(qty)),u=Number(digits(unit));
-  if(!String(qty??'').trim()||!String(unit??'').trim())return '';
-  if(!Number.isFinite(q)||!Number.isFinite(u)||q<0||u<0)return '';
-  const n=q*u;return Number.isFinite(n)?String(Math.round(n)):''
-}
 function applyCbsTotals(values){
   if(!Array.isArray(values?.tx_cbs))return values;
   values.tx_cbs=values.tx_cbs.map(row=>{
     if(!Array.isArray(row))return row;
     const next=row.slice();
-    const total=cbsLineTotal(next[2],next[3]);
-    if(total)next[6]=total;
+    next[6]=cbsRowTotal(next);
     return next;
   });
   return values;
@@ -187,12 +180,14 @@ function verifyForm(fid, values, partial = false, skipRequired = []) {
     check(allowed.includes(values.tx_reg_type),400,'invalid_option');
   }
   if(Array.isArray(values.tx_wbs)){
-    const filled=values.tx_wbs.filter(row=>Array.isArray(row)&&row.some(Boolean));
-    const sum=filled.reduce((n,row)=>n+Number(String(row[2]||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))||0),0);
-    if(filled.length)check(Math.abs(sum-100)<0.01,400,'invalid_form_value');
-    for(const row of filled){
-      check([4,5,6,7,8].every(i=>String(row[i]||'').trim()),400,'required_form_field');
-    }
+    const bad=wbsError(values.tx_wbs);
+    check(!bad,400,bad&&['main','sub'].includes(bad.code)?'required_form_field':'invalid_form_value');
+  }
+  if(fid==='tx3'&&values.tx_tech===TAX_IT&&TAX_INTERNAL.slice(8).split('|').includes(values.tx_exec))
+    check((values.tx_modules||[]).flat().some(Boolean),400,'required_form_field');
+  if(fid==='txcert'){
+    check(String(values.txcert_0||'').trim().length>=3,400,'invalid_form_value');
+    check(Number(digits(values.txcert_2))>0,400,'invalid_number');
   }
   if(fid==='tx3'&&Array.isArray(values.tx_cbs)){
     const cost=keys.get('tx_cbs');
@@ -202,7 +197,7 @@ function verifyForm(fid, values, partial = false, skipRequired = []) {
       check(rows.length>0,400,'required_form_field');
       for(const row of rows){
         check(cost[2].requiredCells.every(i=>String(row[i]??'').trim()),400,'required_form_field');
-        check(cbsLineTotal(row[2],row[3]),400,'invalid_number');
+        check(cbsRowTotal(row),400,String(row[4]??'').trim()?'invalid_number':'required_form_field');
       }
     }
   }
@@ -220,7 +215,6 @@ function verifyForm(fid, values, partial = false, skipRequired = []) {
 }
 function defaultTarget(c,step,form) {
   if (step.auto) return step.auto(form);
-  if (c.svc === 'tax' && step.id === 't13' && c.etebarCipher) return 't12';
   const all = SV[c.svc].st;
   return step.next || all[all.indexOf(step)+1]?.id;
 }

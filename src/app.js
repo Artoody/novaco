@@ -704,16 +704,22 @@ function tx2Fallback(u,k){
  if(k==='tx_liaison_mail')return repoGet(u,'liaison_mail')||u.reg?.liaison_mail||undefined;
 }
 function taxSecTitle(st){return {'عنوان و نحوه اجرای پروژه':'عنوان','فناوری، صنعت هدف و مدیر فنی':'فناوری','نوع پروژه، مسئله و خروجی‌ها':'مسئله','تصاویر و شماتیک محصول':'تصاویر','نوآوری، فناوری و آثار ملی':'نوآوری','شکست پروژه (WBS)':'شکست کار','اقلام هزینه‌کرد پروژه':'هزینه','ماژول‌ها و مراحل (فقط فناوری اطلاعات)':'ماژول','وضعیت مجری بیرونی':'مجری','رابط‌های فنی مجری و کارفرما':'رابط','فایل‌های مجری بیرونی':'فایل مجری'}[st]||st}
-function cbsLineTotal(qty,unit){
- const q=Number(en(qty||'')),u=Number(parseMoney(unit)||en(unit||''));
- if(!String(qty??'').trim()||!String(unit??'').trim())return '';
- if(!Number.isFinite(q)||!Number.isFinite(u)||q<0||u<0)return '';
- const n=q*u;return Number.isFinite(n)?String(Math.round(n)):''
-}
 function paintCbsTotal(tr){
  if(!tr)return;
- const qty=tr.querySelector('[data-c="2"]')?.value,unit=tr.querySelector('[data-c="3"]')?.value,total=tr.querySelector('[data-c="6"]');
- if(total){const n=cbsLineTotal(qty,unit);total.value=n?fmtMoney(n):''}
+ const cell=i=>tr.querySelector('[data-c="'+i+'"]'),rate=cell(4),total=cell(6);
+ if(rate&&!cell(0)?.disabled){const off=cell(0)?.value!==TAX_MACHINE;rate.disabled=off;if(off)rate.value='';rate.placeholder=off?'ندارد':'درصد'}
+ if(total){const n=cbsRowTotal([0,1,2,3,4].map(i=>i===3?parseMoney(cell(3)?.value)||'':cell(i)?.value||''));total.value=n?fmtMoney(n):''}
+}
+const wbsMessages={level:'سطح شکست را از فهرست انتخاب کنید',duplicate:'سطح شکست تکراری است',main:'همه ستون‌ها لازم است',sub:'عنوان، درصد ارزش هزینه و شیوه تامین/تولید لازم است',trl:'S-TRL و E-TRL باید عددی از ۱ تا ۹ باشد',share:'درصد باید بین ۰ و ۱۰۰ باشد',parent:'ردیف اصلی این زیرردیف ثبت نشده است',parts:'جمع درصد زیرردیف‌ها باید با درصد ردیف اصلی برابر باشد',sum:'جمع درصد ردیف‌های اصلی باید ۱۰۰ باشد'};
+// Sub-domain options follow the chosen domain; the page is not re-rendered.
+function bindTech(box){
+ const tech=box.querySelector('select[data-k=tx_tech]'),sel=box.querySelector('select[data-k=tx_sub]');
+ if(tech&&sel&&sel.dataset.tech!==tech.value){
+  const list=TAX_TREE[tech.value]||[],keep=list.includes(sel.value)?sel.value:'';
+  sel.innerHTML='<option value="">'+(list.length?'انتخاب کنید':'ابتدا شاخه را انتخاب کنید')+'</option>'+list.map(x=>'<option>'+esc(x)+'</option>').join('');
+  sel.value=keep;sel.dataset.tech=tech.value;if(!tech.disabled)sel.disabled=!list.length;
+ }
+ box.querySelectorAll('table[data-k=tx_cbs] tr').forEach(tr=>{if(tr.rowIndex)paintCbsTotal(tr)});
 }
 function taxProcessOnly(v){return v?.tx_ptype==='بهبود فرایند تولید'||v?.tx_goal==='بهبود فرایند تولید'}
 function migrateTx2(vals,k,v){
@@ -827,7 +833,7 @@ function colMeta(raw){const s=String(raw||'');let m=s.match(/^([\s\S]*?)::s=([\s
 function cellInner(k,r,ci,meta,cell,ro){const dis=ro?' disabled':'',rd=ro?' readonly':'',attr=' data-k="'+k+'" data-r="'+r+'" data-c="'+ci+'"';
  if(meta.type==='f'){const b=blobOf(cell);return '<label class="file"><input type="file"'+attr+fileAccept('',meta.label)+' data-fn="'+esc(b?b.n:'')+'" data-bid="'+esc(typeof cell==='string'&&DB.blobs&&DB.blobs[cell]?cell:'')+'"'+dis+'><b>فایل</b><em>'+(b?esc(b.n):'انتخاب')+'</em></label>'+(b?fileA(b):'')+(b&&!ro?'<button class="gh" type="button" data-a="rmfile">حذف فایل</button>':'')}
  if(meta.type==='ta')return '<textarea rows="4"'+attr+rd+'>'+esc(cell||'')+'</textarea>';
- if(meta.type==='yn'||meta.type==='s'){const opts=meta.type==='yn'?['بله','خیر']:meta.opts;const v=cell||'';return '<select'+attr+dis+'><option value=""></option>'+opts.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'+selHint(v)}
+ if(meta.type==='yn'||meta.type==='s'){const opts=meta.type==='yn'?['بله','خیر']:meta.opts;const v=cell||'';return '<select'+attr+dis+'><option value=""></option>'+opts.map(x=>'<option value="'+esc(x)+'"'+(x===v?' selected':'')+'>'+esc(/^[\d.]+$/.test(x)?fa(x):x)+'</option>').join('')+'</select>'+selHint(v)}
  if(meta.type==='d')return '<input'+attr+(ro?' disabled':' data-cal="1"')+' readonly value="'+esc(cell||'')+'">';
  if(meta.type==='rl')return '<input class="money" dir="ltr"'+attr+' inputmode="numeric" value="'+esc(fmtMoney(cell))+'"'+(k==='tx_cbs'&&ci===6?' readonly data-derived="1"':'')+rd+'>';
  if(meta.type==='ck')return '<input type="checkbox"'+attr+' aria-label="'+esc(fa(meta.label))+'"'+(cell?' checked':'')+dis+'>';
@@ -841,7 +847,7 @@ function tbHTML(k,o,v,ro){
  const cols=splitCols(o.c||'').map(colMeta),rl=o.rl?.split('|');
  const n=rl?rl.length:o.fixed?(o.r||1):Math.max(o.r||1,Array.isArray(v)?v.length:0);
  let html='<div class="tw"><table data-k="'+k+'"'+(o.repeat?' data-repeat="1"':'')+' data-required-cells="'+(o.requiredCells||[]).join(',')+'"><tr><th data-label="ردیف">'+(rl?'':'#')+'</th>'+cols.map(x=>'<th data-spec="'+esc(x.raw)+'">'+esc(fa(x.label))+'</th>').join('')+(o.repeat&&!ro?'<th></th>':'')+'</tr>';
- for(let r=0;r<n;r++){let row=v?.[r];if(k==='tx_cbs'&&Array.isArray(row)&&!row[6]){const base=cbsLineTotal(row[2],row[3]);if(base){row=row.slice();row[6]=base}}html+=tableRow(k,cols,r,row,rl?.[r],o.repeat,ro)}
+ for(let r=0;r<n;r++){let row=v?.[r];if(k==='tx_cbs'&&Array.isArray(row)&&!row[6]){row=row.slice();row[6]=cbsRowTotal(row)}html+=tableRow(k,cols,r,row,rl?.[r],o.repeat,ro)}
  return html+'</table></div>'+(ro||o.fixed||rl?'':'<button type="button" class="gh" data-a="addrow">اضافه کردن ردیف</button>');
 }
 function addTableRow(table,values){
@@ -858,7 +864,7 @@ function readTR(box){
 }
 function readF(box){const v={};
  box.querySelectorAll('.fld').forEach(d=>{const k=d.dataset.fk,ty=d.dataset.ty;
-  if(ty==='tb'){const a=[];d.querySelectorAll('table tr').forEach(tr=>{if(tr.rowIndex===0)return;const r=tr.rowIndex-1;tr.querySelectorAll('input,select,textarea').forEach(i=>{if(i.dataset.c==null||i.dataset.c==='')return;const ci=+i.dataset.c;(a[r]=a[r]||[])[ci]=i.type==='file'?(i.dataset.bid||i.dataset.fn||''):i.type==='checkbox'?(i.checked?'1':''):i.classList.contains('money')?(parseMoney(i.value)||i.value.trim()):i.value.trim()})});if(k==='tx_cbs')a.forEach(row=>{if(!row)return;const total=cbsLineTotal(row[2],row[3]);if(total)row[6]=total});v[k]=a}
+  if(ty==='tb'){const a=[];d.querySelectorAll('table tr').forEach(tr=>{if(tr.rowIndex===0)return;const r=tr.rowIndex-1;tr.querySelectorAll('input,select,textarea').forEach(i=>{if(i.dataset.c==null||i.dataset.c==='')return;const ci=+i.dataset.c;(a[r]=a[r]||[])[ci]=i.type==='file'?(i.dataset.bid||i.dataset.fn||''):i.type==='checkbox'?(i.checked?'1':''):i.classList.contains('money')?(parseMoney(i.value)||i.value.trim()):i.value.trim()})});if(k==='tx_cbs')a.forEach(row=>{if(!row)return;row[6]=cbsRowTotal(row)});v[k]=a}
   else if(ty==='r'||ty==='y'){const c=d.querySelector('input:checked');v[k]=c?c.value:''}
   else if(ty==='c')v[k]=[...d.querySelectorAll('input:checked')].map(i=>i.value);
   else if(ty==='nda')v[k]=d.querySelector('input').checked?'1':'';
@@ -895,6 +901,8 @@ function check(box,firstPage=false){const v=readF(box);let bad=0;
    else if(k==='tx_reg_type'&&x){const goal=v.tx_goal,ok=goal==='بهبود فرایند تولید'?['طراحی مهندسی','ارتقاء فناوری']:['ساخت و تولید نمونه اولیه','واحد آزمایشی در مقیاس آزمایشگاهی، پایلوت یا نیمه‌صنعتی','طراحی مهندسی','تولید آزمایشی در مقیاس صنعتی','کارآزمایی بالینی','توسعه نرم‌افزار در حوزه فناوری اطلاعات'];if(!ok.includes(x))m='«'+lab+'»: این نوع با هدف انتخاب‌شده هم‌خوان نیست'}
    else if(x&&ty==='pw'&&k==='etebar_secret'&&x.length<12)m='رمز ارسال باید حداقل ۱۲ نویسه باشد';
     else if(x&&ty==='pw'&&k!=='etebar_pw'&&k!=='etebar_secret'&&pwProblem(x))m='«'+lab+'»: '+pwProblem(x);
+   else if(box.dataset.f==='txcert'&&k==='txcert_0'&&x.trim().length<3)m='«'+lab+'»: شماره کامل گواهی را وارد کنید';
+   else if(box.dataset.f==='txcert'&&k==='txcert_2'&&!(Number(parseMoney(x))>0))m='«'+lab+'»: مبلغ باید بیشتر از صفر باشد';
    else if(x&&ty==='rl'&&!parseMoney(x))m='«'+lab+'»: فقط رقم';
     else if(ty==='ta'&&d.querySelector('[data-words]')&&wordCount(x)>+d.querySelector('[data-words]').dataset.words)m='«'+lab+'»: حداکثر '+fa(d.querySelector('[data-words]').dataset.words)+' کلمه';
     else if(ty==='tb'){
@@ -904,7 +912,9 @@ function check(box,firstPage=false){const v=readF(box);let bad=0;
      if(badRow>=0)m='«'+lab+'»: ردیف '+fa(badRow+1)+' را کامل کنید';
      else if(x.some(row=>row?.some((v,i)=>v&&colMeta(table.rows[0].cells[i+1].dataset.spec).type==='rl'&&!parseMoney(v))))m='«'+lab+'»: مبلغ باید عدد باشد';
      else if(x.some(row=>row?.some((v,i)=>numericFormError('',colMeta(table.rows[0].cells[i+1].dataset.spec).type,v))))m='«'+lab+'»: '+numericMessages.invalid_number;
-     else if(k==='tx_wbs'){const filled=x.filter(row=>row&&row.some(Boolean));const sum=filled.reduce((n,row)=>n+Number(en(row[2]||0)||0),0);if(filled.length&&Math.abs(sum-100)>0.01)m='«'+lab+'»: جمع درصد ارزش هزینه باید ۱۰۰ باشد';else{const badLevel=filled.findIndex(row=>[4,5,6,7,8].some(i=>!String(row[i]||'').trim()));if(badLevel>=0)m='«'+lab+'»: فاز '+fa(badLevel+1)+' باید تاریخ شروع و پایان، TRL و مقیاس داشته باشد'}}
+     else if(k==='tx_wbs'){const e=wbsError(x);if(e)m='«'+lab+'»: ردیف '+fa(e.i+1)+'، '+wbsMessages[e.code]}
+     else if(k==='tx_modules'&&v.tx_tech===TAX_IT&&empty)m='«'+lab+'» برای حوزه فناوری اطلاعات لازم است';
+     else if(k==='tx_cbs'){const i=x.findIndex(row=>row?.some(Boolean)&&!cbsRowTotal(row));if(i>=0)m='«'+lab+'»: ردیف '+fa(i+1)+'، '+(x[i][0]===TAX_MACHINE?'نرخ استهلاک (بین ۰ و ۱۰۰ درصد) لازم است':'میزان و مبلغ را کامل کنید')}
     }
    else if(x&&ty==='f'&&k==='ext_xlsx'&&!/\.xlsx$/i.test((blobOf(x)||{}).n||''))m='«'+lab+'»: فقط فایل xlsx'
    else if(x&&ty==='f'&&k==='affidavit'&&!/\.pdf$/i.test((blobOf(x)||{}).n||''))m='«'+lab+'»: فقط فایل PDF'
@@ -916,6 +926,7 @@ function check(box,firstPage=false){const v=readF(box);let bad=0;
  else if(alert)alert.remove();
  return bad?null:v}
 function bindCities(box){
+ if(box)bindTech(box);
  if(!box||typeof DEP_OPTS==='undefined')return;
  for(const [key,provinceKey] of Object.entries(DEP_OPTS)){
   const fld=box.querySelector('.fld[data-fk="'+key+'"]'),city=fld?.querySelector('select');
@@ -1007,12 +1018,12 @@ document.addEventListener('change',async e=>{const t=e.target;
  }
  const b=t.closest('.frm');if(b){bindCities(b);showIf(b)}});
 document.addEventListener('change',e=>{if(e.target.id==='mmode'){const online=e.target.value==='online';document.querySelectorAll('[data-meet]').forEach(el=>{el.hidden=el.dataset.meet!==(online?'online':'inperson')})}});
-document.addEventListener('input',e=>{if(e.target.id==='subq'){filterSubs();return}if(e.target.id==='taxq'||e.target.id==='taxst'){filterTax();return}if(e.target.id==='deprq'){filterDepr();return}if(e.target.id==='snm'&&invMandatory(e.target.value)){const c=$('#sinv');if(c)c.checked=true}if(e.target.classList&&e.target.classList.contains('money')){if(/[^\d/,٬]/.test(en(e.target.value)))return;const v=fmtMoney(e.target.value);if(e.target.value!==v)e.target.value=v}if(e.target.dataset&&e.target.dataset.k==='tx_cbs'&&(e.target.dataset.c==='2'||e.target.dataset.c==='3'))paintCbsTotal(e.target.closest('tr'))});
+document.addEventListener('input',e=>{if(e.target.id==='subq'){filterSubs();return}if(e.target.id==='taxq'||e.target.id==='taxst'){filterTax();return}if(e.target.id==='deprq'){filterDepr();return}if(e.target.id==='snm'&&invMandatory(e.target.value)){const c=$('#sinv');if(c)c.checked=true}if(e.target.classList&&e.target.classList.contains('money')){if(/[^\d/,٬]/.test(en(e.target.value)))return;const v=fmtMoney(e.target.value);if(e.target.value!==v)e.target.value=v}if(e.target.dataset&&e.target.dataset.k==='tx_cbs'&&['0','2','3','4'].includes(e.target.dataset.c))paintCbsTotal(e.target.closest('tr'))});
 
 const SVt=c=>SV[c.svc];
-function stepOf(c){if(!c||!SV[c.svc])return null;const legacy={call:{c15:'c15b'},need:{n11b:'n12',n17b:'xok'},tax:{t1:'t2'}};const mapped=legacy[c.svc]?.[c.cur];if(mapped)c.cur=mapped;const st=SV[c.svc].st;let s=st.find(x=>x.id===c.cur);if(!s){const back=(c.vis||[]).slice().reverse().find(i=>st.some(x=>x.id===i));c.cur=back||st[0].id;s=st.find(x=>x.id===c.cur)}return s}
+function stepOf(c){if(!c||!SV[c.svc])return null;const legacy={call:{c15:'c15b'},need:{n11b:'n12',n17b:'xok'},tax:{t1:'t2',t13:'t17'}};const mapped=legacy[c.svc]?.[c.cur];if(mapped)c.cur=mapped;const st=SV[c.svc].st;let s=st.find(x=>x.id===c.cur);if(!s){const back=(c.vis||[]).slice().reverse().find(i=>st.some(x=>x.id===i));c.cur=back||st[0].id;s=st.find(x=>x.id===c.cur)}return s}
 function caseNew(uid,svc,x){const start=svc==='tax'&&taxReady(DB.users.find(u=>u.id===uid))?'t14':SV[svc].st[0].id;const c=Object.assign({id:id('c'),uid,svc,cur:start,vis:[start],log:[],d:{},meet:{},xs:{},team:[],thread:{},at:now()},x||{});DB.cases.push(c);notifyNext(c);save();return c}
-function nextOf(c,s){if(!s)return null;if(c.svc==='tax'&&s.id==='t13'&&c.etebarCipher)return 't12';if(s.next)return s.next;const a=SVt(c).st,i=a.indexOf(s);return a[i+1]&&a[i+1].id}
+function nextOf(c,s){if(!s)return null;if(s.next)return s.next;const a=SVt(c).st,i=a.indexOf(s);return a[i+1]&&a[i+1].id}
 function publishPlan(c){const u=DB.users.find(x=>x.id===c.uid),d=c.d.p1||{};if(DB.plans.some(p=>p.cid===c.id))return;DB.plans.push({id:id('p'),cid:c.id,uid:c.uid,co:u&&u.name,t:d.title||'طرح',d})}
 function adv(c,to,who,txt,extra){const s=stepOf(c);to=to||nextOf(c,s);if(!to){toast('گام بعدی تعریف نشده');return}c.log.push(Object.assign({s:s.id,st:s.t,who,txt:txt||'',at:now()},extra||{}));c.cur=to;c.vis.push(to);const n=stepOf(c);
  if(c.svc==='call'&&['c11r','xrej'].includes(to)&&!c.log.some(l=>l.notice==='call-rejection')){
@@ -1562,7 +1573,7 @@ function taxStatusClass(label){return {'رد شده':'tax-rej','اعلام نت�
 function taxInternal(v){return v==='پروژه داخلی شرکت'||v===TAX_EXEC_SELF}
 function taxOutsourced(v){return v==='برون‌سپاری شده / مجری بیرونی'||v===TAX_EXEC_KB||v===TAX_EXEC_UNI}
 function taxAssetSlot(name,label,short=false){return '<p class="pending'+(short?' w':'')+'" data-asset="'+esc(name)+'" data-label="'+esc(label)+'"'+(short?' data-download-only':'')+'><b>'+esc(label)+'</b>'+ (short?' — فایل در دسترس نیست.':' فایل رسمی <bdi dir="ltr">'+esc(name)+'</bdi> هنوز در سامانه نیست. تا رسیدن همان فایل، دانلود فعال نمی‌شود.')+'</p>'}
-function taxAssets(){return '<div class="tax-assets"><p class="note">نسخه قواعد فعال: الحاقیه ۱۴۰۴/۰۶/۱۷ روی دستورالعمل ۱۴۰۳/۱۱/۰۸. قواعد با تاریخ اعتبار نسخه‌بندی شده‌اند.</p>'+taxAssetSlot('outsourced-project-questionnaire.xlsx','پرسشنامه مجری بیرونی')+taxAssetSlot('depreciation-table.png','جدول نرخ استهلاک تجهیزات')+taxAssetSlot('regulation-band-b.pdf','آیین‌نامه بند ب')+taxAssetSlot('guideline-band-b.pdf','دستورالعمل اجرایی بند ب')+taxAssetSlot('tax-support-rules.pdf','قوانین حمایت‌های مالیاتی، شامل الحاقیه ۱۴۰۴/۰۶/۱۷')+'</div>'}
+function taxAssets(){return '<div class="tax-assets"><p class="note">نسخه قواعد فعال: الحاقیه ۱۴۰۴/۰۶/۱۷ روی دستورالعمل ۱۴۰۳/۱۱/۰۸. قواعد با تاریخ اعتبار نسخه‌بندی شده‌اند.</p>'+taxAssetSlot('outsourced-project-questionnaire.xlsx','پرسشنامه مجری بیرونی')+taxAssetSlot('depreciation-table.pdf','جدول نرخ استهلاک تجهیزات')+taxAssetSlot('regulation-band-b.pdf','آیین‌نامه بند ب')+taxAssetSlot('guideline-band-b.pdf','دستورالعمل اجرایی بند ب')+taxAssetSlot('tax-support-rules.pdf','قوانین حمایت‌های مالیاتی، شامل الحاقیه ۱۴۰۴/۰۶/۱۷')+'</div>'}
 function taxDepreciation(){
  const rows=[
   ['موتورهای مولد نیرو و نیروگاهها', '۱۰٪', ''],
@@ -1575,9 +1586,9 @@ function taxDepreciation(){
   ['ترانسفورماتورها، موتورها و تابلوهای برق و ملحقات آن و کلید و کابل و هزینه مستقیم کابل‌کشی و پایه‌ها', '۱۲٪', '']
  ];
  const heads=['شرح دارائیهای قابل استهلاک','نزولی به درصد','مستقیم به سال'];
- return '<details class="depr" open><summary>جدول نرخ استهلاک تجهیزات</summary><p class="pending">هشت ردیف اول گروه ۱ از تصویر جدول استهلاک. تاریخ‌های روی همان تصویر یکسان نیستند (۱۳۶۶/۲/۳، ۱۳۶۶/۱۲/۲، ۱۳۶۶/۱۲/۳ و ۱۳۶۸/۳/۲۰) و اینجا به‌عنوان متن قانون تأییدشده نیامده‌اند. ردیف‌های بعدی جدول منتقل نشده‌اند و از این جدول نرخ یا مشمولیت محاسبه نمی‌شود. جستجو فقط روی همین هشت ردیف نقل‌شده کار می‌کند؛ جدول کامل همان فایل دانلودی است.</p><label class="depr-search">جستجو در ردیف‌های نقل‌شده <input id="deprq" type="search" placeholder="شرح دارایی"></label><div class="tax-scroll"><table class="tax-table" data-depr="subset"><caption>شرح دارائیهای قابل استهلاک — هشت ردیف نقل‌شده</caption><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
+ return '<details class="depr" open><summary>جدول نرخ استهلاک تجهیزات</summary><p class="note">هشت ردیف اول جدول استهلاک ماده ۱۵۱ برای مراجعه سریع. بقیه ردیف‌ها در فایل جدول کامل است. نرخ را خودتان در جدول هزینه، فقط برای ماشین‌آلات، وارد کنید.</p><label class="depr-search">جستجو در ردیف‌های نقل‌شده <input id="deprq" type="search" placeholder="شرح دارایی"></label><div class="tax-scroll"><table class="tax-table" data-depr="subset"><caption>شرح دارائیهای قابل استهلاک — هشت ردیف نقل‌شده</caption><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
   rows.map(r=>'<tr data-depr-row>'+r.map((cell,i)=>'<td data-label="'+heads[i]+'">'+(cell?esc(cell):'')+'</td>').join('')+'</tr>').join('')+
-  '</tbody></table></div><p id="deprempty" class="muted" hidden>ردیفی با این جستجو در نقل‌شده‌ها پیدا نشد.</p>'+taxAssetSlot('depreciation-table.png','جدول کامل')+'</details>';
+  '</tbody></table></div><p id="deprempty" class="muted" hidden>ردیفی با این جستجو در نقل‌شده‌ها پیدا نشد.</p>'+taxAssetSlot('depreciation-table.pdf','جدول کامل')+'</details>';
 }
 function filterDepr(){
  const q=($('#deprq')&&$('#deprq').value||'').trim();

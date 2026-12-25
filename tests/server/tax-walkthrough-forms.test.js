@@ -10,7 +10,7 @@ const {addAccount,passwordHash}=require('../../server/auth');
 
 const password='tax-forms-fixture';
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
-const tech='برق و الکترونیک، فوتونیک، مخابرات و سیستم‌های هوشمند';
+const tech='سخت‌افزارهای برق و الکترونیک، تجهیزات پزشکی، لیزر و فوتونیک';
 const write=(app,method,url,payload,cookie)=>app.inject({method,url,payload,headers:{'x-novaco':'1',...(cookie?{cookie}:{})}});
 const session=async(app,username)=>{
  const response=await write(app,'POST','/api/login',{username,password});
@@ -37,12 +37,12 @@ function insertCase(db,id,owner,cur,data={}){
 }
 const readyPrep=personnel=>({branch:'none',commitmentStatus:'accepted',commitmentFile:'seed-commitment',profileDone:1,personnel,goods:[['کالا','شرح']],equipment:[['تجهیز','1','مشخصات','آزمایشگاه']]});
 const project=imgs=>({
- tx_title:'پروژه فرم',tx_exec:'کل یا بخش عمده توسط خود شرکت انجام می‌شود.',tx_year:'1405',tx_tech:tech,tx_sub:tech,tx_priority:'اولویت آزمون',tx_ind:'صنایع الکترونیک و نیمه‌رساناها',
+ tx_title:'پروژه فرم',tx_exec:'کل یا بخش عمده توسط خود شرکت انجام می‌شود.',tx_year:'1405',tx_tech:tech,tx_sub:'الکترونیک',tx_priority:'اولویت آزمون',tx_ind:'صنایع الکترونیک و نیمه‌رساناها',
  tx_tech_name:'مدیر فنی',tx_tech_phone:'09120000000',tx_ptype:'محصول جدید',
  tx_goal:'تولید محصول جدید یا ارتقاء محصولات موجود',tx_reg_type:'ساخت و تولید نمونه اولیه',
  tx_problem:'مسئله',tx_output:'خروجی',tx_commerc:'تجاری',tx_national:'ملی',tx_tech_acts:'اقدام',tx_challenges:'چالش',
  tx_innov_co:'نوآوری شرکت',tx_innov_ir:'نوآوری کشور',tx_imgs:imgs,tx_id_card:imgs[0],
- tx_wbs:[['1.0','فعالیت','100','خود شرکت','1405/01/01','1405/06/01','3','4','مطالعاتی']],tx_scale:'مطالعاتی',tx_trl_s:'3',tx_start:'1405/01',tx_trl_e:'4',tx_end:'1405/06',
+ tx_wbs:[['1','فعالیت','100','خود شرکت','1405/01/01','1405/06/01','3','4','مطالعاتی']],tx_scale:'مطالعاتی',tx_trl_s:'3',tx_start:'1405/01',tx_trl_e:'4',tx_end:'1405/06',
  tx_cbs:[['اجاره فضا','اجاره آزمایشگاه','۲','۱۰۰۰','0','2500']]
 });
 
@@ -66,7 +66,7 @@ test('W01 W03 W04 W07 W10 W14 W21 tax form and completion rules',async t=>{
  await accounts(app);
  insertCase(app.db,'tax-new','ready','t14');
  insertCase(app.db,'tax-draft','ready','t14');
- insertCase(app.db,'tax-tx2','fresh','t13');
+ insertCase(app.db,'tax-tx2','fresh','t8fix');
  insertCase(app.db,'tax-legacy','legacy','t14',{d:{t14:{...project(['file-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']),tx_id_card:undefined,tx_cbs:[['اجاره فضا','اجاره آزمایشگاه','1','1000','0','1500']]}}});
  insertCase(app.db,'tax-process','ready','t14');
  insertCase(app.db,'tax-pdf','ready','t14');

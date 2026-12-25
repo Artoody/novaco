@@ -19,7 +19,7 @@ const state=async(app,cookie)=>(await app.inject({url:'/api/state',headers:{cook
 const patch=(app,cookie,collection,id,version,data)=>write(app,'PATCH','/api/records',{collection,id,version,data},cookie);
 const now=()=>new Date().toISOString();
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
-const tech='برق و الکترونیک، فوتونیک، مخابرات و سیستم‌های هوشمند';
+const tech='سخت‌افزارهای برق و الکترونیک، تجهیزات پزشکی، لیزر و فوتونیک';
 async function safeListen(app){
  for(const port of [18280,18281,18282,18283,18284,18285,18286,18287]){
   try{return await app.listen({host:'127.0.0.1',port})}catch(error){if(error.code!=='EADDRINUSE')throw error}
@@ -37,12 +37,12 @@ function insertCase(db,id,owner,cur,data={}){
 }
 const readyPrep=()=>({branch:'none',commitmentStatus:'accepted',commitmentFile:'seed-commitment',profileDone:1,personnel:[['پژوهشگر','ایرانی','0012345678','برق','کارشناسی','کارشناس','الکترونیک','12']],goods:[['کالا','شرح']],equipment:[['تجهیز','1','مشخصات','آزمایشگاه']]});
 const internalForm=imgs=>({
- tx_title:'پروژه بازبینی',tx_exec:'کل یا بخش عمده توسط خود شرکت انجام می‌شود.',tx_year:'1405',tx_tech:tech,tx_sub:tech,tx_priority:'اولویت آزمون',tx_ind:'صنایع الکترونیک و نیمه‌رساناها',
+ tx_title:'پروژه بازبینی',tx_exec:'کل یا بخش عمده توسط خود شرکت انجام می‌شود.',tx_year:'1405',tx_tech:tech,tx_sub:'الکترونیک',tx_priority:'اولویت آزمون',tx_ind:'صنایع الکترونیک و نیمه‌رساناها',
  tx_tech_name:'مدیر فنی',tx_tech_phone:'09120000000',tx_ptype:'محصول جدید',
  tx_goal:'تولید محصول جدید یا ارتقاء محصولات موجود',tx_reg_type:'ساخت و تولید نمونه اولیه',
  tx_problem:'مسئله',tx_output:'خروجی',tx_commerc:'تجاری',tx_national:'ملی',tx_tech_acts:'اقدام',tx_challenges:'چالش',
  tx_innov_co:'نوآوری شرکت',tx_innov_ir:'نوآوری کشور',tx_imgs:imgs,tx_id_card:imgs&&imgs[0],
- tx_wbs:[['1.0','فعالیت','100','خود شرکت','1405/01/01','1405/06/01','3','4','مطالعاتی']],tx_scale:'مطالعاتی',tx_trl_s:'3',tx_start:'1405/01',tx_trl_e:'4',tx_end:'1405/06',
+ tx_wbs:[['1','فعالیت','100','خود شرکت','1405/01/01','1405/06/01','3','4','مطالعاتی']],tx_scale:'مطالعاتی',tx_trl_s:'3',tx_start:'1405/01',tx_trl_e:'4',tx_end:'1405/06',
  tx_cbs:[['اجاره فضا','اجاره آزمایشگاه','1','1000','0','1000']]
 });
 
@@ -147,8 +147,8 @@ test('W13 submitted tax forms and attachments stay visible to authorized reviewe
  await otherPage.waitForFunction(()=>document.body.innerText.includes('پرونده پیدا نشد'));
 
  const version=(await state(app,staff)).cases.find(c=>c.id==='tax-review').version;
- assert.equal((await patch(app,staff,'cases','tax-review',version,{cur:'t13'})).statusCode,200);
- await staffPage.waitForFunction(()=>currentCase()?.cur==='t13');
+ assert.equal((await patch(app,staff,'cases','tax-review',version,{cur:'t17'})).statusCode,200);
+ await staffPage.waitForFunction(()=>currentCase()?.cur==='t17');
  assert.match(await staffPage.locator('details.submitted-sheet').innerText(),/پروژه بازبینی/);
 });
 

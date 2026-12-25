@@ -45,7 +45,7 @@ test('API browser journey follows both onboarding branches through staff review'
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'novaco-journey-'));
  const assetDir=path.join(dir,'tax-assets');
  await fs.mkdir(assetDir);
- await fs.writeFile(path.join(assetDir,'depreciation-table.png'),Buffer.from('\x89PNG\r\n\x1a\nsynthetic-table'));
+ await fs.writeFile(path.join(assetDir,'depreciation-table.pdf'),Buffer.from('\x89PNG\r\n\x1a\nsynthetic-table'));
  await fs.writeFile(path.join(assetDir,'trl-guide.pdf'),Buffer.from('%PDF-1.0\nsynthetic TRL guide'));
  const app=await createApp({directory:dir,env:{TAX_ASSETS_DIR:assetDir},jobs:false});
  const hash=await passwordHash(password);
@@ -121,8 +121,8 @@ test('API browser journey follows both onboarding branches through staff review'
   await page.fill('.act [data-k=tx_title]','پروژه آزمون');
   await page.selectOption('.act [data-k=tx_exec]',exec);
   await page.fill('.act [data-k=tx_year]','1405');
-  await page.selectOption('.act [data-k=tx_tech]','برق و الکترونیک، فوتونیک، مخابرات و سیستم‌های هوشمند');
-  await page.selectOption('.act [data-k=tx_sub]','برق و الکترونیک، فوتونیک، مخابرات و سیستم‌های هوشمند');
+  await page.selectOption('.act [data-k=tx_tech]','سخت‌افزارهای برق و الکترونیک، تجهیزات پزشکی، لیزر و فوتونیک');
+  await page.selectOption('.act [data-k=tx_sub]','الکترونیک');
   await page.fill('.act [data-k=tx_priority]','اولویت آزمون');
   await page.selectOption('.act [data-k=tx_ind]','صنایع الکترونیک و نیمه‌رساناها');
   await page.fill('.act [data-k=tx_tech_name]','مدیر فنی');
@@ -134,6 +134,8 @@ test('API browser journey follows both onboarding branches through staff review'
   const output=page.locator('.act [data-k=tx_output]');
   await output.scrollIntoViewIfNeeded();
   await output.focus();
+  // Smooth scrolling from the focus call must finish before the position is recorded.
+  await page.evaluate(async()=>{let last;do{last=scrollY;await new Promise(r=>setTimeout(r,150))}while(scrollY!==last)});
   const before=await output.evaluate(input=>{window.qaTaxEditor=input;return scrollY});
   const caseId=await page.evaluate(()=>currentCase().id);
   await staffBox.page.evaluate(()=>{window.qaDraftEvents=[];r4Stream.addEventListener('records',e=>window.qaDraftEvents.push(...JSON.parse(e.data)),{once:false})});
@@ -155,15 +157,15 @@ test('API browser journey follows both onboarding branches through staff review'
   await page.fill('.act [data-k=tx_challenges]','چالش');
   if(exec==='کل یا بخش عمده توسط خود شرکت انجام می‌شود.'){
    await page.locator('.act [data-fk=tx_wbs]').waitFor();
-   await page.locator('.act input[data-k=tx_wbs]').nth(0).fill('1.0');
-   await page.locator('.act input[data-k=tx_wbs]').nth(1).fill('فعالیت');
-   await page.locator('.act input[data-k=tx_wbs]').nth(2).fill('100');
-   await page.locator('.act input[data-k=tx_wbs]').nth(3).fill('خود شرکت');
+   await page.locator('.act select[data-k=tx_wbs][data-c="0"]').first().selectOption('1');
+   await page.locator('.act input[data-k=tx_wbs][data-c="1"]').first().fill('فعالیت');
+   await page.locator('.act input[data-k=tx_wbs][data-c="2"]').first().fill('100');
+   await page.locator('.act input[data-k=tx_wbs][data-c="3"]').first().fill('خود شرکت');
    await page.locator('.act input[data-k=tx_wbs][data-cal]').nth(0).evaluate(el=>{el.value='1405/01/01'});
    await page.locator('.act input[data-k=tx_wbs][data-cal]').nth(1).evaluate(el=>{el.value='1405/06/01'});
-   await page.locator('.act input[data-k=tx_wbs]').nth(6).fill('3');
-   await page.locator('.act input[data-k=tx_wbs]').nth(7).fill('4');
-   await page.locator('.act select[data-k=tx_wbs]').first().selectOption('مطالعاتی');
+   await page.locator('.act select[data-k=tx_wbs][data-c="6"]').first().selectOption('3');
+   await page.locator('.act select[data-k=tx_wbs][data-c="7"]').first().selectOption('4');
+   await page.locator('.act select[data-k=tx_wbs][data-c="8"]').first().selectOption('مطالعاتی');
    await page.locator('.act [data-k=tx_scale][value="مطالعاتی"]').check();
    await page.selectOption('.act [data-k=tx_trl_s]','3');
    await page.locator('.act [data-k=tx_start]').click();
@@ -174,9 +176,15 @@ test('API browser journey follows both onboarding branches through staff review'
    await page.locator('[data-a=calmonth][data-m="6"]').click();
    assert.match(await page.locator('.act [data-k=tx_end]').inputValue(),/^[۰-۹]{4}\/۰۶$/);
    const costs=page.locator('.act [data-fk=tx_cbs] tr').nth(1).locator('input,select');
+   await costs.nth(0).selectOption('ماشین‌آلات و تجهیزات آزمایشگاهی');
+   await costs.nth(2).fill('6');await costs.nth(3).fill('1000000000');
+   assert.equal(await costs.nth(6).inputValue(),'');
+   await costs.nth(4).fill('10');
+   assert.equal((await costs.nth(6).inputValue()).replace(/[^۰-۹]/g,''),'۵۰۰۰۰۰۰۰');
    await costs.nth(0).selectOption('اجاره فضا');
-   for(const [index,value] of ['اجاره آزمایشگاه','1','1000','0','1500'].entries())
-    await costs.nth(index+1).fill(value);
+   assert.equal(await costs.nth(4).isDisabled(),true);
+   for(const [index,value] of [[1,'اجاره آزمایشگاه'],[2,'1'],[3,'1000'],[5,'1500']])
+    await costs.nth(index).fill(value);
    const claimed=costs.nth(5),base=costs.nth(6);
    assert.equal(await claimed.evaluate(el=>el.readOnly),false);
    assert.equal(await base.evaluate(el=>el.readOnly),true);
@@ -204,7 +212,7 @@ test('API browser journey follows both onboarding branches through staff review'
   await staff.locator('[data-a=acase][data-c="'+id+'"]').click();
   await staff.waitForFunction(id=>currentCase()?.id===id,id);
   await staff.locator('[data-a=adec][data-i="0"]').click();
-  await staff.waitForFunction(id=>DB.cases.find(c=>c.id===id)?.cur==='t13'&&!r4Saving,id);
+  await staff.waitForFunction(id=>DB.cases.find(c=>c.id===id)?.cur==='t17'&&!r4Saving,id);
  };
 
  const desktop=await open({width:1280,height:900});
@@ -250,8 +258,8 @@ test('API browser journey follows both onboarding branches through staff review'
  await desktop.page.waitForFunction(()=>document.body.innerText.includes('گزینه انتخاب‌شده در فهرست مجاز نیست')&&currentCase()?.cur==='t14'&&!r4Saving);
  assert.equal(app.db.prepare('SELECT cur FROM cases WHERE id=?').get(internalId).cur,'t14');
  assert.equal(await desktop.page.inputValue('.act [data-k=tx_title]'),keptTitle);
- await desktop.page.selectOption('.act [data-k=tx_tech]','برق و الکترونیک، فوتونیک، مخابرات و سیستم‌های هوشمند');
- await desktop.page.selectOption('.act [data-k=tx_sub]','برق و الکترونیک، فوتونیک، مخابرات و سیستم‌های هوشمند');
+ await desktop.page.selectOption('.act [data-k=tx_tech]','سخت‌افزارهای برق و الکترونیک، تجهیزات پزشکی، لیزر و فوتونیک');
+ await desktop.page.selectOption('.act [data-k=tx_sub]','الکترونیک');
  await desktop.page.selectOption('.act [data-k=tx_ind]','صنایع الکترونیک و نیمه‌رساناها');
  await desktop.page.fill('.act [data-k=tx_title]',keptTitle+' اصلاح');
  await desktop.page.waitForTimeout(700);
@@ -260,7 +268,7 @@ test('API browser journey follows both onboarding branches through staff review'
  await desktop.page.waitForFunction(id=>DB.cases.find(c=>c.id===id)?.cur==='t16'&&!r4Saving,internalId);
  await staffBox.page.reload();
  await decide(staffBox.page,internalId);
- await desktop.page.waitForFunction(id=>DB.cases.find(c=>c.id===id)?.cur==='t13',internalId);
+ await desktop.page.waitForFunction(id=>DB.cases.find(c=>c.id===id)?.cur==='t17',internalId);
 
  const phone=await open({width:390,height:844});
  await signin(phone.page,'noneco');
@@ -290,7 +298,7 @@ test('API browser journey follows both onboarding branches through staff review'
  await staffBox.page.goto(url);
  await staffBox.page.waitForFunction(()=>S.v==='admin');
  await decide(staffBox.page,outId);
- await phone.page.waitForFunction(id=>DB.cases.find(c=>c.id===id)?.cur==='t13',outId);
+ await phone.page.waitForFunction(id=>DB.cases.find(c=>c.id===id)?.cur==='t17',outId);
 
  const legacy=await open({width:390,height:844});
  await signin(legacy.page,'oldco');
@@ -311,10 +319,10 @@ test('API browser journey follows both onboarding branches through staff review'
  await legacy.page.screenshot({path:path.join(shots,'costs-390.png'),fullPage:true});
  assert.match(await legacy.page.locator('details.depr tbody tr').nth(3).innerText(),/۱۵ سال/);
  assert.match(await legacy.page.locator('details.depr tbody tr').nth(3).locator('td').nth(2).evaluate(td=>getComputedStyle(td,'::before').content),/مستقیم به سال/);
- const download=legacy.page.locator('[data-asset="depreciation-table.png"] a');
+ const download=legacy.page.locator('[data-asset="depreciation-table.pdf"] a');
  await download.waitFor();
  const [file]=await Promise.all([legacy.page.waitForEvent('download'),download.click()]);
- assert.equal(file.suggestedFilename(),'depreciation-table.png');
+ assert.equal(file.suggestedFilename(),'depreciation-table.pdf');
  assert.equal(app.db.prepare("SELECT cur FROM cases WHERE id='hist-t6'").get().cur,'t6');
  assert.equal(app.db.prepare("SELECT cur FROM cases WHERE id='hist-file'").get().cur,'t14');
  assert.deepEqual(errors,[]);

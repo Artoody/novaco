@@ -26,16 +26,16 @@ const session=async username=>{
 const readyPrep=()=>({branch:'none',commitmentStatus:'accepted',commitmentFile:'seed-commitment',profileDone:1,personnel:[['پژوهشگر','کارشناس']],goods:[['کالا','شرح']],equipment:[['تجهیز','شرح']]});
 const cipher=()=>({salt:Buffer.alloc(16,1).toString('base64'),iv:Buffer.alloc(12,2).toString('base64'),value:Buffer.alloc(32,3).toString('base64')});
 const pending='در انتظار فهرست رسمی';
-const tech='برق و الکترونیک، فوتونیک، مخابرات و سیستم‌های هوشمند';
+const tech='سخت‌افزارهای برق و الکترونیک، تجهیزات پزشکی، لیزر و فوتونیک';
 const industry='صنایع الکترونیک و نیمه‌رساناها';
 const baseForm=exec=>({
- tx_title:'پروژه آزمون',tx_exec:exec,tx_year:'1405',tx_tech:tech,tx_sub:tech,tx_priority:'اولویت آزمون',tx_ind:industry,
+ tx_title:'پروژه آزمون',tx_exec:exec,tx_year:'1405',tx_tech:tech,tx_sub:'الکترونیک',tx_priority:'اولویت آزمون',tx_ind:industry,
  tx_tech_name:'مدیر فنی',tx_tech_phone:'09120000000',tx_ptype:'محصول جدید',
  tx_goal:'تولید محصول جدید یا ارتقاء محصولات موجود',tx_reg_type:'ساخت و تولید نمونه اولیه',
  tx_problem:'مسئله',tx_output:'خروجی',tx_commerc:'تجاری',tx_national:'ملی',tx_tech_acts:'اقدام',tx_challenges:'چالش',
  tx_innov_co:'نوآوری شرکت',tx_innov_ir:'نوآوری کشور'
 });
-const internalForm=()=>({...baseForm('پروژه داخلی شرکت'),tx_goal:'تولید محصول جدید یا ارتقاء محصولات موجود',tx_reg_type:'ساخت و تولید نمونه اولیه',tx_wbs:[['1.0','فعالیت','100','خود شرکت','1405/01/01','1405/06/01','3','4','مطالعاتی']],tx_scale:'مطالعاتی',tx_trl_s:'3',tx_start:'1405/01/01',tx_trl_e:'4',tx_end:'1405/06/01',tx_cbs:[['اجاره فضا','اجاره آزمایشگاه','1','1000','0','1000']]});
+const internalForm=()=>({...baseForm('پروژه داخلی شرکت'),tx_goal:'تولید محصول جدید یا ارتقاء محصولات موجود',tx_reg_type:'ساخت و تولید نمونه اولیه',tx_wbs:[['1','فعالیت','100','خود شرکت','1405/01/01','1405/06/01','3','4','مطالعاتی']],tx_scale:'مطالعاتی',tx_trl_s:'3',tx_start:'1405/01/01',tx_trl_e:'4',tx_end:'1405/06/01',tx_cbs:[['اجاره فضا','اجاره آزمایشگاه','1','1000','0','1000']]});
 async function idCard(cookie){
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
  const response=await upload(cookie,'card.png','image/png',png);
@@ -88,7 +88,7 @@ before(async()=>{
  dir=await fs.mkdtemp(path.join(os.tmpdir(),'novaco-tax-'));
  assetDir=path.join(dir,'tax-assets');
  await fs.mkdir(assetDir);
- await fs.writeFile(path.join(assetDir,'depreciation-table.png'),Buffer.from('\x89PNG\r\n\x1a\nsynthetic-table'));
+ await fs.writeFile(path.join(assetDir,'depreciation-table.pdf'),Buffer.from('\x89PNG\r\n\x1a\nsynthetic-table'));
  app=await createApp({directory:dir,env:{ADMIN_SETUP_TOKEN:setupToken,TAX_ASSETS_DIR:assetDir},jobs:false});
  const hash=await passwordHash(password);
  const account=(id,kind,role,data)=>({id,username:id,kind,role,name:id,data,passwordHash:hash,termsAt:new Date().toISOString(),termsVersion:'r3-demo-1'});
@@ -206,7 +206,7 @@ test('project forms accept a real workbook and keep legacy attachments readable'
  const missingSchematic=await patch(cookies.ready,'cases','case-internal',version,{cur:'t16',d:{t14:internalForm()}});
  assert.equal(missingSchematic.json().error,'required_form_field');
  const complete={...internalForm(),tx_imgs:await schematic(cookies.ready),tx_id_card:await idCard(cookies.ready)};
- for(const missing of [{tx_innov_co:''},{tx_innov_ir:''},{tx_cbs:[]},{tx_cbs:[[' ']]},{tx_cbs:[['اجاره فضا','شرح','1','1000','','1000']]}]){
+ for(const missing of [{tx_innov_co:''},{tx_innov_ir:''},{tx_cbs:[]},{tx_cbs:[[' ']]},{tx_cbs:[['ماشین‌آلات و تجهیزات آزمایشگاهی','شرح','1','1000','','1000']]}]){
   const response=await patch(cookies.ready,'cases','case-internal',version,{cur:'t16',d:{t14:{...complete,...missing}}});
   assert.equal(response.statusCode,400,response.body);
   assert.equal(response.json().error,'required_form_field');
@@ -236,29 +236,29 @@ test('project forms accept a real workbook and keep legacy attachments readable'
  const assets=await app.inject({url:'/api/tax/assets',headers:{cookie:cookies.ready}});
  assert.equal(assets.statusCode,200,assets.body);
  const listed=assets.json().items;
- assert.deepEqual(listed.filter(item=>item.name!=='depreciation-table.png').map(item=>item.status),['pending','pending','pending','pending','pending','pending']);
- const table=listed.find(item=>item.name==='depreciation-table.png');
+ assert.deepEqual(listed.filter(item=>item.name!=='depreciation-table.pdf').map(item=>item.status),['pending','pending','pending','pending','pending','pending']);
+ const table=listed.find(item=>item.name==='depreciation-table.pdf');
  assert.equal(table.status,'present');
- const downloaded=await app.inject({url:'/api/tax/assets/depreciation-table.png',headers:{cookie:cookies.ready}});
+ const downloaded=await app.inject({url:'/api/tax/assets/depreciation-table.pdf',headers:{cookie:cookies.ready}});
  assert.equal(downloaded.statusCode,200);
  assert.equal(downloaded.rawPayload.toString(),'\x89PNG\r\n\x1a\nsynthetic-table');
  assert.equal(table.sha256,require('node:crypto').createHash('sha256').update(downloaded.rawPayload).digest('hex'));
  assert.equal((await app.inject({url:'/api/tax/assets/trl-guide.pdf',headers:{cookie:cookies.ready}})).statusCode,404);
  assert.notEqual((await app.inject({url:'/api/tax/assets/not-a-listed-file.pdf',headers:{cookie:cookies.ready}})).statusCode,200);
  assert.equal((await app.inject({url:'/api/tax/assets',headers:{cookie:cookies.taxstaff}})).statusCode,200);
- assert.equal((await app.inject({url:'/api/tax/assets/depreciation-table.png',headers:{cookie:cookies.taxstaff}})).statusCode,200);
+ assert.equal((await app.inject({url:'/api/tax/assets/depreciation-table.pdf',headers:{cookie:cookies.taxstaff}})).statusCode,200);
  assert.equal((await app.inject({url:'/api/tax/assets',headers:{cookie:cookies.admin}})).statusCode,200);
  assert.equal((await app.inject({url:'/api/tax/assets',headers:{cookie:cookies.faculty}})).statusCode,403);
- assert.equal((await app.inject({url:'/api/tax/assets/depreciation-table.png',headers:{cookie:cookies.faculty}})).statusCode,403);
+ assert.equal((await app.inject({url:'/api/tax/assets/depreciation-table.pdf',headers:{cookie:cookies.faculty}})).statusCode,403);
  assert.equal((await app.inject({url:'/api/tax/assets',headers:{cookie:cookies.support}})).statusCode,403);
- assert.equal((await app.inject({url:'/api/tax/assets/depreciation-table.png',headers:{cookie:cookies.support}})).statusCode,403);
+ assert.equal((await app.inject({url:'/api/tax/assets/depreciation-table.pdf',headers:{cookie:cookies.support}})).statusCode,403);
  const source=path.join('C:\\Users\\Alireza\\Downloads','جدول نرخ استهلاک تجهیزات.png');
  if(fsSync.existsSync(source))assert.equal(require('node:crypto').createHash('sha256').update(fsSync.readFileSync(source)).digest('hex'),'3103cb28aee059f068d2c41a7cb32d881471718f221d7d8b5c25d81ea013aab8');
  assert.equal((await patch(cookies.ready,'cases','case-bad-option',0,{svc:'tax',uid:'ready',cur:'t14'})).statusCode,200);
  fixture('case-option','ready','t14');
  const bad=await patch(cookies.ready,'cases','case-option',1,{cur:'t16',d:{t14:{...internalForm(),tx_tech:'فناوری ساختگی'}}});
  assert.equal(bad.statusCode,400);
- const orphan=await patch(cookies.ready,'cases','case-option',1,{cur:'t16',d:{t14:{...internalForm(),tx_tech:'',tx_sub:tech}}});
+ const orphan=await patch(cookies.ready,'cases','case-option',1,{cur:'t16',d:{t14:{...internalForm(),tx_tech:'',tx_sub:'الکترونیک'}}});
  assert.equal(orphan.statusCode,400);
  const still=await state(cookies.legacy);
  assert.equal(still.cases.find(c=>c.id==='stage-t6').cur,'t6');

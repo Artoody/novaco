@@ -10,7 +10,7 @@ const {addAccount,passwordHash}=require('../../server/auth');
 
 const password='tax-shots-fixture';
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
-const tech='برق و الکترونیک، فوتونیک، مخابرات و سیستم‌های هوشمند';
+const tech='سخت‌افزارهای برق و الکترونیک، تجهیزات پزشکی، لیزر و فوتونیک';
 const shots=path.join(__dirname,'..','..','reports','tax-walkthrough-shots');
 const write=(app,method,url,payload,cookie)=>app.inject({method,url,payload,headers:{'x-novaco':'1',...(cookie?{cookie}:{})}});
 const session=async(app,username)=>{
@@ -36,12 +36,12 @@ function insertCase(db,id,owner,cur,data={}){
 }
 const readyPrep=()=>({branch:'none',commitmentStatus:'accepted',commitmentFile:'seed-commitment',profileDone:1,personnel:[['پژوهشگر','ایرانی','0012345678','برق','کارشناسی','کارشناس','12']],goods:[['کالا','شرح']],equipment:[['تجهیز','1','مشخصات','آزمایشگاه']]});
 const project=imgs=>({
- tx_title:'پروژه تصویر',tx_exec:'کل یا بخش عمده توسط خود شرکت انجام می‌شود.',tx_year:'1405',tx_tech:tech,tx_sub:tech,tx_priority:'اولویت آزمون',tx_ind:'صنایع الکترونیک و نیمه‌رساناها',
+ tx_title:'پروژه تصویر',tx_exec:'کل یا بخش عمده توسط خود شرکت انجام می‌شود.',tx_year:'1405',tx_tech:tech,tx_sub:'الکترونیک',tx_priority:'اولویت آزمون',tx_ind:'صنایع الکترونیک و نیمه‌رساناها',
  tx_tech_name:'مدیر فنی',tx_tech_phone:'09120000000',tx_ptype:'محصول جدید',
  tx_goal:'تولید محصول جدید یا ارتقاء محصولات موجود',tx_reg_type:'ساخت و تولید نمونه اولیه',
  tx_problem:'مسئله',tx_output:'خروجی',tx_commerc:'تجاری',tx_national:'ملی',tx_tech_acts:'اقدام',tx_challenges:'چالش',
  tx_innov_co:'نوآوری شرکت',tx_innov_ir:'نوآوری کشور',tx_imgs:imgs,tx_id_card:imgs[0],
- tx_wbs:[['1.0','فعالیت','100','خود شرکت','1405/01/01','1405/06/01','3','4','مطالعاتی']],tx_scale:'مطالعاتی',tx_trl_s:'3',tx_start:'1405/01',tx_trl_e:'4',tx_end:'1405/06',
+ tx_wbs:[['1','فعالیت','100','خود شرکت','1405/01/01','1405/06/01','3','4','مطالعاتی']],tx_scale:'مطالعاتی',tx_trl_s:'3',tx_start:'1405/01',tx_trl_e:'4',tx_end:'1405/06',
  tx_cbs:[['اجاره فضا','اجاره آزمایشگاه','2','1000','0','2000']]
 });
 
@@ -70,7 +70,7 @@ test('walkthrough screenshots, scroll, and separate-lane smoke',async t=>{
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'tax-shots-'));
  const assetDir=path.join(directory,'tax-assets');
  await fs.mkdir(assetDir);
- await fs.writeFile(path.join(assetDir,'depreciation-table.png'),png);
+ await fs.writeFile(path.join(assetDir,'depreciation-table.pdf'),png);
  await fs.writeFile(path.join(assetDir,'trl-guide.pdf'),Buffer.from('%PDF-1.0\ntrl'));
  const app=await createApp({directory,env:{TAX_ASSETS_DIR:assetDir},jobs:false});
  t.after(async()=>{await app.close();await fs.rm(directory,{recursive:true,force:true})});

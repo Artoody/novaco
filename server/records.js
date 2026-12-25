@@ -6,7 +6,7 @@ const {getCase,viewCase,insertCase,updateCase,undoDecision,same,inbox,fileIds,ca
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const TAX_ASSETS=['commitment-letter-band-b.docx','outsourced-project-questionnaire.xlsx','trl-guide.pdf','depreciation-table.png','regulation-band-b.pdf','guideline-band-b.pdf','tax-support-rules.pdf'];
+const TAX_ASSETS=['commitment-letter-band-b.docx','outsourced-project-questionnaire.xlsx','trl-guide.pdf','depreciation-table.pdf','regulation-band-b.pdf','guideline-band-b.pdf','tax-support-rules.pdf'];
 const {VERSIONS,activeVersions,currentVersion,TAX_REG_TYPES}=require('./tax-rules');
 function canReadTaxAsset(a){
   if(!a)return false;
