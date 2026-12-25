@@ -696,6 +696,7 @@ try{
  if(errs.length)process.exit(1);
 }catch(e){
  res.crash=String(e.stack||e.message||e).slice(0,900);
+ console.error(e.stack);
  res.errs=[errs[0]||e.message,errs.length+1];
  console.log(JSON.stringify(res));
  try{await b.close()}catch(x){}

@@ -99,6 +99,7 @@ test('API browser journey follows both onboarding branches through staff review'
   const goods=page.locator('.frm[data-f=txprof] [data-k=tx_goods] tr').nth(1);
   await goods.locator('input,select,textarea').nth(0).fill('کالای آزمون');
   await goods.locator('select').selectOption({index:1});
+  for(const i of [2,3,4])await goods.locator('input,select,textarea').nth(i).fill('آزمون');
   const equip=page.locator('.frm[data-f=txprof] [data-k=tx_equip] tr').nth(1);
   await equip.locator('input,select,textarea').nth(0).fill('تجهیز آزمون');
   await equip.locator('input,select,textarea').nth(1).fill('1');
@@ -113,13 +114,16 @@ test('API browser journey follows both onboarding branches through staff review'
   assert.ok(await page.locator('.act [data-fk=tx_imgs] input').count());
   const guide=page.locator('.act [data-asset="trl-guide.pdf"]');
   assert.equal(await guide.count(),1);
-  const guideLink=guide.getByRole('link',{name:'دانلود راهنمای TRL'});
-  await guideLink.waitFor();
-  assert.equal((await page.request.get(new URL(await guideLink.getAttribute('href'),url).href)).status(),200);
   assert.equal(await page.locator('.act .tax-sec > summary > span[aria-hidden=true]').count()>0,true);
   assert.equal(await page.locator('.frm[data-f=tx7]').count(),0);
   await page.fill('.act [data-k=tx_title]','پروژه آزمون');
   await page.selectOption('.act [data-k=tx_exec]',exec);
+  // The guide opens the project breakdown, which only exists for work the company does itself.
+  if(await page.locator('.act [data-k=tx_scale]').first().isVisible()){
+   const guideLink=guide.getByRole('link',{name:'دانلود راهنمای TRL'});
+   await guideLink.waitFor();
+   assert.equal((await page.request.get(new URL(await guideLink.getAttribute('href'),url).href)).status(),200);
+  }
   await page.fill('.act [data-k=tx_year]','1405');
   await page.selectOption('.act [data-k=tx_tech]','سخت‌افزارهای برق و الکترونیک، تجهیزات پزشکی، لیزر و فوتونیک');
   await page.selectOption('.act [data-k=tx_sub]','الکترونیک');

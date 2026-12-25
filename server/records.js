@@ -1,7 +1,7 @@
 'use strict';
 const {check,clean,object,encode,decode,id,iso,award} = require('./db');
 const {required,browserId,getAccount,addAccount,passwordHash,username,audit,goodText} = require('./auth');
-const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,validId,verifyNumericAnswers} = require('./policy');
+const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,validId,verifyNumericAnswers,POINTS,rankBoard} = require('./policy');
 const {getCase,viewCase,insertCase,updateCase,undoDecision,same,inbox,fileIds,caseCipher,recognizedOnboarding} = require('./cases');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -95,19 +95,23 @@ function downloadable(db,a,file) {
   const visible=viewCase(db,c,a);
   return file.owner_id===a.id || fileIds([visible.d,visible.thread,visible.log,visible.meet,visible.xs,visible.callWorkbook]).has(file.id);
 }
+// Everyone sees the ranking. It carries names and points only: no ids, no services, no contact details.
+function rankingFor(db,a) {
+  const won=new Map(db.prepare("SELECT owner_id,COUNT(DISTINCT svc) AS n FROM cases WHERE cur='xok' GROUP BY owner_id").all().map(r=>[r.owner_id,r.n]));
+  const accounts=db.prepare("SELECT id,name,role,data FROM accounts WHERE kind='user' AND role IN ('sub','kb','nkb') AND status='active'").all()
+    .map(row=>{const d=decode(row.data)||{};return {id:row.id,name:row.name,role:row.role,pts:d.pts,plog:d.plog,done:won.get(row.id),hide:d.rankHide===1}});
+  return rankBoard(accounts,Date.now(),a?.id,!!a&&(admin(a)||supervisory(a)));
+}
 function displayRank(db) {
-  return db.prepare("SELECT id,name FROM accounts WHERE kind='user' AND role='sub'").all().map(row=>{
-    const score=db.prepare('SELECT id,cur FROM cases WHERE owner_id=?').all(row.id).reduce((total,c)=>{
-      const count=db.prepare('SELECT COUNT(DISTINCT step) AS n FROM case_log WHERE case_id=?').get(c.id).n;
-      return total+(count?10+count+(c.cur==='xok'?5:0):0);
-    },0);
-    return {u:{id:row.id,name:row.name},score};
-  }).sort((a,b)=>b.score-a.score||a.u.name.localeCompare(b.u.name,'fa')||a.u.id.localeCompare(b.u.id));
+  return db.prepare("SELECT id,name,data FROM accounts WHERE kind='user' AND role='sub'").all()
+    .map(row=>({u:{id:row.id,name:row.name},score:decode(row.data)?.pts||0}))
+    .sort((a,b)=>b.score-a.score||a.u.name.localeCompare(b.u.name,'fa')||a.u.id.localeCompare(b.u.id));
 }
 function projected(db,a) {
   const empty={seq:100,users:[],staff:[],experts:[],cases:[],calls:[],subs:[],plans:[],opps:[],inbox:{},sms:[],chats:{},blobs:{}};
   if(!a) {
     empty.subs=db.prepare('SELECT name FROM sub_codes WHERE archived=0 AND used_by IS NULL ORDER BY name').all();
+    empty.board=rankingFor(db);
     return empty;
   }
   if(a.force_change)return empty;
@@ -152,7 +156,7 @@ function projected(db,a) {
     const cfg=db.prepare("SELECT * FROM settings WHERE id='sms'").get();
     empty.smsSettings={...sms.config(db),version:cfg?.version||0};
   }
-  if(adminOrLeader||a.role==='sub')empty.ranking=displayRank(db);
+  empty.board=rankingFor(db,a);
   return empty;
 }
 function tableOk(rows){
@@ -202,13 +206,14 @@ function applyAccount(db,a,record) {
     inbox(db,row.id,{title:'نتیجه بررسی ثبت‌نام',text,event:'account',smsText:outcome});
     return;
   }
-  const allowed=user(a)?['name','reg','repo','s2','s2d','s2dr','s2x','prof','ast','fst','taxPrep','taxCipher','smsOff']:specialist(a)?['name','terms','termsPending']:['name'];
+  const allowed=user(a)?['name','reg','repo','s2','s2d','s2dr','s2x','prof','ast','fst','taxPrep','taxCipher','smsOff','rankHide']:specialist(a)?['name','terms','termsPending']:['name'];
   check(!support(a) && Object.keys(next).every(k=>allowed.includes(k)));
   const name=next.name??row.name;
   check(goodText(name,200));
   let status=row.status,termsAt=row.terms_at,termsVersion=row.terms_version;
   if(user(a)){
     if(next.smsOff!==undefined){check([0,1].includes(next.smsOff));current.smsOff=next.smsOff}
+    if(next.rankHide!==undefined){check([0,1].includes(next.rankHide));current.rankHide=next.rankHide}
     // The verified number changes only through the code flow in auth.js.
     const phoneKey=row.role==='fac'?'mob':'mob2';
     if(object(next.reg)&&current.vmob&&current.reg?.[phoneKey]===current.vmob)next.reg[phoneKey]=current.vmob;
@@ -223,12 +228,13 @@ function applyAccount(db,a,record) {
     for(const key of ['reg','s2d','s2dr','prof'])if(Object.hasOwn(next,key)){
       check(object(next[key]));current[key]=next[key];
     }
+    if(row.role==='fac'&&current.prof?.done&&!(current.plog||[]).some(p=>p.why==='تکمیل پروفایل'))award(current,POINTS.info,'تکمیل پروفایل');
     if(Object.hasOwn(next,'s2x')){
       const why='تکمیل اطلاعات تکمیلی';
-      if(next.s2x&&!current.s2x&&!(current.plog||[]).some(p=>p.why===why))award(current,20,why);
+      if(next.s2x&&!current.s2x&&!(current.plog||[]).some(p=>p.why===why))award(current,POINTS.extra,why);
       current.s2x=next.s2x?1:0;
     }
-    if(next.s2===1&&object(next.s2d)&&row.role!=='fac'){if(!current.s2)award(current,30,'اطلاعات شرکت');current.s2=1}
+    if(next.s2===1&&object(next.s2d)&&row.role!=='fac'){if(!current.s2)award(current,POINTS.info,'اطلاعات شرکت');current.s2=1}
     if(next.ast!==undefined) {
       check(['kb','nkb'].includes(row.role)&&next.ast==='wait'&&current.s2===1&&(object(next.s2d)||object(current.s2d))&&(!current.ast||['wait','rej'].includes(current.ast)));
       current.ast='wait';status='pending';

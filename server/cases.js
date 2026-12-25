@@ -52,6 +52,8 @@ function viewCase(db,row,actor) {
   }
   if(!canWorkCase(db,actor,row)||row.svc!=='tax'||row.cur!=='t12')delete result.etebarCipher;
   delete result.etebarAudit;
+  delete result.ptsBy;
+  delete result.won;
   return result;
 }
 function inbox(db,uid,{title,text,caseId,threadId,event,smsText=text}) {
@@ -408,10 +410,21 @@ function updateCase(db,a,row,record) {
       (data.vis ||= [row.cur]).push(next);event='status';
     }
   }
-  if(moving&&row.cur===SV[row.svc].st[0].id&&a.id===row.owner_id&&!data.pts) {
-    // points and the mandatory-first gate count a request only once the applicant has actually submitted it
-    const acc=getAccount(db,a.id),d=decode(acc.data);award(d,10,'ارسال درخواست '+SV[row.svc].t);data.pts=1;
-    db.prepare('UPDATE accounts SET data=? WHERE id=?').run(encode(d),a.id);
+  // Points: once per company for the first form it sends in a request, and once when the request succeeds.
+  // data.pts also tells the mandatory-first gate that the applicant really submitted.
+  const give=(uid,n,why)=>{
+    const acc=getAccount(db,uid);if(acc?.kind!=='user')return;
+    const d=decode(acc.data);award(d,n,why);
+    db.prepare('UPDATE accounts SET data=? WHERE id=?').run(encode(d),uid);
+  };
+  const rewarded=data.ptsBy||(data.pts?[row.owner_id]:[]);
+  if(moving&&step.a==='u'&&a.kind==='user'&&!rewarded.includes(a.id)) {
+    give(a.id,policy.POINTS.submit,'ارسال درخواست '+SV[row.svc].t);
+    data.ptsBy=[...rewarded,a.id];if(a.id===row.owner_id)data.pts=1;
+  }
+  if(moving&&next==='xok'&&!data.won) {
+    data.won=1;
+    for(const uid of recipientsOf(db,row))give(uid,policy.POINTS.finish,'پایان موفق '+SV[row.svc].t);
   }
   if(actionText)appendLog(db,row,a,step,actionText,attachment);
   db.prepare('UPDATE cases SET cur=?,data=?,updated_at=?,version=version+1 WHERE id=?').run(next,encode(data),iso(),row.id);

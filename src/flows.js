@@ -325,3 +325,30 @@ function roadMap(c){
  if(at<0)at=ok?list.length:Math.max(0,list.map(hit).lastIndexOf(true));
  return {n:list.length,at,done:ok,stop,steps:list.map((p,i)=>({t:p[0],who:p[1],state:i<at?'done':i>at?'next':stop?'stop':'cur'}))};
 }
+
+/* ---------- ranking: one score for levels and ranking, used by the server and the demo alike ----------
+   Points come only from real progress. A season is one Jalali quarter, so a new company can still lead. */
+const POINTS={signup:20,info:30,extra:20,submit:10,finish:20};
+const SEASONS=['بهار','تابستان','پاییز','زمستان'];
+function seasonOf(now){
+ const DAY=864e5,TZ=3.5*36e5,fmt=new Intl.DateTimeFormat('en-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Tehran'});
+ const at=t=>{const p=Object.fromEntries(fmt.formatToParts(new Date(t)).map(x=>[x.type,parseInt(x.value,10)]));return p};
+ const today=at(now),q=Math.ceil(today.month/3),first=(q-1)*3+1;let t=now;
+ for(let i=0;i<95;i++){const p=at(t);if(p.month===first&&p.day===1)break;t-=DAY}
+ const start=Math.floor((t+TZ)/DAY)*DAY-TZ;let e=now;
+ for(let i=0;i<95;i++){e+=DAY;if(Math.ceil(at(e).month/3)!==q)break}
+ return {name:SEASONS[q-1],year:today.year,start,left:Math.ceil((Math.floor((e+TZ)/DAY)*DAY-TZ-now)/DAY)};
+}
+// accounts: {id,name,role,pts,plog,done,hide}. Ids never leave this function.
+function rankBoard(accounts,now,viewer,seeAll){
+ const season=seasonOf(now),week=now-7*864e5;
+ const rows=accounts.map(a=>{const log=(a.plog||[]).map(p=>[Date.parse(p.at),p.n]).filter(p=>p[0]>=season.start),me=a.id===viewer;
+  return {n:a.hide&&!me&&!seeAll?'':a.name,r:a.role,a:a.pts||0,s:log.reduce((t,p)=>t+p[1],0),w:week<season.start?null:log.reduce((t,p)=>t+(p[0]<=week?p[1]:0),0),d:a.done||0,...(me?{me:1}:{}),...(a.hide&&(me||seeAll)?{h:1}:{})}});
+ return {season:{name:season.name,year:season.year,left:season.left},rows:rows.sort((x,y)=>y.s-x.s||y.a-x.a||String(x.n).localeCompare(String(y.n),'fa'))};
+}
+// Place of every row in one list: equal scores share a place. Rows without points have no place.
+function ranked(rows,key){
+ const place=(list,k)=>{const m=new Map(),v=list.map(x=>x[k]||0).filter(Boolean).sort((a,b)=>b-a);v.forEach((x,i)=>{if(!m.has(x))m.set(x,i+1)});return m};
+ const now=place(rows,key),old=key==='s'&&rows.some(x=>x.w!=null)?place(rows,'w'):null;
+ return rows.map(x=>({...x,score:x[key]||0,place:now.get(x[key])||0,move:old&&x.w&&x.s?old.get(x.w)-now.get(x.s):0})).sort((x,y)=>y.score-x.score||y.a-x.a);
+}

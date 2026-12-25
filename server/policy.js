@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { decode, object, check } = require('./db');
 const load = name => fs.readFileSync(path.join(__dirname,'../src',name),'utf8');
-const { SV, ACCESS, invMissing, FORMS, TAX_CATALOG, CALL_REJECTION, CALL_CONDITIONAL, CALL_RESERVE, numericFormError, splitCols, wbsError, cbsRowTotal, TAX_IT, TAX_INTERNAL, affidavitDateError, applicableKbAccountAnswers } = vm.runInNewContext(load('forms.js')+'\n'+load('flows.js')+'\n({SV,ACCESS,invMissing,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,numericFormError,splitCols,wbsError,cbsRowTotal,TAX_IT,TAX_INTERNAL,affidavitDateError,applicableKbAccountAnswers})',
+const { SV, ACCESS, invMissing, FORMS, TAX_CATALOG, CALL_REJECTION, CALL_CONDITIONAL, CALL_RESERVE, numericFormError, splitCols, wbsError, cbsRowTotal, TAX_IT, TAX_INTERNAL, affidavitDateError, applicableKbAccountAnswers, POINTS, rankBoard, ranked } = vm.runInNewContext(load('forms.js')+'\n'+load('flows.js')+'\n({SV,ACCESS,invMissing,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,numericFormError,splitCols,wbsError,cbsRowTotal,TAX_IT,TAX_INTERNAL,affidavitDateError,applicableKbAccountAnswers,POINTS,rankBoard,ranked})',
   {Date}, {filename:'portal-workflows',timeout:1000});
 const stepOf = (svc, id) => SV[svc]?.st.find(step => step.id === id);
 // Retired ids the client already rewrites. Only map a target that exists in the current flow.
@@ -300,5 +300,5 @@ function supplementaryDone(d) {
     return Array.isArray(value) ? value.flat(Infinity).some(Boolean) : !!String(value ?? '').trim();
   }) ? 1 : 0;
 }
-module.exports = {invMissing,cleanS2,supplementaryDone,REGS2_INITIAL,REGS2_INITIAL_TITLES,verifyNumericAnswers,applicableKbAccountAnswers,SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,stepOf,canonicalStep,user,admin,specialist,support,supervisory,canSeeService,canEditService,permission,caseAssignment,canWorkCase,
+module.exports = {POINTS,rankBoard,ranked,invMissing,cleanS2,supplementaryDone,REGS2_INITIAL,REGS2_INITIAL_TITLES,verifyNumericAnswers,applicableKbAccountAnswers,SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,stepOf,canonicalStep,user,admin,specialist,support,supervisory,canSeeService,canEditService,permission,caseAssignment,canWorkCase,
   canRead,canPerform,canStart,startBlock,validId,verifyForm,defaultTarget,privateStep,lockTx7Identity,applyCbsTotals,taxProcessOnly,taxProductCardRequired};

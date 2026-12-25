@@ -54,7 +54,8 @@ function r4After(){
   onChange:i=>{const m=cv.closest('[data-pd-box]')?.querySelector('[data-iran]');if(m&&m.set)m.set(i)}}));
  if(v==='home'||v==='login')idleThree();
  document.querySelectorAll('[data-stars]').forEach(starsMount);
- skyMount();
+ skyMount();viewTitle();
+ document.querySelectorAll('#app nav.tabs').forEach(n=>{const on=n.querySelector('.on');if(on&&n.scrollWidth>n.clientWidth+4){const a=on.getBoundingClientRect(),b=n.getBoundingClientRect();n.scrollLeft+=a.left+a.width/2-b.left-b.width/2}});
  if(v==='login')loginMount();
  edgeUpdate();
  try{const n=ME&&typeof inboxItems==='function'?inboxItems().filter(x=>!x.read).length:0;if(r4LastUnread>=0&&n>r4LastUnread)sfx('inbox-new',.45);r4LastUnread=ME?n:-1}catch(e){}

@@ -301,7 +301,7 @@ module.exports = async function runR3(browser) {
     await act('fill').click();
     await submit('ufrm','m3b');
     assert.equal(await page.evaluate(()=>currentCase().form3SubmittedBy),'r3other');
-    assert.equal(await page.evaluate(()=>rankedSubs().find(row=>row.u.id==='r3other')?.score),11);
+    assert.equal(await page.evaluate(()=>(DB.users.find(u=>u.id==='r3other').plog||[]).filter(p=>p.n===POINTS.submit).length),1);
     assert(await page.evaluate(id=>DB.inbox.admin.some(n=>n.caseId===id&&n.text.includes('گام جدید')),fb));
 
     await goto(fb,'r3co');

@@ -121,7 +121,9 @@ function skyStrip(box,st){
   el?.remove();const pts=routePts(key,states.length);
   box.insertAdjacentHTML('beforeend','<button type="button" class="sk-strip" data-a="skytop"><span class="sr-only">رفتن به نقشه راه. </span><span class="ss-t"><small></small><b></b></span><span class="ss-r" aria-hidden="true">'+routeLines(key,pts)+pts.map(p=>'<i style="left:'+(p.x/10).toFixed(2)+'%;top:'+p.y.toFixed(1)+'%"></i>').join('')+'<span class="sk-head"></span></span><span class="ss-n"></span><span class="ss-p" aria-hidden="true"></span></button>');
   el=box.querySelector(':scope>.sk-strip');el._id=id;el._n=states.length;el.dataset.key=key;el.dataset.sky='strip:'+id;
-  if(big&&own&&window.IntersectionObserver){const io=new IntersectionObserver(es=>{if(!el.isConnected)return io.disconnect();el.classList.toggle('rest',es.at(-1).isIntersecting)},{threshold:.35});io.observe(big)}
+  el._big=null;
+ }
+ if(big&&own&&el._big!==big&&window.IntersectionObserver){el._big=big;{const io=new IntersectionObserver(es=>{if(!el.isConnected)return io.disconnect();if(el._big!==big)return io.disconnect();el.classList.toggle('rest',es.at(-1).isIntersecting)},{threshold:.35});io.observe(big)}
  }
  const put=(sel,t)=>{const e=el.querySelector(sel);if(e.textContent!==t)e.textContent=t};
  put('small',count);put('b',name);put('.ss-n',st.ok<st.n?fa(st.n-st.ok)+' مورد مانده':own&&big.dataset.mode==='form'?'آماده ارسال':'کامل شد');
