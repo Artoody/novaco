@@ -34,7 +34,9 @@ function accountView(db,row,actor) {
   const full=actor.id===row.id||admin(actor)||supervisory(actor);
   if(!full) {
     if(user(row)) {
-      const extra=canEditService(actor,'tax')?{version:row.version,taxPrep:publicPrep(decode(row.data).taxPrep)}:{};
+      const data=decode(row.data);
+      const extra={...(canSeeService(actor,'tax')?{pts:data.pts||0}:{}),
+        ...(canEditService(actor,'tax')?{version:row.version,taxPrep:publicPrep(data.taxPrep)}:{})};
       return {...publicAccount(row),...extra};
     }
     if(specialist(row))return {id:row.id,name:row.name,ok:true};
