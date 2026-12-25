@@ -14,6 +14,7 @@ COPY server/ server/
 COPY src/forms.js src/flows.js src/
 COPY COMMIT* ./
 COPY --from=portal /app/dist/ dist/
-ENV NODE_ENV=production DATA_DIR=/data
+ENV NODE_ENV=production DATA_DIR=/data TAX_ASSETS_DIR=/data/tax-assets
+# Mount official Tax Credit files at /data/tax-assets. They are not copied into the image.
 EXPOSE 3000
 CMD ["node", "server/index.js"]

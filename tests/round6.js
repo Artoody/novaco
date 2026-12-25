@@ -2,6 +2,7 @@
 // Never clicks [data-a=fill]. // TEST-ONLY harness
 const path=require('path');
 const FIX=path.join(__dirname,'fixtures','hand.txt');
+const FIXPDF=path.join(__dirname,'fixtures','hand.pdf');
 
 module.exports=async function runRound6(H){
  const {p,A,crash,out,loginUser,adminIn,newCase,drive,jump,asUser,otp,ids,res}=H;
@@ -15,25 +16,32 @@ module.exports=async function runRound6(H){
   if(await p.$(root+' [data-a=fill]')){/* button may exist; we must not click it */}
   const fileInputs=await p.$$(root+' .fld[data-req="1"]:not([hidden]) input[type=file], '+root+' .fld:not([hidden]) input[type=file]');
   for(const inp of fileInputs.slice(0,4)){
-   try{await inp.setInputFiles(FIX)}catch(e){}
+   try{
+    const fin=await inp.evaluate(el=>['fin_y1','fin_y2','eco_reg_file'].includes(el.closest('.fld')?.dataset.fk));
+    await inp.setInputFiles(fin?FIXPDF:FIX);
+   }catch(e){}
   }
+  await p.waitForTimeout(80);
   await p.evaluate(sel=>{
    const box=document.querySelector(sel);if(!box)throw new Error('no form '+sel);
    const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
    const put=()=>{const b=putBlob('hand-r6.txt','data:text/plain;base64,aGFuZA==');return b};
+   const putPdf=()=>{const b=putBlob('hand-r6.pdf','data:application/pdf;base64,JVBERi0xLjAK');return b};
    box.querySelectorAll('.fld').forEach(d=>{
     if(d.hidden||d.classList.contains('ro'))return;
     const ty=d.dataset.ty,req=d.dataset.req==='1';
     if(ty==='tb'){
      d.querySelectorAll('tr').forEach(tr=>{
       if(tr.rowIndex===0)return;
+      if(d.dataset.fk==='tx_wbs'&&tr.rowIndex>1)return;
       tr.querySelectorAll('input,select').forEach((i,ci)=>{
        if(i.disabled||(i.readOnly&&!i.dataset.cal))return;
+       const head=(i.closest('table')?.rows[0]?.cells[i.closest('td')?.cellIndex]||{}).textContent||'';
        if(i.type==='file'){const b=put();i.dataset.fn='hand-r6.txt';i.dataset.bid=b;const em=i.parentNode.querySelector('em');if(em)em.textContent='hand-r6.txt'}
        else if(i.tagName==='SELECT'){if(!i.value&&i.options.length>1)i.selectedIndex=1}
        else if(i.dataset.cal){if(!i.value)i.value=fa('1404')+'/'+fa('06')+'/'+fa('15')}
-       else if(i.getAttribute('inputmode')==='numeric'){if(!i.value)i.value='12'}
-       else if(!i.value)i.value=req||tr.rowIndex===1?'نمونه دستی ردیف '+tr.rowIndex:'';
+       else if(i.getAttribute('inputmode')==='numeric'){if(!i.value)i.value=d.dataset.fk==='tx_wbs'&&i.closest('td')===tr.cells[3]?'100':/TRL/.test(head)?'3':'12'}
+       else if(!i.value)i.value=d.dataset.fk==='tx_wbs'&&i.closest('td')===tr.cells[1]?'1.0':/کد ملی/.test(head)?'0012345678':(req||tr.rowIndex===1?'نمونه دستی ردیف '+tr.rowIndex:'');
       });
      });
      return;
@@ -45,7 +53,7 @@ module.exports=async function runRound6(H){
     }
     if(ty==='r'||ty==='y'){const i=d.querySelector('input');if(i&&!d.querySelector('input:checked'))i.checked=true}
     else if(ty==='c'||ty==='nda'){const i=d.querySelector('input');if(i)i.checked=true}
-    else if(ty==='f'){const i=d.querySelector('input');if(i&&!(i.dataset.bid||i.dataset.fn)){const b=put();i.dataset.fn='hand-r6.txt';i.dataset.bid=b;const em=d.querySelector('em');if(em)em.textContent='hand-r6.txt'}}
+    else if(ty==='f'){const i=d.querySelector('input');const fin=['fin_y1','fin_y2','eco_reg_file'].includes(d.dataset.fk);if(i&&(fin||!(i.dataset.bid||i.dataset.fn))){const b=fin?putPdf():put();i.dataset.fn=fin?'hand-r6.pdf':'hand-r6.txt';i.dataset.bid=b;const em=d.querySelector('em');if(em)em.textContent=i.dataset.fn}}
     else if(ty==='fm'){const ul=d.querySelector('.fm-list');if(ul){let arr=[];try{arr=JSON.parse(decodeURIComponent(ul.dataset.files||'')||'[]')}catch(e){}if(!arr.length){const b=put();ul.dataset.files=encodeURIComponent(JSON.stringify([b]));ul.innerHTML='<li><span><b>hand-r6.txt</b></span></li>'}}}
     else if(ty==='s'){const s=d.querySelector('select'),manual=d.querySelector('[data-city-text]:not([hidden])');if(manual&&!manual.value)manual.value='نمونه دستی شهر';else if(s&&s.selectedIndex<1&&s.options.length>1)s.selectedIndex=1}
     else if(ty==='d'){const i=d.querySelector('input');if(i&&!i.value)i.value=fa('1404')+'/'+fa('07')+'/'+fa('20')}
@@ -74,7 +82,8 @@ module.exports=async function runRound6(H){
     else if(ty==='t'||ty==='ta'||ty==='m'||ty==='e'||ty==='nid'||ty==='n'||ty==='pw'){const i=d.querySelector('input,textarea');if(i&&!i.value)i.value=ty==='m'?'09129876543':ty==='e'?'x@co.ir':ty==='nid'?'0011223344':ty==='pw'?'demo1234':'تکمیل دستی'}
     else if(ty==='rl'){const i=d.querySelector('input');if(i&&!i.value){i.value='1000000';i.dispatchEvent(new Event('input',{bubbles:true}))}}
     else if(ty==='d'){const i=d.querySelector('input');if(i&&!i.value)i.value=fa('1404')+'/'+fa('08')+'/'+fa('01')}
-    else if(ty==='f'||ty==='fm'){/* already */}
+    else if(ty==='f'){const i=d.querySelector('input');if(i&&!(i.dataset.bid||i.dataset.fn)){const pdf=['fin_y1','fin_y2','eco_reg_file'].includes(d.dataset.fk);const b=pdf?putPdf():put();i.dataset.fn=pdf?'hand-r6.pdf':'hand-r6.txt';i.dataset.bid=b;const em=d.querySelector('em');if(em)em.textContent=i.dataset.fn}}
+    else if(ty==='fm'){const ul=d.querySelector('.fm-list');if(ul){let arr=[];try{arr=JSON.parse(decodeURIComponent(ul.dataset.files||'')||'[]')}catch(e){}if(!arr.length){const b=put();ul.dataset.files=encodeURIComponent(JSON.stringify([b]));ul.innerHTML='<li><span><b>hand-r6.txt</b></span></li>'}}}
     else if(ty==='tb'){d.querySelectorAll('tr').forEach(tr=>{if(tr.rowIndex!==1)return;tr.querySelectorAll('input,select').forEach(i=>{if(i.type==='file')return;if(i.tagName==='SELECT'&&!i.value&&i.options.length>1)i.selectedIndex=1;else if(!i.value&&!i.dataset.cal)i.value='دستی'})})}
    });
    box.dispatchEvent(new Event('input',{bubbles:true}));
@@ -358,6 +367,7 @@ module.exports=async function runRound6(H){
      document.querySelector('#md').value='۱۴۰۵/۰۹/۱۰';
      const set=(k,v)=>{const s=document.querySelector('.act [data-part="'+k+'"]');if(s)s.value=v};
      set('from','10:00');set('to','11:30');
+     const place=document.querySelector('#mp');if(place)place.value='دفتر نواکو';
      const n=document.querySelector('#anote');if(n)n.value='جلسه دستی';
     });
     await A('[data-a=mset]');await A('[data-a=ado]');

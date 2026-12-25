@@ -99,6 +99,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   });
   await page.getByText('به‌روزرسانی شد',{exact:true}).first().waitFor();
   assert.equal(await page.locator('.act .fld [data-k]').first().inputValue(),'عنوان بدون ذخیره');
+  await page.waitForTimeout(700); // the demo build keeps both tabs in localStorage; let this tab's autosave settle first
   await peer.evaluate(()=>{notify('r3-sub','رویداد ذخیره','همگام‌سازی');save()});
   await page.waitForFunction(()=>inboxItems().some(m=>m.title==='رویداد ذخیره'));
   // Simulate a storage notification missed by this tab and wait for the polling fallback.
@@ -159,13 +160,13 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   passed.A4='ok';
 
   await menu(page,'rank');
-  assert.match(await page.locator('.platform-list li').first().innerText(),/شرکت آزمون[\s\S]*۱۷ امتیاز/);
+  assert.match(await page.locator('.platform-list li').first().innerText(),/شرکت آزمون[\s\S]*۲۰ امتیاز/);
   await peer.evaluate(()=>{
    const c=caseNew('r3-sub2','need');
    c.d.n1={nd1_0:'درخواست'};
    adv(c,'xok','مریم','پایان');
   });
-  await page.waitForFunction(()=>[...document.querySelectorAll('.platform-list li')].some(row=>row.textContent.includes('شرکت دوم') && row.textContent.includes('۱۶ امتیاز')));
+  await page.waitForFunction(()=>[...document.querySelectorAll('.platform-list li')].some(row=>row.textContent.includes('شرکت دوم') && row.textContent.includes('۲۰ امتیاز')));
   await page.setViewportSize({width:390,height:800});
   await overflow(page);
   await page.setViewportSize({width:1280,height:900});
@@ -276,7 +277,7 @@ module.exports = async function runPlatform(browser, url, res, errors) {
    const users=[];
    for(let i=0;i<4;i++){
     const u={id:'r3-call-'+i,name:'شرکت فراخوان '+fa(i+1),role:'kb',user:'r3-call-'+i,
-     pw:'demo1234',s2:1,pts:20,prof:{done:1},repo:{},reg:{pw:'demo1234'}};
+     pw:'demo1234',s2:1,ast:'ok',pts:20,prof:{done:1},repo:{},reg:{pw:'demo1234'}};
     DB.users.push(u);
     users.push(u.id);
    }

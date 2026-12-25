@@ -2,12 +2,23 @@
 const {check,object,encode,decode,id,iso,award} = require('./db');
 const {getAccount} = require('./auth');
 const policy = require('./policy');
-const {SV,canRead,canPerform,canWorkCase,caseAssignment,canStart,stepOf,verifyForm,defaultTarget,privateStep} = policy;
+const {SV,canRead,canPerform,canWorkCase,caseAssignment,stepOf,canonicalStep,verifyForm,defaultTarget,privateStep,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE} = policy;
+function callNotice(svc,cur){
+  if(svc!=='call')return '';
+  if(cur==='xrej'||cur==='c11r')return CALL_REJECTION;
+  if(cur==='cres')return CALL_RESERVE;
+  if(['c11a','c12','c13','c14'].includes(cur))return CALL_CONDITIONAL;
+  return '';
+}
 const sms = require('./sms');
 
 const getCase = (db,caseId) => db.prepare('SELECT * FROM cases WHERE id=?').get(caseId);
 const same = (a,b) => encode(a)===encode(b);
 const selected = (value,keys) => Object.fromEntries(keys.filter(key=>Object.hasOwn(value,key)).map(key=>[key,value[key]]));
+function availableUndo(row,data) {
+  const undo=data.decisionUndo;
+  return undo?.version===row.version&&undo.to===row.cur&&stepOf(row.svc,undo.from)?.a==='n'?undo:null;
+}
 function viewCase(db,row,actor) {
   const result={...decode(row.data),id:row.id,uid:row.owner_id,svc:row.svc,cur:row.cur,at:row.created_at,version:row.version};
   const participants=db.prepare("SELECT account_id,relation FROM case_participants WHERE case_id=?").all(row.id);
@@ -15,11 +26,14 @@ function viewCase(db,row,actor) {
   result.fbCounterparty=participants.find(p=>p.relation==='party')?.account_id;
   result.meet=Object.fromEntries(db.prepare('SELECT step,data FROM meetings WHERE case_id=?').all(row.id).map(r=>[r.step,decode(r.data)]));
   result.log=db.prepare('SELECT data FROM case_log WHERE case_id=? ORDER BY seq').all(row.id).map(r=>decode(r.data));
+  const undo=availableUndo(row,result);
+  delete result.decisionUndo;
+  if(undo&&canWorkCase(db,actor,row))result.undoDecision={title:stepOf(row.svc,undo.from).t};
   if(!policy.canSeeService(actor,row.svc)) {
     const hidePrivate = obj => Object.fromEntries(Object.entries(obj || {}).filter(([step])=>!privateStep(row.svc,step)));
     result.d=hidePrivate(result.d);
     result.meet=hidePrivate(result.meet);
-    result.log=result.log.filter(l=>!privateStep(row.svc,l.s));
+    result.log=result.log.filter(l=>!l.internal&&!privateStep(row.svc,l.s));
     if(actor.id!==row.owner_id) result.dr={};
     if(policy.specialist(actor)) {
       result.xs=Object.fromEntries(Object.entries(result.xs || {}).map(([step,values])=>[step,{[actor.id]:values[actor.id]}]));
@@ -31,8 +45,15 @@ function viewCase(db,row,actor) {
     if(assignment) result.staffAssignment={staffId:assignment.staff_id,managerId:assignment.manager_id,
       staffName:getAccount(db,assignment.staff_id).name};
   }
+  else {
+    // The company sees who is handling the request, by name only.
+    const handler=!policy.specialist(actor)&&caseAssignment(db,row.id);
+    if(handler) result.handler=getAccount(db,handler.staff_id).name;
+  }
   if(!canWorkCase(db,actor,row)||row.svc!=='tax'||row.cur!=='t12')delete result.etebarCipher;
   delete result.etebarAudit;
+  delete result.ptsBy;
+  delete result.won;
   return result;
 }
 function inbox(db,uid,{title,text,caseId,threadId,event,smsText=text}) {
@@ -54,27 +75,28 @@ function recipientsOf(db,row) {
 function notifyCase(db,row,data,previous,text,event) {
   const next=stepOf(row.svc,row.cur);
   const title=SV[row.svc].t;
-  const publicTitle=privateStep(row.svc,row.cur)?'در حال بررسی توسط نواکو':next.t;
+  const notice=callNotice(row.svc,row.cur);
+  const publicTitle=notice|| (privateStep(row.svc,row.cur)?'در حال بررسی توسط نواکو':next.t);
   if(!previous||event) for(const uid of recipientsOf(db,row)) {
-    inbox(db,uid,{title,caseId:row.id,text:[privateStep(row.svc,previous?.id)?'':text,publicTitle].filter(Boolean).join('، '),event});
+    inbox(db,uid,{title,caseId:row.id,text:notice||[privateStep(row.svc,previous?.id)?'':text,publicTitle].filter(Boolean).join('، '),event});
   }
   if(next.a==='n')for(const a of staffAssigned(db,row))inbox(db,a.id,{title,text:next.t,caseId:row.id});
   if(next.a==='x')for(const uid of data.team || [])inbox(db,uid,{title,text:next.t,caseId:row.id});
 }
-// A subsidiary whose invite carries mandatory flags must open those requests first (foresight, investment).
-function mandatoryDone(db,a,svc) {
-  const m=decode(a.data).mand;
-  if(!m)return true;
-  const need=[m.fore&&'fore',m.inv&&'inv'].filter(Boolean);
-  if(!need.length||need.includes(svc))return true;
-  return need.every(s=>db.prepare('SELECT 1 FROM cases WHERE owner_id=? AND svc=? AND cur<>?').get(a.id,s,SV[s].st[0].id));
-}
 function insertCase(db,a,record) {
   const {data, id:caseId}=record;
-  check(policy.validId(caseId) && Object.hasOwn(SV,data.svc) && canStart(a,data.svc));
-  check(mandatoryDone(db,a,data.svc),403,'mandatory_first');
-  const svc=data.svc, cur=SV[svc].st[0].id;
+  check(policy.validId(caseId) && object(data) && Object.hasOwn(SV,data.svc));
+  const deny = policy.startBlock(a, data.svc);
+  check(!deny, 403, deny);
+  const svc=data.svc;
+  let cur=SV[svc].st[0].id;
+  if(svc==='tax'){check(taxReadyAccount(db,a),403,'tax_onboarding_required');cur='t14'}
+  if(svc==='inv'){
+    const own=db.prepare("SELECT svc,data FROM cases WHERE owner_id=? AND svc IN ('tax','kbp')").all(a.id).map(r=>({svc:r.svc,d:decode(r.data).d}));
+    check(!policy.invMissing(own,decode(a.data).mand).length,403,'investment_locked');
+  }
   if(svc==='fore')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='fore'").get(a.id),409,'duplicate_foresight');
+  if(svc==='kbp')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='kbp' AND cur NOT IN ('xok','xrej')").get(a.id),409,'duplicate_kbp');
   check(data.uid===a.id && data.cur===cur && record.version===0);
   const extra={};
   if(svc==='call') {
@@ -93,7 +115,6 @@ function insertCase(db,a,record) {
     check(typeof data.opp==='string' && data.opp.length<=100);
     extra.opp=data.opp;
   }
-  if(['kbp','inv'].includes(svc))check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc=? AND cur NOT IN ('xok','xrej')").get(a.id,svc),409,'duplicate_open_case');
   const body={vis:[cur],d:{},dr:{},xs:{},ready:{},thread:{},docs:{},...extra};
   db.prepare('INSERT INTO cases VALUES(?,?,?,?,?,?,?,1)').run(caseId,svc,a.id,cur,encode(body),iso(),iso());
   db.prepare('INSERT INTO case_participants VALUES(?,?,?)').run(caseId,a.id,'owner');
@@ -124,8 +145,9 @@ function fileIds(value,result=new Set()) {
 }
 function bindFiles(db,a,row,payload) {
   for(const fileId of fileIds(payload)) {
-    const f=db.prepare('SELECT owner_id,case_id FROM files WHERE id=?').get(fileId);
+    const f=db.prepare('SELECT owner_id,case_id,mime FROM files WHERE id=?').get(fileId);
     check(f && (f.owner_id===a.id || f.case_id===row.id) && (!f.case_id||f.case_id===row.id));
+    if(payload?.affidavit===fileId)check(f.mime==='application/pdf',415,'unsupported_file');
     if(!f.case_id)db.prepare('UPDATE files SET case_id=? WHERE id=? AND case_id IS NULL').run(row.id,fileId);
   }
 }
@@ -140,19 +162,42 @@ function caseCipher(value) {
   return keys.every(k=>typeof value[k]==='string'&&/^[a-z0-9+/]+={0,2}$/i.test(value[k])&&value[k].length<8192) &&
     Buffer.from(value.salt,'base64').length===16&&Buffer.from(value.iv,'base64').length===12&&Buffer.from(value.value,'base64').length>=17;
 }
-function appendLog(db,row,a,step,text,file) {
-  const entry={s:step.id,st:step.t,who:policy.canEditService(a,row.svc)?'نواکو — '+a.name:a.name,txt:text,file,at:iso()};
+function appendLog(db,row,a,step,text,file,internal=false) {
+  const entry={s:step.id,st:step.t,who:policy.canEditService(a,row.svc)?'نواکو — '+a.name:a.name,txt:text,file,at:iso(),...(internal?{internal:true}:{})};
   db.prepare(`INSERT INTO case_log SELECT ?,COALESCE(MAX(seq),0)+1,?,?,?,?
     FROM case_log WHERE case_id=?`).run(row.id,step.id,a.id,entry.at,encode(entry),row.id);
+}
+function undoDecision(db,a,row,{version,reason}) {
+  check(row&&canWorkCase(db,a,row),403,'forbidden');
+  check(row.version===version,409,'stale_record');
+  check(typeof reason==='string'&&reason.trim()&&reason.length<=1000,400,'undo_reason_required');
+  const data=decode(row.data), undo=availableUndo(row,data);
+  check(undo,409,'decision_undo_unavailable');
+  const from=stepOf(row.svc,undo.from), previous=stepOf(row.svc,row.cur);
+  if(undo.expertSubmissions)Object.assign(data.xs ||= {},undo.expertSubmissions);
+  delete data.decisionUndo;
+  (data.vis ||= [row.cur]).push(from.id);
+  appendLog(db,row,a,from,'بازگردانی تصمیم «'+undo.label+'». دلیل: '+reason.trim(),null,true);
+  db.prepare('UPDATE cases SET cur=?,data=?,updated_at=?,version=version+1 WHERE id=?')
+    .run(from.id,encode(data),iso(),row.id);
+  notifyCase(db,{...row,cur:from.id},{...data,team:[]},previous,'تصمیم قبلی نواکو برای بررسی مجدد بازگردانده شد','status');
 }
 function updateCase(db,a,row,record) {
   check(canRead(db,a,row));
   check(row.version===record.version,409,'stale_record');
   const incoming=record.data, base=viewCase(db,row,a), data=decode(row.data);
-  const step=stepOf(row.svc,row.cur);
+  const canonical=canonicalStep(row.svc,row.cur);
+  const step=stepOf(row.svc,canonical);
   const delta=Object.fromEntries(Object.entries(incoming).filter(([key,value])=>!same(value,base[key])));
   const keys=Object.keys(delta).filter(key=>key!=='version');
   if(!keys.length)return;
+  check(step,409,'unknown_step');
+  // The client rewrites a retired id in memory and includes that rewrite in the next save.
+  // Persist the canonical id without a new log, notification, or change to stored answers.
+  if(canonical!==row.cur&&delta.cur===canonical&&keys.every(key=>key==='cur')) {
+    db.prepare('UPDATE cases SET cur=?,updated_at=?,version=version+1 WHERE id=?').run(canonical,iso(),row.id);
+    return;
+  }
   const applicant=getAccount(db,row.owner_id);
   const invites=keys.every(key=>key==='fbCounterparty');
   if(invites) {
@@ -164,13 +209,32 @@ function updateCase(db,a,row,record) {
     db.prepare('UPDATE cases SET version=version+1,updated_at=? WHERE id=?').run(iso(),row.id);
     return;
   }
-  const moving=typeof delta.cur==='string'&&delta.cur!==row.cur;
+  const moving=typeof delta.cur==='string'&&delta.cur!==canonical;
+  const foreRetype=row.svc==='fore'&&a.id===row.owner_id&&['o_epc','o_prod','o_inv'].includes(canonical)&&delta.cur==='o0';
+  if(foreRetype){
+    check(!data.d?.[canonical],403,'questionnaire_locked');
+    check(keys.every(k=>['cur','vis','dr','log'].includes(k)));
+    if(delta.dr){
+      const changed=diffMap(base.dr,delta.dr,[canonical]);
+      if(changed[canonical]){
+        verifyForm(step.f,changed[canonical],true);
+        bindFiles(db,a,row,changed[canonical]);
+        (data.dr ||= {})[canonical]=changed[canonical];
+      }
+    }
+    (data.vis ||= [row.cur]).push('o0');
+    appendLog(db,row,a,step,'تغییر نوع پرسشنامه');
+    db.prepare('UPDATE cases SET cur=?,data=?,updated_at=?,version=version+1 WHERE id=?').run('o0',encode(data),iso(),row.id);
+    return;
+  }
   const readiness=policy.specialist(a)&&base.team.includes(a.id)&&step.k==='meet'&&keys.every(k=>['ready','log'].includes(k));
   const reveal=keys.every(k=>k==='etebarAudit')&&row.svc==='tax'&&row.cur==='t12'&&canWorkCase(db,a,row)&&!!data.etebarCipher;
   const chat=step.k==='chat'&&policy.user(a)&&a.id===row.owner_id&&!moving&&keys.every(k=>k==='thread');
   const orderNote=row.svc==='preq'&&a.id===row.owner_id&&!base.log.length&&keys.every(k=>k==='log');
-  check(canPerform(db,a,row,step)||readiness||reveal||chat||orderNote);
-  check(keys.every(k=>['cur','vis','log','d','dr','xs','ready','meet','thread','team','link','form3SubmittedBy','etebarCipher','etebarAudit','callWorkbook','proposalDrafts','proposalDraftMode'].includes(k)));
+  const taxExtra=row.svc==='tax'&&a.id===row.owner_id&&!moving&&keys.length>0&&keys.every(k=>['taxAlloc2','taxReconsider'].includes(k));
+  check(canPerform(db,a,row,step)||readiness||reveal||chat||orderNote||taxExtra);
+  check(keys.every(k=>['cur','vis','log','d','dr','xs','ready','meet','thread','team','link','form3SubmittedBy','etebarCipher','etebarAudit','callWorkbook','proposalDrafts','proposalDraftMode','taxAlloc2','taxReconsider'].includes(k)));
+  delete data.decisionUndo;
   const last=Array.isArray(delta.log)?delta.log.slice(base.log.length).find(l=>l?.s===step.id):null;
   let form, actionText, attachment, next=row.cur, event;
   if(delta.d) {
@@ -178,8 +242,22 @@ function updateCase(db,a,row,record) {
     const changed=diffMap(base.d,delta.d,[step.id]);
     if(Object.hasOwn(changed,step.id)) {
       form=changed[step.id];
-      verifyForm(formId(row,step,form,applicant),form);
+      if(step.f==='tx3'){
+        const previous=data.d?.[step.id];
+        form=normalizeTx3(form);
+        const prior=fileIds(previous), kept=fileIds(form);
+        const dropped=[...prior].filter(id=>!kept.has(id));
+        if(dropped.length)data.taxHistory=[...new Set([...(data.taxHistory||[]),...dropped])];
+        if(previous?.tx_ext_list)data.taxSheetSnapshot=previous.tx_ext_list;
+        changed[step.id]=form;
+      }
+      if(step.f==='kbsup'&&object(form))form=policy.applicableKbAccountAnswers(form);
+      if(step.f==='tx7'&&object(form))form=policy.lockTx7Identity(applicant,form);
+      const skip=tx3SkipRequired(step.f,data.d?.[step.id],form);
+      verifyForm(formId(row,step,form,applicant),form,false,skip);
+      if(step.f==='tx3'&&taxOutsourcedExec(form.tx_exec))taxXlsx(db,form.ext_xlsx);
       bindFiles(db,a,row,form);
+      if(step.f==='tx3')taxImages(db,form);
       (data.d ||= {})[step.id]=form;
     }
   }
@@ -187,9 +265,11 @@ function updateCase(db,a,row,record) {
     check(step.a==='u'&&step.k==='form'&&step.f!=='txHandoff'&&!step.eitherParty);
     const changed=diffMap(base.dr,delta.dr,[step.id]);
     if(changed[step.id]) {
-      verifyForm(formId(row,step,changed[step.id],applicant),changed[step.id],true);
-      bindFiles(db,a,row,changed[step.id]);
-      (data.dr ||= {})[step.id]=changed[step.id];
+      let draft=step.f==='tx3'?normalizeTx3(changed[step.id]):changed[step.id];
+      if(step.f==='kbsup'&&object(draft))draft=policy.applicableKbAccountAnswers(draft);
+      verifyForm(formId(row,step,draft,applicant),draft,true);
+      bindFiles(db,a,row,draft);
+      (data.dr ||= {})[step.id]=draft;
     }
   }
   if(delta.proposalDrafts||delta.proposalDraftMode) {
@@ -236,7 +316,14 @@ function updateCase(db,a,row,record) {
     check(step.k==='meet'&&step.a==='n');
     const meet=diffMap(base.meet,delta.meet,[step.id])[step.id];
     check(object(meet)&&typeof meet.d==='string'&&meet.d.length<30&&/^\d\d:\d\d-\d\d:\d\d$/.test(meet.tm)&&meet.tm.slice(0,5)<meet.tm.slice(6));
-    db.prepare('INSERT OR REPLACE INTO meetings VALUES(?,?,?)').run(row.id,step.id,encode(selected(meet,['d','tm','pl','note'])));
+    if(meet.mode!=null)check(['online','inperson'].includes(meet.mode),400,'invalid_meeting');
+    if(meet.mode==='online'){
+      let href='';
+      try{const url=new URL(String(meet.pl||''));href=['http:','https:'].includes(url.protocol)?url.href:''}catch{}
+      check(href,400,'invalid_meeting_url');
+    }
+    if(meet.mode==='inperson')check(typeof meet.pl==='string'&&meet.pl.trim(),400,'invalid_meeting');
+    db.prepare('INSERT OR REPLACE INTO meetings VALUES(?,?,?)').run(row.id,step.id,encode(selected(meet,['d','tm','pl','note','mode'])));
     actionText='زمان جلسه ثبت شد';
     event='meet';
   }
@@ -256,21 +343,63 @@ function updateCase(db,a,row,record) {
     check(row.svc==='tax'&&step.f==='txHandoff'&&moving&&caseCipher(delta.etebarCipher));
     data.etebarCipher=delta.etebarCipher;
   }
+  if(delta.taxAlloc2){
+    check(row.svc==='tax'&&a.id===row.owner_id);
+    verifyForm('txAlloc2',delta.taxAlloc2);bindFiles(db,a,row,delta.taxAlloc2);data.taxAlloc2=delta.taxAlloc2;
+    actionText=actionText||'تخصیص دوم ثبت شد';
+  }
+  if(delta.taxReconsider){
+    check(row.svc==='tax'&&a.id===row.owner_id);
+    // Appeal only after a recorded rejection, once per case.
+    check(data.d?.t20?.tx5_result==='عدم تایید'&&!data.taxReconsider&&stepOf('tax',row.cur)?.k!=='end',403,'appeal_not_eligible');
+    verifyForm('txReconsider',delta.taxReconsider);bindFiles(db,a,row,delta.taxReconsider);data.taxReconsider=delta.taxReconsider;
+    actionText=actionText||'درخواست تجدید نظر ثبت شد';
+    for(const staff of staffAssigned(db,row))inbox(db,staff.id,{title:SV.tax.t,text:'درخواست تجدید نظر ثبت شد',caseId:row.id});
+  }
   if(reveal)actionText='اطلاعات رمزگذاری‌شده مشاهده شد';
   if(orderNote)actionText='درخواست ثبت شد';
+  // A specialist submit can stay on the same step, or the server can advance it.
+  // Keep the uploaded file on the history entry in both cases so the applicant can download it.
+  if(step.a==='x'&&last?.file&&fileIds(last.file).size===1){bindFiles(db,a,row,last.file);attachment=last.file}
   if(moving) {
-    const targets=step.o?.map(option=>option[1]) || [defaultTarget({...row,...data},step,form),step.skip].filter(Boolean);
+    if(step.k==='form'&&step.a!=='x'&&step.f!=='txHandoff'&&!form){
+      const submitted=incoming.d?.[step.id] || data.d?.[step.id];
+      if(object(submitted)){
+        form=step.f==='tx3'?normalizeTx3({...submitted}):submitted;
+        if(step.f==='kbsup')form=policy.applicableKbAccountAnswers(form);
+        if(step.f==='tx7'&&object(form))form=policy.lockTx7Identity(applicant,form);
+        const skip=tx3SkipRequired(step.f,data.d?.[step.id],form);
+        verifyForm(formId(row,step,form,applicant),form,false,skip);
+        if(step.f==='tx3'&&taxOutsourcedExec(form.tx_exec))taxXlsx(db,form.ext_xlsx);
+        bindFiles(db,a,row,form);
+        if(step.f==='tx3')taxImages(db,form);
+        if(!same(form,data.d?.[step.id]))(data.d ||= {})[step.id]=form;
+      }
+    }
+    const targets=step.o?.map(option=>option[1]) || [defaultTarget({...row,...data},step,form),step.skip,step.rej].filter(Boolean);
     check(targets.includes(delta.cur)&&stepOf(row.svc,delta.cur));
     if(step.k==='form'&&step.a!=='x')check(step.f==='txHandoff'?!!delta.etebarCipher:!!form,400,'form_required');
-    if(step.k==='meet'&&delta.cur!==step.skip)check(base.meet[step.id]||delta.meet);
+    if(step.rej&&delta.cur===step.rej)check(typeof last?.txt==='string'&&last.txt.trim(),400,'reason_required');
+    else if(step.k==='meet'&&delta.cur!==step.skip)check(base.meet[step.id]||delta.meet);
     if(step.k==='team')check(delta.team?.length);
     if(step.a==='x')check(delta.xs&&base.team.every(uid=>data.xs?.[step.id]?.[uid]));
     if(step.eitherParty)data.form3SubmittedBy=a.id;
-    if(last?.file&&fileIds(last.file).size===1){bindFiles(db,a,row,last.file);attachment=last.file}
+    if(step.a!=='x'&&last?.file&&fileIds(last.file).size===1){bindFiles(db,a,row,last.file);attachment=last.file}
     const label=step.o?.find(option=>option[1]===delta.cur)?.[0];
     const note=step.a==='n'&&typeof last?.txt==='string'?last.txt.slice(0,3000):'';
     actionText=note || label || actionText || (step.k==='form'?'فرم ارسال شد':step.t);
     next=delta.cur;
+    const order=SV[row.svc].st;
+    const from=order.findIndex(item=>item.id===canonical), to=order.findIndex(item=>item.id===next);
+    const expertSubmissions={};
+    if(from>=0&&to>=0&&to<from&&data.xs) {
+      for(const item of order.slice(to, from)) {
+        if(data.xs[item.id])expertSubmissions[item.id]=data.xs[item.id];
+        delete data.xs[item.id];
+      }
+    }
+    if(step.a==='n'&&label&&!(row.svc==='plans'&&next==='xok'))
+      data.decisionUndo={from:step.id,to:next,label,expertSubmissions,version:row.version+1};
     (data.vis ||= [row.cur]).push(next);
     if(data.dr) delete data.dr[step.id];
     event=next==='xrej'||next==='c11r'||/^(?:رد|نقص)/.test(label||'')?'reject':next==='xok'?'done':/تأیید|پذیر/.test(label||'')?'accept':stepOf(row.svc,next).a==='u'?'task':'status';
@@ -281,10 +410,21 @@ function updateCase(db,a,row,record) {
       (data.vis ||= [row.cur]).push(next);event='status';
     }
   }
-  if(moving&&row.cur===SV[row.svc].st[0].id&&a.id===row.owner_id&&!data.pts) {
-    // points and the mandatory-first gate count a request only once the applicant has actually submitted it
-    const acc=getAccount(db,a.id),d=decode(acc.data);award(d,10,'ارسال درخواست '+SV[row.svc].t);data.pts=1;
-    db.prepare('UPDATE accounts SET data=? WHERE id=?').run(encode(d),a.id);
+  // Points: once per company for the first form it sends in a request, and once when the request succeeds.
+  // data.pts also tells the mandatory-first gate that the applicant really submitted.
+  const give=(uid,n,why)=>{
+    const acc=getAccount(db,uid);if(acc?.kind!=='user')return;
+    const d=decode(acc.data);award(d,n,why);
+    db.prepare('UPDATE accounts SET data=? WHERE id=?').run(encode(d),uid);
+  };
+  const rewarded=data.ptsBy||(data.pts?[row.owner_id]:[]);
+  if(moving&&step.a==='u'&&a.kind==='user'&&!rewarded.includes(a.id)) {
+    give(a.id,policy.POINTS.submit,'ارسال درخواست '+SV[row.svc].t);
+    data.ptsBy=[...rewarded,a.id];if(a.id===row.owner_id)data.pts=1;
+  }
+  if(moving&&next==='xok'&&!data.won) {
+    data.won=1;
+    for(const uid of recipientsOf(db,row))give(uid,policy.POINTS.finish,'پایان موفق '+SV[row.svc].t);
   }
   if(actionText)appendLog(db,row,a,step,actionText,attachment);
   db.prepare('UPDATE cases SET cur=?,data=?,updated_at=?,version=version+1 WHERE id=?').run(next,encode(data),iso(),row.id);
@@ -296,4 +436,57 @@ function updateCase(db,a,row,record) {
   }
   if(event)notifyCase(db,{...row,cur:next},{...data,team:delta.team||base.team},step,actionText,event);
 }
-module.exports = {getCase,viewCase,insertCase,updateCase,same,fileIds,inbox,recipientsOf};
+function filledRows(rows){
+  return Array.isArray(rows)&&rows.some(row=>Array.isArray(row)&&row.some(cell=>String(cell||'').trim()));
+}
+function recognizedOnboarding(db,accountId){
+  let handoff=false, accepted=false;
+  for(const row of db.prepare("SELECT data FROM cases WHERE owner_id=? AND svc='tax'").all(accountId)){
+    const data=decode(row.data);
+    if(data.etebarCipher)handoff=true;
+    if(Array.isArray(data.vis)&&data.vis.includes('t6ok'))accepted=true;
+  }
+  return handoff?'handoff':accepted?'commitment':'';
+}
+function taxReadyAccount(db,account){
+  const data=decode(account.data)||{};
+  const t=data.taxPrep||{};
+  const known=recognizedOnboarding(db,account.id);
+  if(t.profileDone!==1||!filledRows(t.personnel)||!filledRows(t.goods)||!filledRows(t.equipment))return false;
+  if(t.branch==='has')return t.handoff===1&&(caseCipher(data.taxCipher)||known==='handoff');
+  if(t.branch==='none')return t.commitmentStatus==='accepted'&&typeof t.commitmentFile==='string';
+  return known==='handoff'||known==='commitment';
+}
+function taxOutsourcedExec(v){return v==='برون‌سپاری شده / مجری بیرونی'||v==='کل یا بخش عمده توسط شرکت دانش‌بنیان/فناور انجام می‌شود.'||v==='کل یا بخش عمده توسط یک دانشگاه یا مرکز پژوهشی انجام می‌شود.'}
+function normalizeTx3(form){
+  const next={...form};
+  const internal=next.tx_exec==='پروژه داخلی شرکت'||next.tx_exec==='کل یا بخش عمده توسط خود شرکت انجام می‌شود.';
+  const out=next.tx_exec==='برون‌سپاری شده / مجری بیرونی'||next.tx_exec==='کل یا بخش عمده توسط شرکت دانش‌بنیان/فناور انجام می‌شود.'||next.tx_exec==='کل یا بخش عمده توسط یک دانشگاه یا مرکز پژوهشی انجام می‌شود.';
+  const drop=(internal?['ext_xlsx','ext_docs','ext_tech_name','ext_tech_mob','ext_tech_mail','ext_cli_name','ext_cli_mob','ext_cli_mail','tx_ext_list']:
+    out?['tx_wbs','tx_scale','tx_trl_s','tx_start','tx_trl_e','tx_end','tx_cbs','tx_modules','tx_it_domain','tx_ext_list']:['tx_ext_list']).concat(['tx_cost_docs']);
+  for(const key of drop)delete next[key];
+  policy.applyCbsTotals(next);
+  return next;
+}
+function taxXlsx(db,fileId){
+  const file=db.prepare('SELECT name,mime FROM files WHERE id=?').get(fileId);
+  check(file&&/\.xlsx$/i.test(file.name)&&String(file.mime).includes('spreadsheet'),415,'unsupported_file');
+}
+const TAX_IMAGE_MIME=new Set(['image/png','image/jpeg','image/webp']);
+function taxImages(db,form){
+  const ids=[];
+  if(typeof form?.tx_id_card==='string'&&form.tx_id_card)ids.push(form.tx_id_card);
+  if(Array.isArray(form?.tx_imgs))ids.push(...form.tx_imgs);
+  for(const id of ids){
+    if(!/^file-[a-f0-9-]{36}$/.test(id))continue;
+    const file=db.prepare('SELECT mime FROM files WHERE id=?').get(id);
+    check(file&&TAX_IMAGE_MIME.has(file.mime),415,'unsupported_file');
+  }
+}
+function tx3SkipRequired(fid,previous,form){
+  if(fid!=='tx3'||!form)return [];
+  if(!policy.taxProductCardRequired(form))return ['tx_id_card'];
+  if(previous&&!previous.tx_id_card&&!form.tx_id_card)return ['tx_id_card'];
+  return [];
+}
+module.exports = {getCase,viewCase,insertCase,updateCase,undoDecision,same,fileIds,inbox,recipientsOf,taxReadyAccount,recognizedOnboarding,caseCipher};

@@ -118,6 +118,7 @@ test('same-service assignments are independent and require the direct service ma
   assert.equal(queue.find(c=>c.id==='case-y').staffAssignment.staffId,'worker-two');
   const customer=(await state(app,users['company-x'])).cases.find(c=>c.id==='case-x');
   assert.equal(Object.hasOwn(customer,'staffAssignment'),false);
+  assert.equal(customer.handler,(await state(app,users.manager)).cases.find(c=>c.id==='case-x').staffAssignment.staffName);
   assert.equal((await state(app,users['worker-one'])).inbox['s:worker-one'].some(n=>n.caseId==='case-x'),true);
   assert.equal((await advance(app,users.manager,'case-x',2)).statusCode,403);
   assert.equal((await advance(app,users['worker-one'],'case-y',2)).statusCode,403);
@@ -162,7 +163,7 @@ test('deactivation revokes sessions and returns work while retaining historical 
 
 test('staff portal edits a direct report, assigns two requests, and deactivates an employee',async t=>{
   const app=await fixture(t);
-  const address=await app.listen({host:'localhost',port:0});
+  const address=await app.listen({host:'127.0.0.1',port:0});
   const browser=await chromium.launch(process.env.NOVACO_TEST_CHROMIUM?{executablePath:process.env.NOVACO_TEST_CHROMIUM}:{});
   t.after(async()=>await browser.close());
   const admin=await browser.newPage({viewport:{width:1280,height:850}});

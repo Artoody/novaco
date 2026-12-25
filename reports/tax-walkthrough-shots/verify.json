@@ -1,0 +1,53 @@
+{
+  "w06": [
+    {
+      "viewport": "1280",
+      "field": "tx_title",
+      "ok": true
+    },
+    {
+      "viewport": "1280",
+      "field": "tx_year",
+      "ok": true
+    },
+    {
+      "viewport": "1280",
+      "field": "tx_cbs-qty",
+      "ok": true
+    },
+    {
+      "viewport": "390",
+      "field": "tx_title",
+      "ok": true
+    },
+    {
+      "viewport": "390",
+      "field": "tx_year",
+      "ok": true
+    },
+    {
+      "viewport": "390",
+      "field": "tx_cbs-qty",
+      "ok": true
+    },
+    {
+      "viewport": "1280",
+      "field": "tx_output-staff-session",
+      "ok": true
+    }
+  ],
+  "w20": [
+    {
+      "service": "need",
+      "view": "case",
+      "case": "need",
+      "form": 1
+    },
+    {
+      "service": "inv",
+      "view": "case",
+      "case": "inv",
+      "form": 1
+    }
+  ]
+}

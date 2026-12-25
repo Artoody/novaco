@@ -43,7 +43,7 @@ async function createApp(options={}) {
     done(null,payload);
   });
   auth(app,{db,env,clock,transport,broadcast});
-  records(app,{db,broadcast});
+  records(app,{db,broadcast,taxAssetsDir:env.TAX_ASSETS_DIR||path.join(__dirname,'..','assets')});
   await files(app,{db,directory,clock});
   app.get('/api/events',(request,reply)=>{
     required(request);
@@ -112,7 +112,7 @@ async function seedDemo(db) {
   const hashed=await passwordHash('novaco-demo-2026');
   db.transaction(()=>{
     addAccount(db,{id:'u-demo-sub',kind:'user',role:'sub',username:'demo-company',name:'شرکت نمونه',passwordHash:hashed,
-      data:{reg:{name:'شرکت نمونه',mob:'09120000000'},s2:1,prof:{done:1},pts:20},termsVersion:'r3-demo-1',termsAt:new Date().toISOString()});
+      data:{reg:{name:'شرکت نمونه',mob:'09120000000'},s2:1,prof:{done:1},pts:20,taxPrep:{branch:'none',commitmentStatus:'accepted',commitmentFile:'seed-commitment',profileDone:1,personnel:[['پژوهشگر نمونه','کارشناس']],goods:[['کالای نمونه','شرح']],equipment:[['تجهیز نمونه','شرح']]}},termsVersion:'r3-demo-1',termsAt:new Date().toISOString()});
     addAccount(db,{id:'s-demo-tax',kind:'staff',role:'unit',username:'demo-tax',name:'کارشناس نمونه',passwordHash:hashed,data:{perm:{tax:'expert'}}});
   })();
 }

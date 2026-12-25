@@ -7,6 +7,13 @@ const CALL_RESERVE='پروپوزال ارائه شده توسط شرکت شما�
 // kinds: form, meet, do, dec (options), video, team, review (dec + expert scoring), pick (choose executors), chat (ticket loop), end
 const ROLES={sub:'شرکت تابعه اهداف',kb:'شرکت دانش‌بنیان',nkb:'شرکت غیر دانش‌بنیان',fac:'عضو هیئت علمی',support:'پشتیبان'};
 // access matrix — from «دسترسی‌ها.xlsx»
+// Investment opens after the company has filled in tax credit and the knowledge-based path (meeting of 20 Dec 2026).
+// A company that Novaco marked «سرمایه‌گذاری الزامی» can start at once.
+function invMissing(cases,mand){
+ if(mand&&mand.inv)return [];
+ const sent=(svc,step)=>(cases||[]).some(c=>c.svc===svc&&c.d&&c.d[step]);
+ return [!sent('tax','t14')&&'tax',!sent('kbp','k7')&&'kbp'].filter(Boolean);
+}
 const ACCESS={sub:['kbp','fore','fb','tax','inv','need','plans'],kb:['call','fore','fb','tax','need','plans'],nkb:['kbp','fore','tax','need'],fac:['call']};
 const SV={
 call:{t:'فراخوان‌ها',d:'پروژه‌هایی که نواکو اعلام می‌کند؛ شرکت اعلام آمادگی می‌کند، پروپوزال می‌فرستد و در صورت پذیرش به قرارداد می‌رسد.',st:[
@@ -33,7 +40,7 @@ call:{t:'فراخوان‌ها',d:'پروژه‌هایی که نواکو اعل�
  ['xrej','-','end',CALL_REJECTION]]},
 // —— E مسیر دانش‌بنیان (voice «اصلاحات دانش‌بنیان شدن»)
 kbp:{t:'مسیر دانش‌بنیان شدن',d:'کمک به شرکت برای طی مسیر دانش‌بنیان شدن: جلسه، دو فرم روی سایت، ثبت در سامانه معاونت علمی و پیگیری تا نتیجه. رد در جلسه اول مانع درخواست بعدی نیست.',st:[
- ['k2','n','meet','جلسه حضوری — زمان و مکان روی پلتفرم اعلام می‌شود'],
+ ['k2','n','meet','جلسه با نواکو',{rej:'xrej'}],
  ['k2b','n','dec','نتیجه جلسه',{o:[['تأیید درخواست','k4'],['رد درخواست','xrej']]}],
  ['k4','u','form','تکمیل فرم ۱ — کالا/خدمات دانش‌بنیان',{f:'kbmain'}],
  ['k4b','n','dec','بررسی فرم ۱ توسط نواکو',{o:[['تأیید فرم ۱','k7'],['رد — شرکت اصلاح می‌کند','k4']]}],
@@ -58,15 +65,14 @@ tax:{t:'اعتبار مالیاتی',d:'استفاده از اعتبار مال�
  ['t8def','n','form','تعریف پروژه روی پلتفرم',{f:'txproj'}],
  ['t8chk','n','dec','بررسی پروژه تعریف‌شده',{o:[['تأیید — ادامه روش ثبت','t8'],['درخواست اصلاح از شرکت','t8fix']]}],
  ['t8fix','u','form','اصلاح اطلاعات پروژه',{f:'tx2',next:'t8chk'}],
- ['t8','n','dec','چه کسی پروژه را در سامانه اعتبار ثبت کند؟',{o:[['ثبت توسط خود شرکت (مسیر دسترسی/فرم ۲)','t10'],['ثبت توسط نواکو (فرم ۳ و ۴ روی پلتفرم)','t14']]}],
+ ['t8','n','dec','چه کسی پروژه را در سامانه اعتبار ثبت کند؟',{o:[['ثبت با دسترسی شرکت به سامانه','t10'],['ثبت توسط نواکو (فرم ۳ و ۴ روی پلتفرم)','t14']]}],
  ['t10','n','do','درخواست دسترسی شرکت به سامانه اعتبار'],
- ['t11','u','dec','دسترسی سامانه اعتبار را به نواکو می‌دهید؟',{o:[['بله — ثبت امن اطلاعات ورود','t11b'],['خیر — تکمیل فرم ۲ روی پلتفرم','t13']]}],
- ['t11b','u','form','ثبت امن اطلاعات ورود سامانه اعتبار ۱۴',{f:'txHandoff',next:'t13'}],
+ ['t11','u','dec','دسترسی سامانه اعتبار را به نواکو می‌دهید؟',{o:[['بله — ثبت امن اطلاعات ورود','t11b'],['خیر — تکمیل فرم ۳ و ۴ روی پلتفرم','t14']]}],
+ ['t11b','u','form','ثبت امن اطلاعات ورود سامانه اعتبار ۱۴',{f:'txHandoff',next:'t12'}],
  ['t12','n','do','نواکو با دسترسی شما پروژه را در سامانه ثبت می‌کند',{next:'t17'}],
- ['t13','u','form','فرم ۲ — ثبت اطلاعات پروژه',{f:'tx2',next:'t17',autoTargets:['t12','t17']}],
- ['t14','u','form','پرسشنامه تحقیق و توسعه (و مشخصات مجری بیرونی در صورت نیاز)',{f:'tx3'}],
- ['t15','u','form','آپلود فایل اکسل مکمل ساختار کار یا پرسشنامه مجری',{f:'wbs'}],
- ['t16','n','dec','بررسی فرم ۳/۴ و پیوست‌ها',{o:[['تأیید و ثبت در سامانه','t13'],['نقص دارد — برگشت به شرکت','t14']]}],
+ ['t14','u','form','اطلاعات کلی پروژه (فرم الکترونیکی)',{f:'tx3',next:'t16'}],
+ ['t15','u','form','آپلود فایل اکسل مکمل ساختار کار یا پرسشنامه مجری',{f:'wbs',legacy:1}],
+ ['t16','n','dec','بررسی فرم ۳/۴ و پیوست‌ها',{o:[['تأیید و ثبت در سامانه','t17'],['نقص دارد — برگشت به شرکت','t14']]}],
  ['t17','n','do','ثبت پروژه در سامانه اعتبار ۱۴'],
  ['t18','n','meet','ارجاع به کارگزار و زمان جلسه ارزیابی اولیه'],
  ['t19','n','dec','درخواست توضیح لازم است؟',{o:[['بله — شروع تیکت توضیح (فرم ۹)','t19b'],['خیر','t20']]}],
@@ -120,7 +126,7 @@ fb:{t:'تولید بار اول',d:'اتصال کارفرما و پیمانکا�
  ['m1h','n','dec','بررسی معاونت علمی',{o:[['تأیید','m1j'],['نیاز به توضیح — تیکت سه‌جانبه','m1i'],['رد کامل','m4fromClient']]}],
  ['m1i','n','chat','تیکت سه‌جانبه (معاونت / نواکو / شرکت‌ها)',{o:[['تأیید پس از توضیحات','m1j'],['رد کامل','m4fromClient']]}],
  ['m1j','n','form','بارگذاری فرم ارزیابی فنی و مالی معاونت علمی',{f:'fbBlankEval'}],
- ['m1k','u','form','آپلود فرم ارزیابی فنی و مالی توسط پیمانکار',{f:'fbeval'}],
+ ['m1k','u','form','آپلود فرم ارزیابی فنی و مالی توسط پیمانکار',{f:'fbeval1'}],
  ['m1l','n','form','ارائه فرم ارزیابی به معاونت علمی (ثبت تاریخ)',{f:'letter'}],
  ['m1m','n','dec','بررسی معاونت علمی',{o:[['تأیید — مجوز ترک تشریفات','m1tk'],['نیاز به توضیح — تیکت','m1n'],['رد کامل','m4fromClient']]}],
  ['m1n','n','chat','تیکت سه‌جانبه پس از ارزیابی',{o:[['تأیید — مجوز ترک تشریفات','m1tk'],['رد کامل','m4fromClient']]}],
@@ -182,9 +188,9 @@ fbr:{t:'پاسخ پیمانکار به نیاز تولید بار اول',hide:1
 // —— D آینده‌پژوهی
 fore:{t:'آینده‌پژوهی',d:'تدوین سند آینده‌پژوهی و نقشه راه فناوری شرکت؛ ابتدا نوع شرکت را انتخاب می‌کنید، بعد پرسشنامه همان نوع را پر می‌کنید.',st:[
  ['o0','u','dec','نوع شرکت شما کدام است؟',{o:[['EPC','o_epc'],['تولیدی','o_prod'],['سرمایه‌گذاری','o_inv']]}],
- ['o_epc','u','form','پرسشنامه آینده‌پژوهی برای شرکت‌های EPC',{f:'fo_epc',next:'o2',noview:1}],
- ['o_prod','u','form','پرسشنامه آینده‌پژوهی برای شرکت تولیدی',{f:'fo_prod',next:'o2',noview:1}],
- ['o_inv','u','form','پرسشنامه آینده‌پژوهی برای شرکت سرمایه‌گذاری',{f:'fo_inv',next:'o2',noview:1}],
+ ['o_epc','u','form','پرسشنامه آینده‌پژوهی برای شرکت‌های EPC',{f:'fo_epc',next:'o2'}],
+ ['o_prod','u','form','پرسشنامه آینده‌پژوهی برای شرکت تولیدی',{f:'fo_prod',next:'o2'}],
+ ['o_inv','u','form','پرسشنامه آینده‌پژوهی برای شرکت سرمایه‌گذاری',{f:'fo_inv',next:'o2'}],
  ['o2','n','meet','جلسه تکمیلی با نمایندگان شرکت'],
  ['o2b','n','dec','نتیجه جلسه',{o:[['تأیید — ادامه پژوهش','o3'],['رد — بازگشت برای تکمیل/اصلاح مدارک','o1docs']]}],
  ['o1docs','u','form','تکمیل یا اصلاح مدارک',{f:'fo1docs'}],
@@ -192,7 +198,7 @@ fore:{t:'آینده‌پژوهی',d:'تدوین سند آینده‌پژوهی �
  ['o3','n','do','پژوهش و تدوین سند توسط تیم نواکو'],
  ['o4','n','form','تحویل سند آینده‌پژوهی و نقشه راه',{f:'rep'}],
  ['xok','-','end','نتیجه تحویل شد']]},
-inv:{t:'سرمایه‌گذاری',d:'معرفی طرح برای بررسی سرمایه‌گذاری اهداف؛ ویژه شرکت‌های تابعه و بدون پیش‌نیاز قابل شروع است.',st:[
+inv:{t:'سرمایه‌گذاری',d:'معرفی طرح برای بررسی سرمایه‌گذاری اهداف؛ ویژه شرکت‌های تابعه، پس از تکمیل اعتبار مالیاتی و مسیر دانش‌بنیان شدن.',st:[
  ['i1','u','form','پرسشنامه معرفی طرح سرمایه‌گذاری',{f:'inv'}],
  ['i1x','n','form','بخش اختصاصی واحد سرمایه‌گذاری نواکو (بررسی کارشناس)',{f:'invx'}],
  ['i2','n','dec','بررسی اولیه پرونده سرمایه‌گذاری',{o:[['کامل است، ادامه به غربالگری ثانویه','i2b'],['اطلاعات ناقص است، برگردد به متقاضی','i1'],['طرح رد شود','xrej']]}],
@@ -241,7 +247,7 @@ for(const k in SV)SV[k].st=SV[k].st.map(a=>Object.assign({id:a[0],a:a[1],k:a[2],
   'tax.t4':M,'tax.t5':'بر اساس پاسخ شما، یا تعهدنامه می‌آید یا فرم معرفی فعالیت‌ها.',
   'tax.t6':U,'tax.t6b':N,'tax.t6rej':N,'tax.t6ok':N,'tax.t7':U,'tax.t7b':N,'tax.t7c':U,
   'tax.t8def':N,'tax.t8chk':N,'tax.t8fix':U,'tax.t8':N,'tax.t10':N,'tax.t11':U,'tax.t12':N,
-  'tax.t13':U,'tax.t14':U,'tax.t15':U,'tax.t16':N,'tax.t17':N,'tax.t18':M,'tax.t19':N,
+  'tax.t14':U,'tax.t15':U,'tax.t16':N,'tax.t17':N,'tax.t18':M,'tax.t19':N,
   'tax.t19b':C,'tax.t19c':U,'tax.t20':N,'tax.t22':N,'tax.t23':N,'tax.t24':U,'tax.t26':N,'tax.t27':N,
   'tax.t29':N,'tax.t30':N,
   // need
@@ -282,3 +288,67 @@ for(const k in SV)SV[k].st=SV[k].st.map(a=>Object.assign({id:a[0],a:a[1],k:a[2],
   }
  }
 })();
+
+// —— Road map: the few phases a company can follow. [title, who acts (u/n), step ids, optional?]
+// Optional phases are shown only when the case really went there. Staff-only steps never get their own title.
+const ROAD={
+ call:[['فرم شرکت در فراخوان','u',['c5']],['پروپوزال','u',['c6']],['بررسی نواکو','n',['c9','c10','c11','c11a','c11r','cres']],['اصلاحات','u',['c12','c13','c14'],1],['مدارک تیم','u',['c15b']],['مصاحبه','n',['c16','c17']],['قرارداد','u',['c18','c19','c20','c21','c22']]],
+ kbp:[['جلسه آشنایی','n',['k2','k2b']],['فرم ۱، کالا و خدمات','u',['k4','k4b']],['فرم ۲، مشخصات شرکت','u',['k7','k7b']],['ثبت در معاونت علمی','n',['k8']],['پاسخ به سؤال‌ها','u',['k9']],['نتیجه نهایی','n',['k11']]],
+ tax:[['آماده‌سازی','u',['t2','t4','t5','t6','t6b','t6rej','t6ok','t7','t7b','t7c','t8def','t8chk','t8fix','t8','t10','t11','t11b','t12'],1],['فرم پروژه','u',['t14','t15']],['بررسی نواکو','n',['t16']],['ثبت در سامانه','n',['t17']],['ارزیابی کارگزار','n',['t18','t19','t19b','t19c','t20','t22']],['تخصیص اولیه','n',['t23']],['هزینه‌ها و اسناد','u',['t24','t26']],['گواهی و اعمال اعتبار','n',['t27','t29','t30']]],
+ need:[['درخواست','u',['n1']],['بازدید اولیه','n',['n2','nVisitFirst','nVisitDone']],['بازدید متخصصین','n',['n4','n4b','n5','n3','n5b']],['فهرست نیازها','n',['n8','n9','n10','n11','n12','n13']],['بررسی RFP','u',['n14','n15']],['RFP نهایی','n',['n16','n17']]],
+ fore:[['نوع شرکت','u',['o0']],['پرسشنامه و مدارک','u',['o_epc','o_prod','o_inv','o1docs','o1docs2']],['جلسه تکمیلی','n',['o2','o2b']],['تدوین سند','n',['o3']],['تحویل سند','n',['o4']]],
+ inv:[['معرفی طرح','u',['i1']],['بررسی نواکو','n',['i1x','i2','i2b','i3','i4','i4a','i4b','i4r','i4c','i4d','i4e','i4f','i6']],['قرارداد','n',['i5']]],
+ plans:[['معرفی محصول یا خدمت','u',['p1']],['بررسی و انتشار','n',['p2']]],
+ preq:[['ثبت درخواست','u',[]],['ارتباط دو شرکت','n',['q1']]],
+ fbr:[['معرفی محصول','u',['r1']],['بررسی نواکو','n',['r2']],['هماهنگی','n',['r3']]]
+};
+const ROAD_FB={
+ '':[['انتخاب نقش','u',['f0']],['معرفی محصول','u',[]],['بررسی','n',[]],['ارزیابی فنی و مالی','u',[]],['قرارداد','n',[]]],
+ m1:[['انتخاب نقش','u',['f0']],['اعلام نیاز','u',['m1a']],['بررسی محصول','n',['m1b','m1c']],['انتخاب پیمانکار','n',['m1d','m1e','m1f']],['بررسی معاونت علمی','n',['m1g','m1h','m1i']],['ارزیابی فنی و مالی','u',['m1j','m1k','m1l','m1m','m1n']],['مجوز و قرارداد','n',['m1tk','m1o','m1p','m1q']]],
+ m2:[['انتخاب نقش','u',['f0']],['معرفی محصول','u',['m2a']],['بررسی محصول','n',['m2b','m2c','m2d','m2e']],['انتخاب کارفرما','n',['m2f','m2g','m2h']],['بررسی معاونت علمی','n',['m2i','m2j','m2k']],['ارزیابی فنی و مالی','u',['m2l','m2m','m2n','m2o','m2p']],['مجوز و قرارداد','n',['m2tk','m2q','m2r','m2s']]],
+ m3:[['انتخاب نقش','u',['f0']],['مشخصات طرح','u',['m3a']],['بررسی محصول','n',['m3b']],['بررسی معاونت علمی','n',['m3c','m3d','m3e']],['ارزیابی فنی و مالی','u',['m3f','m3g','m3h','m3i','m3j']],['مجوز و قرارداد','n',['m3tk','m3k','m3l','m3m']]]
+};
+const ROAD_FB_M4=['همکاری عادی','n',['m4fromClient','m4fromContractor','m4a','m4b','m4c','m4d','m4e']];
+// {steps:[{t,who,state:'done'|'cur'|'next'|'stop'}], at, n, done}
+function roadMap(c){
+ const cur=c.cur,seen=new Set([...(c.vis||[]),cur]),hit=p=>p[2].some(id=>seen.has(id));
+ let list=ROAD[c.svc]||[];
+ if(c.svc==='fb'){
+  const role=['m1','m2','m3'].find(m=>[...seen].some(id=>String(id).startsWith(m)))||'';
+  list=ROAD_FB[role];
+  if(hit(ROAD_FB_M4))list=[...list.filter(hit),ROAD_FB_M4];
+ }
+ list=list.filter(p=>!p[3]||hit(p));
+ // Cases opened at the electronic form skip the older preparation phase, and the reverse stays visible.
+ const ok=cur==='xok',stop=cur==='xrej';
+ let at=list.findIndex(p=>p[2].includes(cur));
+ if(at<0)at=ok?list.length:Math.max(0,list.map(hit).lastIndexOf(true));
+ return {n:list.length,at,done:ok,stop,steps:list.map((p,i)=>({t:p[0],who:p[1],state:i<at?'done':i>at?'next':stop?'stop':'cur'}))};
+}
+
+/* ---------- ranking: one score for levels and ranking, used by the server and the demo alike ----------
+   Points come only from real progress. A season is one Jalali quarter, so a new company can still lead. */
+const POINTS={signup:20,info:30,extra:20,submit:10,finish:20};
+const SEASONS=['بهار','تابستان','پاییز','زمستان'];
+function seasonOf(now){
+ const DAY=864e5,TZ=3.5*36e5,fmt=new Intl.DateTimeFormat('en-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Tehran'});
+ const at=t=>{const p=Object.fromEntries(fmt.formatToParts(new Date(t)).map(x=>[x.type,parseInt(x.value,10)]));return p};
+ const today=at(now),q=Math.ceil(today.month/3),first=(q-1)*3+1;let t=now;
+ for(let i=0;i<95;i++){const p=at(t);if(p.month===first&&p.day===1)break;t-=DAY}
+ const start=Math.floor((t+TZ)/DAY)*DAY-TZ;let e=now;
+ for(let i=0;i<95;i++){e+=DAY;if(Math.ceil(at(e).month/3)!==q)break}
+ return {name:SEASONS[q-1],year:today.year,start,left:Math.ceil((Math.floor((e+TZ)/DAY)*DAY-TZ-now)/DAY)};
+}
+// accounts: {id,name,role,pts,plog,done,hide}. Ids never leave this function.
+function rankBoard(accounts,now,viewer,seeAll){
+ const season=seasonOf(now),week=now-7*864e5;
+ const rows=accounts.map(a=>{const log=(a.plog||[]).map(p=>[Date.parse(p.at),p.n]).filter(p=>p[0]>=season.start),me=a.id===viewer;
+  return {n:a.hide&&!me&&!seeAll?'':a.name,r:a.role,a:a.pts||0,s:log.reduce((t,p)=>t+p[1],0),w:week<season.start?null:log.reduce((t,p)=>t+(p[0]<=week?p[1]:0),0),d:a.done||0,...(me?{me:1}:{}),...(a.hide&&(me||seeAll)?{h:1}:{})}});
+ return {season:{name:season.name,year:season.year,left:season.left},rows:rows.sort((x,y)=>y.s-x.s||y.a-x.a||String(x.n).localeCompare(String(y.n),'fa'))};
+}
+// Place of every row in one list: equal scores share a place. Rows without points have no place.
+function ranked(rows,key){
+ const place=(list,k)=>{const m=new Map(),v=list.map(x=>x[k]||0).filter(Boolean).sort((a,b)=>b-a);v.forEach((x,i)=>{if(!m.has(x))m.set(x,i+1)});return m};
+ const now=place(rows,key),old=key==='s'&&rows.some(x=>x.w!=null)?place(rows,'w'):null;
+ return rows.map(x=>({...x,score:x[key]||0,place:now.get(x[key])||0,move:old&&x.w&&x.s?old.get(x.w)-now.get(x.s):0})).sort((x,y)=>y.score-x.score||y.a-x.a);
+}

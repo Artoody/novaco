@@ -13,7 +13,7 @@ module.exports = async function runR3(browser) {
   await page.goto(pathToFileURL(root).href);
   await page.evaluate(() => {
     DB.users.push(
-      { id: 'r3co', user: 'r3co', name: 'شرکت آزمون', role: 'kb', s2: 1, prof: { done: 1 }, repo: { ceo_name: { v: 'مدیر ثبت‌شده' }, nat_id: { v: '12345678901' } } },
+      { id: 'r3co', user: 'r3co', name: 'شرکت آزمون', role: 'kb', s2: 1, ast: 'ok', prof: { done: 1 }, repo: { ceo_name: { v: 'مدیر ثبت‌شده' }, nat_id: { v: '12345678901' } } },
       { id: 'r3fac', user: 'r3fac', name: 'استاد آزمون', role: 'fac', fst: 'ok', prof: { done: 1 }, repo: {} },
       { id: 'r3sub', user: 'r3sub', name: 'تابعه آزمون', role: 'sub', repo: {} },
       { id: 'r3other', user: 'r3other', name: 'پیمانکار آزمون', role: 'sub', s2: 1, prof: { done: 1 }, repo: {} },
@@ -65,9 +65,8 @@ module.exports = async function runR3(browser) {
     assert.equal(await page.locator('.act [data-fk=prop_1]').count(),0);
     const template=await download(act('proposalTemplate'));
     assert.equal(template.bytes.readUInt32LE(0),0x04034b50);
-    assert.match(template.bytes.toString(),/w:bidiVisual/);
-    assert.match(template.bytes.toString(),/شکست کار/);
-    assert.match(template.bytes.toString(),/حداکثر 500 کلمه/);
+    assert.deepEqual(template.bytes, await readFile(path.join(__dirname,'..','src','proposal-form.docx')));
+    assert.equal(template.bytes.includes(Buffer.from('Tahoma')), false);
     await act('proposalMode').click();
     await field('proposal_title').fill('پروپوزال آزمون');
     const summary=field('proposal_summary');
@@ -172,6 +171,7 @@ module.exports = async function runR3(browser) {
     await page.locator('.cal [data-a=caltoday]').click();
     await page.locator('.act [data-part=from]').fill('09:00');
     await page.locator('.act [data-part=to]').fill('09:30');
+    await page.locator('#mp').fill('اتاق جلسه');
     await page.locator('#anote').fill('یادداشت اختصاصی جلسه');
     await act('mset').click();
     assert.equal(await page.evaluate(()=>currentCase().meet.c16.tm),'09:00-09:30');
@@ -189,6 +189,7 @@ module.exports = async function runR3(browser) {
     assert.equal(await field('ceo_name').inputValue(),'مدیر ثبت‌شده');
     assert.match(await page.locator('#commitment-text').innerText(),/مدیر ثبت‌شده/);
     assert.match((await download(act('printCommitment'))).bytes.toString(),/شرکت آزمون/);
+    await act('fill').click();
     await upload(page.locator('.act input[type=file]'),'commitment.pdf','signed undertaking');
     await page.locator('.act input[type=checkbox]').first().check();
     await submit('ufrm','t6b');
@@ -204,25 +205,20 @@ module.exports = async function runR3(browser) {
     await field('etebar_secret').fill('separate-password-test');
     await page.waitForTimeout(500);
     assert.equal(await page.evaluate(()=>localStorage.getItem(KEY).includes('etebar-password-test')),false);
-    await submit('ufrm','t13');
+    await submit('ufrm','t12');
     const info=await page.evaluate(()=>({cipher:currentCase().etebarCipher,raw:localStorage.getItem(KEY)}));
     assert(info.cipher.value);
     for(const word of ['etebar-user-test','etebar-password-test','separate-password-test'])assert(!info.raw.includes(word));
-    await act('fill').click();
-    await field('tx2_2').fill('25000000000');
-    assert.equal(await field('tx2_2').inputValue(),'۲۵/۰۰۰/۰۰۰/۰۰۰');
-    await submit('ufrm','t12');
     await goto(route,'admin');
     page.once('dialog',d=>d.accept('separate-password-test'));
     await act('revealEtebar').click();
     await page.waitForFunction(()=>document.querySelector('#etebar-reveal').textContent.includes('etebar-user-test'));
     assert.equal(await page.evaluate(()=>currentCase().etebarAudit.length),1);
     await submit('ado','t17');
-    assert.equal(await page.evaluate(()=>currentCase().vis.includes('t13')),true);
     const alternate=await create('tax','r3co','t16');
     await goto(alternate,'admin');
     await option('adec').click();
-    assert.equal(await state(),'t13');
+    assert.equal(await state(),'t17');
     const explanation=await create('tax','r3co','t19b');
     await goto(explanation,'admin');
     await option('adec').click();
@@ -232,15 +228,19 @@ module.exports = async function runR3(browser) {
     await submit('ufrm','t20');
     const importer=await create('tax','r3co','t14');
     await goto(importer,'r3co');
-    await page.locator('.act [data-k=ext][value=بله]').check();
-    await page.locator('[data-import-executors]').setInputFiles({name:'external.csv',mimeType:'text/csv',buffer:Buffer.from('نام مجری,نوع,سهم,وضعیت\nمجری آزمون,دانشگاه,40,فعال')});
-    await page.waitForFunction(()=>document.querySelector('[data-k=tx_ext_list][data-r="0"][data-c="0"]').value==='مجری آزمون');
+    await page.locator('.act [data-k=tx_exec]').selectOption('کل یا بخش عمده توسط شرکت دانش‌بنیان/فناور انجام می‌شود.');
+    assert.equal(await page.locator('.act [data-fk=tx_ext_list]').isHidden(),true);
+    assert.equal(await page.locator('.act [data-fk=tx_wbs]').isHidden(),true);
+    assert.equal(await page.locator('.act [data-fk=ext_xlsx]').isVisible(),true);
     assert.equal(await page.locator('.act [data-k^=ext_tech_],.act [data-k^=ext_cli_]').count(),6);
-    await page.locator('[data-import-executors]').setInputFiles(path.join(__dirname,'fixtures','r3-executors.xlsx'));
-    await page.waitForFunction(()=>document.querySelector('[data-k=tx_ext_list][data-r="1"][data-c="0"]').value==='مجری دوم');
-    assert.equal(await page.locator('[data-k=tx_ext_list][data-r="1"][data-c="2"]').inputValue(),'20');
+    assert.equal(await page.locator('.act [data-fk=ext_xlsx] input').getAttribute('accept'),'.xlsx');
+    const guide=page.locator('.act [data-asset="trl-guide.pdf"][data-download-only]');
+    assert.equal(await guide.count(),1);
+    assert.equal(await page.locator('.act details.trl').count(),0);
+    assert.equal(await guide.evaluate(trl=>!!(trl.compareDocumentPosition(document.querySelector('.act [data-fk=tx_wbs]'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
     const expense=await create('tax','r3co','t24');
     await goto(expense,'r3co');
+    assert.match(await page.locator('.act details.depr').innerText(),/معمولاً ۱۰ درصد/);
     await act('fill').click();
     const body=page.locator('.act [data-fk=txc_0]');
     await body.locator('[data-a=addrow]').click();
@@ -279,11 +279,15 @@ module.exports = async function runR3(browser) {
     await page.locator('[data-fk=reg_city] [data-city-text]').fill('شهر خارج از فهرست');
     assert.equal(await page.evaluate(()=>readF(document.querySelector('.frm')).reg_city),'شهر خارج از فهرست');
     await page.locator('[data-a=start][data-s=inv]').click();
+    assert.match(await page.locator('.toast').last().innerText(),/سرمایه‌گذاری بعد از تکمیل/);
+    await page.evaluate(()=>{U().mand={...(U().mand||{}),inv:1};save()});
+    await page.locator('[data-a=start][data-s=inv]').click();
     assert.equal(await state(),'i1');
     const investment=await page.evaluate(()=>currentCase().id);
     await goto(null,'r3sub','dash');
     await page.locator('[data-a=start][data-s=inv]').click();
-    assert.equal(await page.evaluate(()=>currentCase().id),investment);
+    assert.notEqual(await page.evaluate(()=>currentCase().id),investment);
+    assert.equal(await page.evaluate(()=>DB.cases.filter(c=>c.uid==='r3sub'&&c.svc==='inv').length),2);
     await goto(null,'r3co','dash');
     assert.equal(await page.locator('[data-a=start][data-s=inv]').count(),0);
     const fb=await create('fb','r3co','m3a');
@@ -297,7 +301,7 @@ module.exports = async function runR3(browser) {
     await act('fill').click();
     await submit('ufrm','m3b');
     assert.equal(await page.evaluate(()=>currentCase().form3SubmittedBy),'r3other');
-    assert.equal(await page.evaluate(()=>rankedSubs().find(row=>row.u.id==='r3other')?.score),11);
+    assert.equal(await page.evaluate(()=>(DB.users.find(u=>u.id==='r3other').plog||[]).filter(p=>p.n===POINTS.submit).length),1);
     assert(await page.evaluate(id=>DB.inbox.admin.some(n=>n.caseId===id&&n.text.includes('گام جدید')),fb));
 
     await goto(fb,'r3co');

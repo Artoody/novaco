@@ -5,43 +5,63 @@ const fs=require('node:fs/promises');
 const os=require('node:os');
 const path=require('node:path');
 const {createApp}=require('../../server');
+const {decode}=require('../../server/db');
+const {recipients}=require('../../server/sms');
 
-test('non-demo registration routes one liaison SMS for companies and SMS plus email for faculty, keeps codes private and rejects incomplete delivery',async t=>{
- const directory=await fs.mkdtemp(path.join(os.tmpdir(),'v4-mail-'));
- const env={SMS_PROVIDER:'kavenegar',SMS_API_KEY:'mock',SMS_OTP_TEMPLATE:'mock',OTP_EMAIL_URL:'https://example.invalid/send',OTP_EMAIL_TOKEN:'mock'};
+test('SMS-only registration sends one liaison code for companies and one mobile code for faculty, without an email relay',async t=>{
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'v4-sms-'));
+ const env={SMS_PROVIDER:'kavenegar',SMS_API_KEY:'mock',SMS_OTP_TEMPLATE:'mock'};
  const app=await createApp({directory,env,jobs:false});
  t.after(async()=>{await app.close();await fs.rm(directory,{recursive:true,force:true})});
  const messages=[];
  let rejected=false;
  t.mock.method(globalThis,'fetch',async(url,options)=>{
-  if(url===env.OTP_EMAIL_URL){
-   assert.equal(options.headers.Authorization,'Bearer mock');
-   messages.push(JSON.parse(options.body));
-   return {ok:!rejected};
-  }
   assert.equal(new URL(url).hostname,'api.kavenegar.com');
   messages.push({to:options.body.get('receptor'),code:options.body.get('token')});
-  return {ok:true,json:async()=>({return:{status:200}})};
+  return {ok:!rejected,json:async()=>({return:{status:rejected?400:200}})};
  });
  const contacts={mob:'09120000001',mob2:'09120000002',mail:'rd@example.org',liaison_mail:'contact@example.org'};
  const post=(route,payload)=>app.inject({method:'POST',url:'/api/'+route,payload,headers:{'x-novaco':'1'}});
- const send=()=>post('otp',{role:'kb',contacts});
- const first=await send();
- assert.equal(first.statusCode,200);
+ const first=await post('otp',{role:'kb',contacts});
+ assert.equal(first.statusCode,200,first.body);
  assert.deepEqual(messages.map(x=>x.to),[contacts.mob2]);
- assert.equal(messages.length,1);
  assert.deepEqual(Object.keys(first.json()).sort(),['captcha','challenge']);
- const second=await send();
- assert.equal(second.statusCode,200);
- assert.equal(app.db.prepare('SELECT count(*) FROM otp WHERE id=?').pluck().get(first.json().challenge),0);
+ const faculty=await post('otp',{role:'fac',contacts:{mob:contacts.mob,mail:'faculty@uni.ac.ir'}});
+ assert.equal(faculty.statusCode,200,faculty.body);
+ assert.equal(messages.at(-1).to,contacts.mob);
+ assert.equal(messages.length,2);
  rejected=true;
- const email=await post('otp',{role:'fac',contacts:{mob:contacts.mob,mail:contacts.mail}});
- assert.equal(email.statusCode,502);
- assert.equal(messages.at(-1).contact,'faculty');
+ const failed=await post('otp',{role:'kb',contacts:{...contacts,mob2:'09120000003'}});
+ assert.equal(failed.statusCode,502);
  rejected=false;
- assert.equal(app.db.prepare('SELECT count(*) FROM otp').pluck().get(),1);
- const {challenge,captcha}=second.json();
- const created=await post('register',{username:'verified',password:'v4-local-example',role:'kb',termsAccepted:true,profile:{...contacts,name:'Example'},codes:messages.slice(1,2).map(x=>x.code),challenge,captcha:String(captcha[0]+captcha[1])});
+ const {challenge,captcha}=first.json();
+ const created=await post('register',{username:'verified',password:'v4-local-example',role:'kb',termsAccepted:true,profile:{...contacts,name:'Example'},codes:[messages[0].code],challenge,captcha:String(captcha[0]+captcha[1])});
  assert.equal(created.statusCode,200,created.body);
- assert.equal(app.db.prepare('SELECT count(*) FROM otp').pluck().get(),0);
+ const stored=decode(app.db.prepare("SELECT data FROM accounts WHERE username='verified'").pluck().get());
+ assert.equal(stored.vmob,contacts.mob2);
+ const welcome=app.db.prepare("SELECT data FROM sms_log WHERE kind='account'").all().map(row=>decode(row.data));
+ assert.deepEqual(welcome.at(-1).mobiles,[contacts.mob2]);
+ const recovery=await post('password/forgot',{username:'verified'});
+ assert.deepEqual(recovery.json(),{ok:true,delivery:'sms'});
+ assert.equal(messages.at(-1).to,contacts.mob2);
+ const recoveryCode=messages.at(-1).code;
+ assert.deepEqual((await post('password/forgot',{username:'missing-user'})).json(),recovery.json());
+ const newPassword={username:'verified',code:recoveryCode,password:'new-sms-password-42'};
+ const restored=await post('password/setup',newPassword);
+ assert.equal(restored.statusCode,200,restored.body);
+ assert.equal((await post('password/setup',newPassword)).statusCode,403);
+ assert.equal(app.db.prepare('SELECT COUNT(*) FROM email_log').pluck().get(),0);
+});
+
+test('legacy company numbers are not treated as verified when vmob is not the liaison mobile',async t=>{
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'v4-legacy-'));
+ const app=await createApp({directory,env:{DEMO_OTP:'1'},jobs:false});
+ t.after(async()=>{await app.close();await fs.rm(directory,{recursive:true,force:true})});
+ const cfg={to:{ceo:true,rd:true}};
+ const legacy={role:'kb',data:JSON.stringify({vmob:'09120000001',reg:{mob:'09120000001',mob2:'09120000002'}})};
+ const verified={role:'kb',data:JSON.stringify({vmob:'09120000002',reg:{mob:'09120000001',mob2:'09120000002'}})};
+ const faculty={role:'fac',data:JSON.stringify({vmob:'09120000009',reg:{mob:'09120000009'}})};
+ assert.deepEqual(recipients(app.db,legacy,cfg),[]);
+ assert.deepEqual(recipients(app.db,verified,cfg),['09120000002']);
+ assert.deepEqual(recipients(app.db,faculty,cfg),['09120000009']);
 });
