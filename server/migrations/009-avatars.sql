@@ -1,0 +1,6 @@
+CREATE TABLE avatars (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  key TEXT NOT NULL UNIQUE,
+  data BLOB NOT NULL,
+  updated_at TEXT NOT NULL
+);

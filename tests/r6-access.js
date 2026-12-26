@@ -4,11 +4,11 @@ module.exports=async function runR6Access(H){
  const toast=async()=>p.evaluate(()=>[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' | '));
 
  if(await p.$('[data-a=out]'))await out();
- await loginUser('sub1');
+ await loginUser('1001');
  if(await p.evaluate(()=>S.v)!=='dash')crash('r6 sub dash');
- // Investment stays locked until tax credit and the knowledge-based path are filled in; Novaco's mandatory flag opens it.
- const lock=await p.evaluate(()=>{const u=U(),mand=u.mand,cases=DB.cases;u.mand=null;DB.cases=cases.filter(c=>c.uid!==u.id);A.start({dataset:{s:'inv'}});const r={view:S.v,n:DB.cases.filter(c=>c.uid===u.id).length,text:invGate(u).text};DB.cases=cases;u.mand={...(mand||{}),inv:1};save();go('dash');return r});
- if(lock.view!=='dash'||lock.n||!lock.text.includes('اعتبار مالیاتی')||!lock.text.includes('دانش‌بنیان'))crash('r6 investment lock '+JSON.stringify(lock));
+ // Investment stays locked below 80 points; Novaco's mandatory flag opens it.
+ const lock=await p.evaluate(()=>{const u=U(),mand=u.mand,cases=DB.cases,pts=u.pts;u.mand=null;u.pts=79;DB.cases=cases.filter(c=>c.uid!==u.id);A.start({dataset:{s:'inv'}});const r={view:S.v,n:DB.cases.filter(c=>c.uid===u.id).length,text:invGate(u).text};u.pts=80;r.open=invGate(u).ok;u.pts=pts;DB.cases=cases;u.mand={...(mand||{}),inv:1};save();go('dash');return r});
+ if(lock.view!=='dash'||lock.n||!lock.open||!lock.text.includes('۸۰ امتیاز')||!lock.text.includes('۱ امتیاز دیگر'))crash('r6 investment lock '+JSON.stringify(lock));
  await A('[data-a=start][data-s=inv]');
  if(await p.evaluate(()=>S.v)!=='case')crash('r6 first inv');
  await A('[data-a=dash]');
@@ -58,17 +58,17 @@ module.exports=async function runR6Access(H){
  await adminIn();
  await A('[data-a=atab][data-t=subs]');
  if(!(await p.$('#skbp'))||!(await p.$('#stax')))crash('r6 missing kbp/tax flags');
- await p.fill('#snm','شرکت تابعه آزمون پرچم');
- await p.fill('#scd','1903');await p.fill('#spw','1234');
+ await p.fill('#snm','شرکت تابعه آزمون پرچم');await p.fill('#sceo','09121110001');await p.fill('#srd','09121110002');
+ await p.click('.own-code summary');await p.fill('#scd','1903');await p.fill('#spw','1234');
  await p.check('#sinv');await p.check('#skbp');await p.check('#stax');
- await A('[data-a=newsub]');
+ await A('[data-a=newsub]');await p.click('dialog[open] [data-x]');
  await out();
  await A('[data-r=sub]');
  await p.fill('#sq','شرکت تابعه آزمون پرچم');
  await p.fill('#sc','1903');await p.fill('#sp','1234');
  await A('[data-a=sublogin]');
  if(await p.evaluate(()=>S.v)!=='reg')crash('r6 sublogin '+(await p.evaluate(()=>[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' | '))));
- await A('[data-a=fill]');await p.fill('[data-k=user]','subr6');await A('[data-a=regsend]');await otp(false);
+ await A('[data-a=fill]');await A('[data-a=regsend]');await otp(false);
  if(await p.evaluate(()=>S.v)!=='s2gate')crash('r6 sub s2 gate');
  await A('[data-a=fill]');
  if(await p.locator('[data-a=s2next]:visible').count())await p.click('[data-a=s2next]');

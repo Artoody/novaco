@@ -71,8 +71,9 @@ function ooxmlWorkbook(data){
 async function files(app,{db,directory,clock}) {
   await app.register(require('@fastify/multipart'),{limits:{files:1,fields:0,parts:2,fileSize:MAX,headerPairs:32}});
   app.post('/api/files',async (request,reply)=>{
-    const a=required(request);check(!support(a)&&!supervisory(a));
+    const a=required(request);check(!supervisory(a));
     const caseId=request.query?.caseId;
+    check(!support(a)||!caseId);
     if(caseId) {
       const row=getCase(db,caseId);
       check(row&&canPerform(db,a,row,stepOf(row.svc,row.cur)));
@@ -92,7 +93,7 @@ async function files(app,{db,directory,clock}) {
     // A staff account or its case assignment may change while the body is arriving.
     const current=accountForSession(db,request.session,clock());
     check(current,401,'unauthenticated');
-    check(!current.force_change&&!support(current)&&!supervisory(current));
+    check(!current.force_change&&!supervisory(current)&&(!support(current)||!caseId));
     if(caseId) {
       const row=getCase(db,caseId);
       check(row&&canPerform(db,current,row,stepOf(row.svc,row.cur)));

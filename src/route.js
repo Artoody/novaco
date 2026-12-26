@@ -53,7 +53,7 @@ function skyHead(nav,seg,f,arrived){
 function legF(ok,n){return ok&&n?.2+.6*ok/n:0}
 /* Required answers per section of a form. The company-info form counts only the page that is open. */
 function formState(box){
- const v=readF(box),filled=d=>{const x=v[d.dataset.fk];if(d.dataset.ty==='tb'&&Array.isArray(x)){const need=(d.querySelector('table')?.dataset.requiredCells||'').split(',').filter(Boolean),rows=x.filter(r=>Array.isArray(r)&&r.some(Boolean));return rows.length>0&&rows.every(r=>need.every(i=>r[i]))}return Array.isArray(x)?x.some(r=>Array.isArray(r)?r.some(Boolean):!!r):!!x};
+ const v=readF(box),filled=d=>{const x=v[d.dataset.fk];if(d.dataset.ty==='tb'&&Array.isArray(x)){const rule=d.querySelector('table')?.dataset.rule;return x.some(r=>Array.isArray(r)&&r.some(Boolean))&&!(rule&&tableGap(JSON.parse(rule),x))}return Array.isArray(x)?x.some(r=>Array.isArray(r)?r.some(Boolean):!!r):!!x};
  const part=list=>({ok:list.filter(filled).length,n:list.length});
  const need=[...box.querySelectorAll('.fld[data-req="1"]')].filter(d=>!d.hidden);
  const secs=[...box.querySelectorAll('fieldset[data-sec]')].map(fs=>({i:+fs.dataset.sec,...part(need.filter(d=>fs.contains(d)))}));

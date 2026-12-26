@@ -278,9 +278,11 @@ module.exports = async function runR3(browser) {
     await page.locator('[data-k=reg_city]').selectOption('@manual');
     await page.locator('[data-fk=reg_city] [data-city-text]').fill('شهر خارج از فهرست');
     assert.equal(await page.evaluate(()=>readF(document.querySelector('.frm')).reg_city),'شهر خارج از فهرست');
-    await page.locator('[data-a=start][data-s=inv]').click();
-    assert.match(await page.locator('.toast').last().innerText(),/سرمایه‌گذاری بعد از تکمیل/);
-    await page.evaluate(()=>{U().mand={...(U().mand||{}),inv:1};save()});
+    await page.evaluate(()=>{U().pts=50;save();render()});
+    assert.equal(await page.locator('[data-a=start][data-s=inv]').count(),0);
+    await page.evaluate(()=>A.start({dataset:{s:'inv'}}));
+    assert.match(await page.locator('.toast').last().innerText(),/۸۰ امتیاز/);
+    await page.evaluate(()=>{U().mand={...(U().mand||{}),inv:1};save();render()});
     await page.locator('[data-a=start][data-s=inv]').click();
     assert.equal(await state(),'i1');
     const investment=await page.evaluate(()=>currentCase().id);

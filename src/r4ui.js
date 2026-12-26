@@ -51,10 +51,11 @@ function r4After(){
  document.querySelectorAll('[data-sea]').forEach(seaMount);
  document.querySelectorAll('[data-iran]').forEach(iranMap);
  document.querySelectorAll('canvas[data-pd]').forEach(cv=>photoDots(cv,{interval:+cv.dataset.interval||0,melt:cv.dataset.melt?+cv.dataset.melt:null,
-  onChange:i=>{const m=cv.closest('[data-pd-box]')?.querySelector('[data-iran]');if(m&&m.set)m.set(i)}}));
+  onChange:i=>{const m=cv.closest('[data-pd-box]')?.querySelector('[data-iran]');if(m&&m.set)m.set(i);if(cv.closest('.hero'))heroTick()}}));
+ heroMount();
  if(v==='home'||v==='login')idleThree();
  document.querySelectorAll('[data-stars]').forEach(starsMount);
- skyMount();viewTitle();
+ skyMount();viewTitle();tkAfter();
  document.querySelectorAll('#app nav.tabs').forEach(n=>{const on=n.querySelector('.on');if(on&&n.scrollWidth>n.clientWidth+4){const a=on.getBoundingClientRect(),b=n.getBoundingClientRect();n.scrollLeft+=a.left+a.width/2-b.left-b.width/2}});
  if(v==='login')loginMount();
  edgeUpdate();
@@ -323,8 +324,58 @@ function photoDots(cv,o){
  const box=cv.closest('[data-pd-box]');
  if(box)box.querySelectorAll('[data-pd]').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.pd;
   if(a==='next')goTo(cur+1);else if(a==='prev')goTo(cur-1);else if(a==='pause'){paused=!paused;b.setAttribute('aria-pressed',paused);b.innerHTML=ic(paused?'play':'pause',18);b.setAttribute('aria-label',paused?'پخش':'توقف')}schedule()}));
- cv.pdGo=i=>{goTo(i);schedule()};
+ cv.pdGo=i=>{goTo(i);schedule()};cv.pdNext=()=>{goTo(cur+1);schedule()};cv.pdPause=v=>{paused=v;schedule()};
 }
+
+/* ---------- home hero: one slide for each service, in step with the photos ----------
+   The photo change moves the slide on. It waits while the pointer or the keyboard is on it, has its own pause button,
+   and with reduced motion it moves only when someone chooses a slide. */
+const HERO=[
+ ['','نوآوری صنعت، <b>در یک مسیر روشن</b>','همه خدمات نوآوری هلدینگ اهداف در یک پلتفرم. درخواست بدهید و هر گام را تا نتیجه ببینید.','معرفی'],
+ ['tax','هزینه تحقیق را <b>به اعتبار مالیاتی تبدیل کنید</b>','پروژه را تعریف کنید؛ از ثبت در سامانه تا ارزیابی و صدور گواهی کنار شما هستیم.','اعتبار مالیاتی'],
+ ['kbp','از محصول فنی <b>تا مجوز دانش‌بنیان</b>','دو فرم را پر کنید. ثبت در سامانه معاونت علمی و پیگیری تا نتیجه با نواکو است.','دانش‌بنیان شدن'],
+ ['call','مسئله از صنعت، <b>راه‌حل از شما</b>','فراخوان‌ها را ببینید، پروپوزال بفرستید و در صورت پذیرش قرارداد ببندید.','فراخوان‌ها'],
+ ['fb','بار اول است؟ <b>در ایران بسازید</b>','کارفرما و سازنده را برای محصولی که بار اول در کشور تولید می‌شود کنار هم می‌آوریم.','تولید بار اول'],
+ ['fore','برای صنعت فردا <b>از امروز برنامه بریزید</b>','سند آینده‌پژوهی و نقشه راه فناوری شرکت خود را با نواکو تدوین کنید.','آینده‌پژوهی'],
+ ['need','اول نیاز را <b>دقیق بشناسید</b>','متخصصان از شرکت بازدید می‌کنند، نیازها را فهرست می‌کنند و RFP آماده می‌شود.','نیازسنجی'],
+ ['inv','طرح آماده رشد، <b>روی میز سرمایه‌گذار</b>','شرکت‌های تابعه با ۸۰ امتیاز طرح خود را برای بررسی سرمایه‌گذاری اهداف می‌فرستند.','سرمایه‌گذاری'],
+ ['plans','محصول شما، <b>روبه‌روی خریدار صنعتی</b>','محصول یا خدمت خود را معرفی کنید تا پس از تأیید در فروشگاه نواکو دیده شود.','فروشگاه']];
+const HS={i:0,skip:true,hold:false,stop:false};
+function heroHTML(){
+ HS.skip=true;
+ return '<div class="r4-hero hero" data-pd-box role="region" aria-roledescription="اسلاید" aria-label="خدمات نواکو"><canvas data-pd data-interval="7500" role="img" aria-label="عکس‌هایی از سراسر ایران"></canvas><figcaption class="pd-cap"></figcaption>'+
+  '<div class="hs">'+HERO.map(([k,h,p,t],n)=>'<section class="hs-i'+(n===HS.i?' on':'')+'"'+(n===HS.i?'':' inert')+' aria-label="'+t+'">'+(k?'<p class="hs-k">'+mimg(SVC_IMG[k],'','')+'<span>'+SV[k].t.replace(/ \(.*\)$/,'')+'</span></p>':'')+(n?'<h2>'+h+'</h2>':'<h1>'+h+'</h1>')+'<p class="hs-p">'+p+'</p>'+
+   '<div class="hs-a">'+(k?'<button class="hc-main" data-a="svc" data-s="'+k+'"><span>'+(ME?'شروع این خدمت':'ورود و شروع')+'</span><i>'+ic('arrow-left',20)+'</i></button>':ME?'<button class="hc-main" data-a="dash"><span>میز کار</span><i>'+ic('arrow-left',20)+'</i></button>':'<button class="hc-main" data-a="login"><span>ورود به پلتفرم</span><i>'+ic('arrow-left',20)+'</i></button><button class="hc-alt" data-a="roles"><span>ثبت‌نام</span></button>')+'</div></section>').join('')+'</div>'+
+  '<div class="hs-n"><button type="button" class="hs-p2" data-hs="stop" aria-pressed="'+HS.stop+'" aria-label="'+(HS.stop?'پخش اسلایدها':'توقف اسلایدها')+'">'+ic(HS.stop?'play':'pause',18)+'</button><div class="hs-t">'+HERO.map((x,n)=>'<button type="button" data-hs="'+n+'"'+(n===HS.i?' class="on" aria-current="true"':'')+'><span>'+x[3]+'</span><i aria-hidden="true"></i></button>').join('')+'</div></div></div>';
+}
+function heroShow(n){
+ HS.i=(n+HERO.length)%HERO.length;const box=document.querySelector('.hero');if(!box)return;
+ box.querySelectorAll('.hs-i').forEach((s,i)=>{s.classList.toggle('on',i===HS.i);s.inert=i!==HS.i});
+ box.querySelectorAll('.hs-t button').forEach((b,i)=>{b.classList.toggle('on',i===HS.i);i===HS.i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current');
+  if(i===HS.i){const t=b.parentNode;if(t.scrollWidth>t.clientWidth)t.scrollTo({left:b.offsetLeft-(t.clientWidth-b.offsetWidth)/2,behavior:R4_REDUCED?'auto':'smooth'})}});
+}
+function heroTick(){if(HS.skip){HS.skip=false;return}heroShow(HS.i+1)}
+function heroMount(){
+ const box=document.querySelector('.hero');if(!box||box.dataset.on)return;box.dataset.on=1;
+ const cv=box.querySelector('canvas'),sync=()=>{const still=HS.hold||HS.stop;box.classList.toggle('still',still||R4_REDUCED);cv.pdPause?.(still)};
+ HS.hold=false;sync();
+ const area=[box.querySelector('.hs'),box.querySelector('.hs-n')];
+ area.forEach(a=>{
+  a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){HS.hold=true;sync()}});a.addEventListener('pointerleave',()=>{HS.hold=false;sync()});
+  a.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')){HS.hold=true;sync()}});a.addEventListener('focusout',()=>{HS.hold=false;sync()});
+ });
+ box.addEventListener('click',e=>{
+  const b=e.target.closest('[data-hs]');if(!b)return;
+  if(b.dataset.hs==='stop'){HS.stop=!HS.stop;b.setAttribute('aria-pressed',HS.stop);b.setAttribute('aria-label',HS.stop?'پخش اسلایدها':'توقف اسلایدها');b.innerHTML=ic(HS.stop?'play':'pause',18);sync();return}
+  heroPick(+b.dataset.hs);
+ });
+ // On a phone the slides also follow a sideways swipe.
+ let x0=null,y0=0;
+ box.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&!e.target.closest('.hs-n')){x0=e.clientX;y0=e.clientY}});
+ box.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4)heroPick(HS.i+(dx>0?1:-1))});
+ box.addEventListener('pointercancel',()=>{x0=null});
+}
+function heroPick(n){const cv=document.querySelector('.hero canvas');HS.skip=true;heroShow(n);const before=PD.i;cv?.pdNext?.();if(PD.i===before&&!R4_REDUCED)setTimeout(()=>{HS.skip=false},1700)}
 
 /* ---------- Iran drawn in the same dot language, with a pin for every photo ---------- */
 function iranMap(box){
@@ -362,7 +413,8 @@ function edgeUpdate(){
  if(!EDGE.back){
   EDGE.back=edgeEl('<nav class="route-back edge-back noprint" aria-label="بازگشت"><button type="button" class="eb" data-a="routeback" title="بازگشت به صفحه‌ی قبل">'+ic('arrow-right',22)+'<span>بازگشت</span></button></nav>');
   if(window.ResizeObserver)new ResizeObserver(()=>{
-   document.body.style.setProperty('--back-width',EDGE.back.offsetWidth+'px');
+   // The label opens for a moment on arrival and on hover. The page must not move with it.
+   document.body.style.setProperty('--back-width',(innerWidth>=1500?EDGE.back.offsetWidth:innerWidth<760?36:60)+'px');
   }).observe(EDGE.back);
  }
  const was=EDGE.back.classList.contains('on');EDGE.back.classList.toggle('on',showBack);EDGE.back.inert=!showBack;
@@ -462,12 +514,11 @@ function dkPlace(){
  // Outside pointerdown closes the dock. Keep the scroll range stable through the ensuing click.
  EDGE.dockClearance=Math.max(EDGE.dockClearance,h);
  document.body.style.setProperty('--dock-height',EDGE.dockClearance+'px');
- if(!narrow){d.style.top='';return}
- let y;
- if(m)y=EDGE.back.getBoundingClientRect().top-h/2;
- else y=Math.min(innerHeight-h/2-8,Math.max(h/2+8,EDGE.pos.fy*innerHeight));
- d.style.top=Math.round(y)+'px';
+ // The place itself is in the style sheet, in small-viewport units; here only the numbers it needs.
+ d.style.setProperty('--dock-h',h+'px');d.style.setProperty('--dock-fy',EDGE.pos.fy);
 }
+// Height of the page area with the browser's bars showing: the unit the phone dock is placed in.
+function svhPx(){const p=document.createElement('i');p.style.cssText='position:fixed;visibility:hidden;height:100svh';document.body.appendChild(p);const h=p.offsetHeight||innerHeight;p.remove();return h}
 function dkDragInit(d){
  let st=null;
  const near=()=>{if(!EDGE.back)return false;const a=d.querySelector('.dk-bar').getBoundingClientRect(),b=EDGE.back.getBoundingClientRect(),g=26;return !(a.bottom<b.top-g||a.top>b.bottom+g||a.right<b.left-g||a.left>b.right+g)};
@@ -490,7 +541,7 @@ function dkDragInit(d){
   if(EDGE.back)EDGE.back.classList.remove('near','on-near');
   const bar=d.querySelector('.dk-bar'),cb=bar.getBoundingClientRect(),cur=d.getBoundingClientRect();
   if(s.near&&e.type==='pointerup'&&EDGE.back){EDGE.pos.merged=true;EDGE.pos.side='r';sfx('ui-tap',.35)}
-  else{EDGE.pos.merged=false;EDGE.pos.side=(cb.left+cb.width/2)<innerWidth/2?'l':'r';EDGE.pos.fy=Math.min(.92,Math.max(.08,(cur.top+cur.height/2)/innerHeight))}
+  else{EDGE.pos.merged=false;EDGE.pos.side=(cb.left+cb.width/2)<innerWidth/2?'l':'r';EDGE.pos.fy=Math.min(.92,Math.max(.08,(cur.top+cur.height/2)/svhPx()))}
   dkSavePos();
   d.classList.add('snap0');d.style.setProperty('--dx','0px');d.style.setProperty('--dy','0px');
   dkPlace();
@@ -506,3 +557,67 @@ function dkDragInit(d){
 // Let the pointer sequence finish on its original target before the narrow gutter shrinks.
 document.addEventListener('click',e=>{if(e.detail&&edgeNarrow()&&EDGE.open&&EDGE.dock&&!e.target.closest('.dock'))dockSet(false)},true);
 addEventListener('resize',()=>{if(EDGE.dock&&!EDGE.dragging)dkPlace()});
+
+/* the account sheet closes like every other menu: a tap outside it, or Escape */
+document.addEventListener('click',e=>{const m=document.querySelector('.account-menu[open]');if(m&&!e.target.closest('.account-menu'))m.open=false},true);
+document.addEventListener('keydown',e=>{const m=e.key==='Escape'&&document.querySelector('.account-menu[open]');if(m){m.open=false;m.querySelector('summary').focus()}});
+
+/* ---------- company name search: our own list where there is a mouse. Phones keep the keyboard's own suggestions. ---------- */
+const CB={inp:null,el:null,all:[],hit:[],on:-1};
+// field id: [its datalist, the next field, what to say when nothing matches]
+const CBF={sq:['subl','sc','شرکتی با این نام پیدا نشد. بخش دیگری از نام را بنویسید.'],snm:['subl2','','در فهرست گروه نیست. همین نام ثبت می‌شود.']},cbOwn=e=>Object.hasOwn(CBF,e.id||'')&&!e.hasAttribute('list');
+const cbFine=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;
+// Letters only, one spelling, with the place of each letter in the original so the match can be marked.
+function cbFold(s){let t='';const at=[];[...String(s)].forEach((c,i)=>{c=({'ي':'ی','ى':'ی','ئ':'ی','ك':'ک','أ':'ا','إ':'ا','آ':'ا','ؤ':'و','ة':'ه','ۀ':'ه'})[c]||pkEn(c).toLowerCase();if(/[\p{L}\p{N}]/u.test(c)){t+=c;at.push(i)}});return {t,at}}
+function cbFind(name,words){
+ const f=cbFold(name),src=[...name],mark=new Set();let rank=0;
+ for(const w of words){
+  let i=f.t.indexOf(w),best=-1;if(i<0)return null;
+  for(let j=i;j>=0;j=f.t.indexOf(w,j+1))if(f.at[j]===0||!/[\p{L}\p{N}\p{M}]/u.test(src[f.at[j]-1])){best=j;break}
+  rank+=best===0?0:best>0?1:4;if(best>=0)i=best;
+  for(let k=0;k<w.length;k++)mark.add(f.at[i+k]);
+ }
+ let html='',open=false;src.forEach((c,i)=>{const m=mark.has(i);if(m!==open){html+=m?'<mark>':'</mark>';open=m}html+=esc(c)});
+ return {name,rank,html:html+(open?'</mark>':'')};
+}
+function cbShow(inp){
+ if(!CB.el||CB.inp!==inp||!CB.el.isConnected){
+  cbHide();CB.inp=inp;CB.all=[...document.getElementById(CBF[inp.id][0]).options].map(o=>o.value);
+  CB.el=document.createElement('div');CB.el.className='cbx-pop';
+  CB.el.innerHTML='<ul id="sq-list" role="listbox" aria-label="شرکت‌های تابعه"></ul><p role="status"></p>';
+  inp.after(CB.el);inp.setAttribute('aria-expanded','true');
+ }
+ const words=inp.value.trim().split(/\s+/).map(w=>cbFold(w).t).filter(Boolean),whole=cbFold(inp.value).t;
+ // Opening the list on a finished choice shows every company, with that one marked.
+ const done=CB.all.findIndex(n=>cbFold(n).t===whole),q=done>=0?[]:words;
+ CB.hit=CB.all.map(n=>cbFind(n,q)).filter(Boolean);if(q.length)CB.hit.sort((a,b)=>a.rank-b.rank);
+ CB.on=done>=0?done:inp.id==='sq'&&q.length&&CB.hit.length?0:-1;
+ CB.el.firstChild.innerHTML=CB.hit.map((x,i)=>'<li role="option" id="sq-o'+i+'" data-i="'+i+'" aria-selected="'+(i===done)+'">'+x.html+'</li>').join('');
+ CB.el.firstChild.hidden=!CB.hit.length;
+ CB.el.firstChild.style.maxBlockSize=Math.max(170,Math.min(318,innerHeight-inp.getBoundingClientRect().bottom-64))+'px';
+ CB.el.lastChild.textContent=CB.hit.length?fa(CB.hit.length)+' شرکت':CBF[inp.id][2];
+ cbMark();
+}
+function cbMark(){
+ CB.el.querySelectorAll('li').forEach((li,i)=>li.classList.toggle('on',i===CB.on));
+ const li=CB.el.querySelector('li.on'),ul=CB.el.firstChild;
+ if(li){CB.inp.setAttribute('aria-activedescendant',li.id);if(li.offsetTop<ul.scrollTop)ul.scrollTop=li.offsetTop-6;else if(li.offsetTop+li.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=li.offsetTop+li.offsetHeight-ul.clientHeight+6}
+ else CB.inp.removeAttribute('aria-activedescendant');
+}
+function cbHide(){if(CB.el)CB.el.remove();if(CB.inp){CB.inp.setAttribute('aria-expanded','false');CB.inp.removeAttribute('aria-activedescendant')}CB.el=null;CB.inp=null}
+function cbPick(i){const inp=CB.inp,x=CB.hit[i];if(!x)return;inp.value=x.name;const next=CBF[inp.id][1];cbHide();if(next)$('#'+next)?.focus()}
+document.addEventListener('focusin',e=>{const i=e.target;if(!Object.hasOwn(CBF,i.id||'')||!cbFine())return;
+ i.removeAttribute('list');for(const [k,v] of [['role','combobox'],['aria-autocomplete','list'],['aria-controls','sq-list'],['aria-haspopup','listbox']])i.setAttribute(k,v);cbShow(i)});
+document.addEventListener('focusout',e=>{if(e.target===CB.inp){const w=cbFold(CB.inp.value).t,n=CB.all.find(x=>cbFold(x).t===w);if(n)CB.inp.value=n;cbHide()}});
+document.addEventListener('input',e=>{if(cbOwn(e.target))cbShow(e.target)});
+document.addEventListener('pointerdown',e=>{
+ if(CB.el?.contains(e.target))e.preventDefault(); // the field keeps the focus while the list is used
+ else if(document.activeElement===e.target&&cbOwn(e.target))CB.el?cbHide():cbShow(e.target)});
+document.addEventListener('mousedown',e=>{if(CB.el?.contains(e.target))e.preventDefault()});
+document.addEventListener('click',e=>{const li=e.target.closest?.('.cbx-pop li');if(li)cbPick(+li.dataset.i)});
+document.addEventListener('keydown',e=>{
+ if(!e.target.hasAttribute||!cbOwn(e.target)||e.isComposing)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!CB.el)return cbShow(e.target);const n=CB.hit.length;if(n){CB.on=e.key==='ArrowDown'?(CB.on+1)%n:(CB.on<=0?n:CB.on)-1;cbMark()}}
+ else if(e.key==='Enter'&&CB.el&&CB.on>=0){e.preventDefault();cbPick(CB.on)}
+ else if(e.key==='Escape'&&CB.el){e.preventDefault();e.stopPropagation();cbHide()}
+},true);

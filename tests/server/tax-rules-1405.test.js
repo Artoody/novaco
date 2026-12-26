@@ -40,7 +40,7 @@ test('depreciation applies to machinery only: count × unit × rate ÷ 12',()=>{
  bad({tx_cbs:[[MACHINE,'دستگاه','6','1000000','']]});bad({tx_cbs:[[MACHINE,'دستگاه','6','1000000','120']]});
 });
 test('modules are required for the IT branch only',()=>{
- bad({tx_tech:IT,tx_sub:'GIS'});ok({tx_tech:IT,tx_sub:'GIS',tx_modules:[['ماژول']]});
+ bad({tx_tech:IT,tx_sub:'GIS'});ok({tx_tech:IT,tx_sub:'GIS',tx_modules:[['ماژول','100','مشخصات','پیچیدگی','نوآوری','داخلی','پایلوت','3','1','1405','5','6','1405','4']]});bad({tx_tech:IT,tx_sub:'GIS',tx_modules:[['ماژول']]});
 });
 test('Form 2 is gone from tax credit and Novaco issues the certificate',()=>{
  assert.equal(SV.tax.st.some(s=>s.id==='t13'),false);

@@ -35,7 +35,7 @@ async function fixture(t) {
   app.db.prepare('INSERT INTO case_log VALUES(?,?,?,?,?,?)')
     .run('case-x',1,'t6b','worker-one',now,JSON.stringify({s:'t6b',who:'worker-one',txt:'historical review',at:now}));
   app.db.prepare('INSERT INTO chats(id,account_id,topic) VALUES(?,?,?)').run('history-chat','company-x','general');
-  app.db.prepare('INSERT INTO chat_messages VALUES(?,?,?,?,?)').run('history-note','history-chat','support','historical reply',now);
+  app.db.prepare('INSERT INTO chat_messages(id,chat_id,account_id,text,at) VALUES(?,?,?,?,?)').run('history-note','history-chat','support','historical reply',now);
   return app;
 }
 function api(app,cookie,method,url,payload) {
@@ -159,6 +159,15 @@ test('deactivation revokes sessions and returns work while retaining historical 
   assert.equal(app.db.prepare("SELECT account_id FROM case_log WHERE case_id='case-x'").pluck().get(),'worker-one');
   assert.equal(app.db.prepare("SELECT account_id FROM chat_messages WHERE id='history-note'").pluck().get(),'support');
   assert.equal(app.db.prepare("SELECT COUNT(*) FROM audit_log WHERE action LIKE 'case.staff.return case-x %'").pluck().get(),1);
+  // The account can come back: same password, same service permissions.
+  const row=adminState.staff.find(x=>x.id==='worker-one'),activate=(cookie,version)=>api(app,cookie,'POST','/api/staff/worker-one/activate',{version});
+  assert.equal((await activate(manager,row.version)).statusCode,403);
+  assert.equal((await activate(admin,row.version+9)).statusCode,409);
+  assert.equal((await activate(admin,row.version)).statusCode,200);
+  assert.equal((await activate(admin,row.version+1)).statusCode,404);
+  const back=(await state(app,admin)).staff.find(x=>x.id==='worker-one');
+  assert.equal(back.disabled,false);assert.deepEqual(back.perm,row.perm);
+  assert.equal((await api(app,null,'POST','/api/login',{username:'worker-one',password})).statusCode,200);
 });
 
 test('staff portal edits a direct report, assigns two requests, and deactivates an employee',async t=>{

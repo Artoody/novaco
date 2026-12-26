@@ -2,6 +2,7 @@
 const {check,object,encode,decode,id,iso,award} = require('./db');
 const {getAccount} = require('./auth');
 const policy = require('./policy');
+const {fixedPhones,applyFixed} = require('./phones');
 const {SV,canRead,canPerform,canWorkCase,caseAssignment,stepOf,canonicalStep,verifyForm,defaultTarget,privateStep,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE} = policy;
 function callNotice(svc,cur){
   if(svc!=='call')return '';
@@ -15,10 +16,6 @@ const sms = require('./sms');
 const getCase = (db,caseId) => db.prepare('SELECT * FROM cases WHERE id=?').get(caseId);
 const same = (a,b) => encode(a)===encode(b);
 const selected = (value,keys) => Object.fromEntries(keys.filter(key=>Object.hasOwn(value,key)).map(key=>[key,value[key]]));
-function availableUndo(row,data) {
-  const undo=data.decisionUndo;
-  return undo?.version===row.version&&undo.to===row.cur&&stepOf(row.svc,undo.from)?.a==='n'?undo:null;
-}
 function viewCase(db,row,actor) {
   const result={...decode(row.data),id:row.id,uid:row.owner_id,svc:row.svc,cur:row.cur,at:row.created_at,version:row.version};
   const participants=db.prepare("SELECT account_id,relation FROM case_participants WHERE case_id=?").all(row.id);
@@ -26,9 +23,8 @@ function viewCase(db,row,actor) {
   result.fbCounterparty=participants.find(p=>p.relation==='party')?.account_id;
   result.meet=Object.fromEntries(db.prepare('SELECT step,data FROM meetings WHERE case_id=?').all(row.id).map(r=>[r.step,decode(r.data)]));
   result.log=db.prepare('SELECT data FROM case_log WHERE case_id=? ORDER BY seq').all(row.id).map(r=>decode(r.data));
-  const undo=availableUndo(row,result);
   delete result.decisionUndo;
-  if(undo&&canWorkCase(db,actor,row))result.undoDecision={title:stepOf(row.svc,undo.from).t};
+  if(canWorkCase(db,actor,row)){const back=stepsBack(row,result);if(back.length)result.backTo=back.map(step=>({id:step,t:stepOf(row.svc,step).t,...(reasonIsShared(row,step)?{shared:1}:{})}))}
   if(!policy.canSeeService(actor,row.svc)) {
     const hidePrivate = obj => Object.fromEntries(Object.entries(obj || {}).filter(([step])=>!privateStep(row.svc,step)));
     result.d=hidePrivate(result.d);
@@ -92,8 +88,8 @@ function insertCase(db,a,record) {
   let cur=SV[svc].st[0].id;
   if(svc==='tax'){check(taxReadyAccount(db,a),403,'tax_onboarding_required');cur='t14'}
   if(svc==='inv'){
-    const own=db.prepare("SELECT svc,data FROM cases WHERE owner_id=? AND svc IN ('tax','kbp')").all(a.id).map(r=>({svc:r.svc,d:decode(r.data).d}));
-    check(!policy.invMissing(own,decode(a.data).mand).length,403,'investment_locked');
+    const {pts,mand}=decode(a.data);
+    check(!policy.invShort(pts,mand),403,'investment_locked');
   }
   if(svc==='fore')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='fore'").get(a.id),409,'duplicate_foresight');
   if(svc==='kbp')check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='kbp' AND cur NOT IN ('xok','xrej')").get(a.id),409,'duplicate_kbp');
@@ -167,20 +163,36 @@ function appendLog(db,row,a,step,text,file,internal=false) {
   db.prepare(`INSERT INTO case_log SELECT ?,COALESCE(MAX(seq),0)+1,?,?,?,?
     FROM case_log WHERE case_id=?`).run(row.id,step.id,a.id,entry.at,encode(entry),row.id);
 }
-function undoDecision(db,a,row,{version,reason}) {
-  check(row&&canWorkCase(db,a,row),403,'forbidden');
+// Steps Novaco can return a request to: where it just came from, then every step it passed before this one.
+function stepsBack(row,data) {
+  const seen=(data.vis||[]).filter(step=>stepOf(row.svc,step)&&stepOf(row.svc,step).k!=='end');
+  const first=seen.indexOf(row.cur), last=data.vis?.at(-1)===row.cur?data.vis.at(-2):undefined;
+  const before=(first<0?seen:seen.slice(0,first)).reverse();
+  if(row.svc==='plans'&&row.cur==='xok')return []; // the product is already in the shop
+  return [...new Set([...(seen.includes(last)?[last]:[]),...before])].filter(step=>step!==row.cur);
+}
+// The applicant reads the reason only when the applicant has to do something about it.
+const reasonIsShared=(row,to)=>stepOf(row.svc,to).a!=='n'&&!privateStep(row.svc,to)&&!privateStep(row.svc,row.cur);
+function stepBack(db,a,row,{version,to,reason}) {
+  check(row&&!a.force_change&&canWorkCase(db,a,row),403,'forbidden');
   check(row.version===version,409,'stale_record');
   check(typeof reason==='string'&&reason.trim()&&reason.length<=1000,400,'undo_reason_required');
-  const data=decode(row.data), undo=availableUndo(row,data);
-  check(undo,409,'decision_undo_unavailable');
-  const from=stepOf(row.svc,undo.from), previous=stepOf(row.svc,row.cur);
-  if(undo.expertSubmissions)Object.assign(data.xs ||= {},undo.expertSubmissions);
+  const data=decode(row.data);
+  check(stepsBack(row,data).includes(to),409,'step_back_unavailable');
+  if(row.svc==='kbp'&&stepOf(row.svc,row.cur)?.k==='end')
+    check(!db.prepare("SELECT 1 FROM cases WHERE owner_id=? AND svc='kbp' AND id<>? AND cur NOT IN ('xok','xrej')").get(row.owner_id,row.id),409,'duplicate_kbp');
+  const target=stepOf(row.svc,to), current=stepOf(row.svc,row.cur), undo=data.decisionUndo, order=SV[row.svc].st;
+  if(undo?.version===row.version&&undo.from===to&&undo.expertSubmissions)Object.assign(data.xs ||= {},undo.expertSubmissions);
   delete data.decisionUndo;
-  (data.vis ||= [row.cur]).push(from.id);
-  appendLog(db,row,a,from,'بازگردانی تصمیم «'+undo.label+'». دلیل: '+reason.trim(),null,true);
-  db.prepare('UPDATE cases SET cur=?,data=?,updated_at=?,version=version+1 WHERE id=?')
-    .run(from.id,encode(data),iso(),row.id);
-  notifyCase(db,{...row,cur:from.id},{...data,team:[]},previous,'تصمیم قبلی نواکو برای بررسی مجدد بازگردانده شد','status');
+  // Experts send their form again for the steps that will be repeated.
+  for(const item of order.slice(order.indexOf(target)))if(data.xs?.[item.id])delete data.xs[item.id];
+  // The applicant finds the earlier answers in the form and corrects only what is wrong.
+  if(target.a==='u'&&target.k==='form'&&!target.eitherParty&&target.f!=='txHandoff'&&data.d?.[to]&&!data.dr?.[to])(data.dr ||= {})[to]=data.d[to];
+  (data.vis ||= [row.cur]).push(to);
+  const hidden=!reasonIsShared(row,to), text='برگشت به مرحله «'+target.t+'». دلیل: '+reason.trim();
+  appendLog(db,row,a,target,text,null,hidden);
+  db.prepare('UPDATE cases SET cur=?,data=?,updated_at=?,version=version+1 WHERE id=?').run(to,encode(data),iso(),row.id);
+  notifyCase(db,{...row,cur:to},{...data,team:[]},current,hidden?'پرونده برای بررسی دوباره به مرحله قبل برگشت':'پرونده به مرحله قبل برگشت. دلیل: '+reason.trim(),'status');
 }
 function updateCase(db,a,row,record) {
   check(canRead(db,a,row));
@@ -258,6 +270,7 @@ function updateCase(db,a,row,record) {
       if(step.f==='tx3'&&taxOutsourcedExec(form.tx_exec))taxXlsx(db,form.ext_xlsx);
       bindFiles(db,a,row,form);
       if(step.f==='tx3')taxImages(db,form);
+      if(a.id===row.owner_id)applyFixed(fixedPhones(db,a.id),{forms:[form]});
       (data.d ||= {})[step.id]=form;
     }
   }
@@ -269,6 +282,7 @@ function updateCase(db,a,row,record) {
       if(step.f==='kbsup'&&object(draft))draft=policy.applicableKbAccountAnswers(draft);
       verifyForm(formId(row,step,draft,applicant),draft,true);
       bindFiles(db,a,row,draft);
+      if(a.id===row.owner_id)applyFixed(fixedPhones(db,a.id),{forms:[draft]});
       (data.dr ||= {})[step.id]=draft;
     }
   }
@@ -489,4 +503,4 @@ function tx3SkipRequired(fid,previous,form){
   if(previous&&!previous.tx_id_card&&!form.tx_id_card)return ['tx_id_card'];
   return [];
 }
-module.exports = {getCase,viewCase,insertCase,updateCase,undoDecision,same,fileIds,inbox,recipientsOf,taxReadyAccount,recognizedOnboarding,caseCipher};
+module.exports = {getCase,viewCase,insertCase,updateCase,stepBack,same,fileIds,inbox,recipientsOf,taxReadyAccount,recognizedOnboarding,caseCipher};
