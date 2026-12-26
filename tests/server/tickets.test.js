@@ -67,17 +67,24 @@ test('a ticket goes from the company to the desk, to an expert and back, and eac
  for(const u of ['co','admin','exp'])assert.equal(JSON.stringify((await state(cookies[u])).inbox).includes('threadId'),false);
  assert.equal((await send('PATCH','/api/records',{records:[{collection:'chats',id:'t-1',version:1,data:{status:'open'}}]},cookies.co)).statusCode,403);
 });
-test('the administrator returns a request to an earlier step and the earlier answers stay in the form',async t=>{
+test('the administrator and the expert of a service return a request to an earlier step; the earlier answers stay in the form',async t=>{
  const {app,send,state,cookies}=await boot(t);
  const row=()=>app.db.prepare("SELECT * FROM cases WHERE id='k-1'").get(),back=(u,body)=>send('POST','/api/cases/k-1/step-back',{version:row().version,to:'k4',reason:'محصول اشتباه است',...body},cookies[u]);
  assert.deepEqual((await state(cookies.admin)).cases[0].backTo.map(s=>s.id),['k4','k2b','k2']);
- for(const u of ['co','exp'])assert.equal((await state(cookies[u])).cases[0].backTo,undefined);
- for(const u of ['co','two','exp','desk','sup'])assert.equal((await back(u)).statusCode,403,u);
+ assert.deepEqual((await state(cookies.exp)).cases[0].backTo.map(s=>s.id),['k4','k2b','k2']);
+ for(const u of ['co','ceo'])assert.equal((await state(cookies[u])).cases[0].backTo,undefined,u);
+ for(const u of ['co','two','exp2','desk','sup','ceo'])assert.equal((await back(u)).statusCode,403,u);
  assert.equal((await back('admin',{to:'k9'})).statusCode,409);assert.equal((await back('admin',{to:'k5'})).statusCode,409);
  assert.equal((await back('admin')).statusCode,200);
  const data=JSON.parse(row().data);assert.equal(row().cur,'k4');assert.equal(data.dr.k4.kb_products[0][0],'پمپ');assert.equal(data.vis.at(-1),'k4');
  const company=await state(cookies.co);assert.equal(company.cases[0].dr.k4.kb_products[0][0],'پمپ');assert.ok(company.inbox.co.some(n=>n.text.includes('محصول اشتباه است')));
  assert.ok(company.cases[0].log.some(l=>l.txt.includes('برگشت به مرحله')));
+ assert.equal((await back('exp',{to:'k2',reason:'جلسه دوباره'})).statusCode,200);assert.equal(row().cur,'k2');
+ // A request that was given to one expert is returned only by that expert or the administrator.
+ app.db.prepare("UPDATE accounts SET data=? WHERE id='exp2'").run(JSON.stringify({perm:{kbp:'expert'}}));
+ app.db.prepare("INSERT INTO case_staff_assignments(case_id,staff_id,manager_id) VALUES('k-1','exp2','ceo')").run();
+ app.db.prepare("UPDATE cases SET cur='k5',version=version+1").run();
+ assert.equal((await back('exp')).statusCode,403);assert.equal((await back('exp2')).statusCode,200);
 });
 test('company and administrator talk in the browser; the form is shown once more before it is sent',{timeout:120000},async t=>{
  let browser;const {app}=await boot(t,[async()=>browser?.close()]);

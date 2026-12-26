@@ -83,7 +83,7 @@ test('investment requests are queued by points, and investment staff see points 
  const page=await browser.newPage();await page.goto(url);await page.locator('[data-a=login]:visible').first().click();await page.fill('#lu','invest');await page.fill('#lp','rank-fixture');await page.click('[data-a=dologin]');await page.waitForFunction(()=>ME);
  await page.evaluate(()=>go('admin',{t:'q'}));
  const rows=()=>page.locator('.qrow').evaluateAll(l=>l.map(x=>x.dataset.c));
- assert.deepEqual(await rows(),['c-hi','c-kbp','c-old','c-new','c-user']); // the other service keeps its place
+ assert.deepEqual(await rows(),['c-hi','c-old','c-new','c-kbp','c-user']); // requests that wait for the company come after the ones that wait for Novaco
  await page.locator('[data-a=qtab][data-s=inv]').click();
  assert.deepEqual(await rows(),['c-hi','c-old','c-new','c-user']);
  assert.deepEqual(await page.locator('.qrow .trn').allInnerTexts(),['اولویت ۱','اولویت ۲','اولویت ۳']);

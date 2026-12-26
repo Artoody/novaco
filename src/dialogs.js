@@ -64,8 +64,9 @@ function reviewForm(box,values,ok){return new Promise(done=>{
 
 /* ---------- return a request to an earlier step (main administrator only) ---------- */
 function stepsBackOf(c){
- if(!c||ME!=='admin')return [];
+ if(!c)return [];
  if(R4)return c.backTo||[];
+ if(!canEdit(c.svc))return [];
  const st=SVt(c).st,seen=(c.vis||[]).filter(k=>st.some(s=>s.id===k&&s.k!=='end')),first=seen.indexOf(c.cur),last=c.vis?.at(-1)===c.cur?c.vis.at(-2):undefined;
  return [...new Set([...(seen.includes(last)?[last]:[]),...(first<0?seen:seen.slice(0,first)).slice().reverse()])].filter(k=>k!==c.cur).map(k=>{const s=st.find(s=>s.id===k);return {id:k,t:s.t,shared:s.a!=='n'}});
 }
@@ -102,6 +103,7 @@ function accountMenu(u){
  if(!R4||ME!=='admin')return '';
  return '<details class="mn"><summary class="gh sm" aria-label="'+esc('کارهای بیشتر برای '+u.name)+'">'+ic('dots-three-vertical',20)+'</summary><div>'+
   (u.off?'<button type="button" data-a="accon" data-u="'+esc(u.id)+'">'+ic('check-circle',18)+'فعال کردن حساب</button>':'<button type="button" data-a="accoff" data-u="'+esc(u.id)+'">'+ic('prohibit',18)+'غیرفعال کردن حساب</button>')+
+  (DB.subs.some(s=>s.uid===u.id)?'<button type="button" data-a="subphones" data-u="'+esc(u.id)+'">'+ic('pencil',18)+'تغییر شماره‌های همراه</button>':'')+
   (u.role?'<button type="button" class="bad" data-a="accdel" data-u="'+esc(u.id)+'">'+ic('trash',18)+'حذف حساب</button>':'')+'</div></details>';
 }
 document.addEventListener('click',e=>{document.querySelectorAll('details.mn[open]').forEach(m=>{if(!m.contains(e.target)||e.target.closest('.mn>div button'))m.open=false})});
@@ -130,4 +132,59 @@ function openAccountDelete(u){
  const ok=d.querySelector('[data-ok]');
  $('#del-name').addEventListener('input',e=>{ok.disabled=e.target.value.trim()!==u.name});
  ok.addEventListener('click',e=>dlgRun(d,e.currentTarget,async()=>{await accountCall(u,'delete',{confirm:$('#del-name').value.trim()});if(S.v==='dsheet')go('admin',{t:'users'});toast('حساب حذف شد')}));
+}
+
+/* ---------- subsidiaries: a new company gets its code and first password here ---------- */
+const canAddSubs=()=>ME==='admin'||ST()?.subs===1;
+const SUB_NEEDS=[['fore','آینده‌پژوهی'],['inv','سرمایه‌گذاری'],['kbp','دانش‌بنیان شدن'],['tax','اعتبار مالیاتی']];
+const phoneInputs=(ceo,rd,a='',b='')=>[[ceo,'شماره همراه مدیرعامل',a],[rd,'شماره همراه مدیر تحقیق و توسعه',b]].map(([id,t,v])=>'<div class="fld"><label for="'+id+'">'+t+'</label><input id="'+id+'" dir="ltr" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="09xxxxxxxxx" value="'+esc(v)+'"></div>').join('');
+function openSubPhones(s){
+ const u=DB.users.find(x=>x.id===s.uid),now=(own,key)=>own||(u?en(accountValue(u,key)||''):'');
+ const d=dlg(dlgHead('شماره‌های همراه '+esc(s.name),s.used?'شماره‌ها در حساب شرکت هم عوض می‌شود و به شرکت پیام می‌رسد.':'شرکت هنگام ثبت‌نام این شماره‌ها را می‌بیند و نمی‌تواند تغییر دهد.')+
+  '<div class="dlg-b"><div class="g">'+phoneInputs('ph-ceo','ph-rd',now(s.ceoMob,'ceo_mob'),now(s.rdMob,'rd_mob'))+'</div></div>'+
+  '<footer class="dlg-f"><button type="button" class="cta" data-ok>ذخیره شماره‌ها</button><button type="button" class="gh" data-x>انصراف</button></footer>');
+ d.querySelector('[data-ok]').addEventListener('click',e=>{
+  const ceoMob=en($('#ph-ceo').value).trim(),rdMob=en($('#ph-rd').value).trim();
+  if(![ceoMob,rdMob].every(x=>/^09\d{9}$/.test(x)))return toast(ERR_SUB_PHONES);
+  dlgRun(d,e.currentTarget,async()=>{
+   if(R4){const {state}=await r4Request('/subs/phones',{method:'POST',body:{code:s.code,version:s.version,ceoMob,rdMob}});r4Install(state,{replace:true})}
+   else{
+    Object.assign(s,{ceoMob,rdMob});
+    if(u){u.fixed={ceo_mob:ceoMob,rd_mob:rdMob};Object.assign(u.reg,{mob:rdMob,ceo_mob:ceoMob});for(const [k,v] of [['mob',rdMob],['rd_mob',rdMob],['ceo_mob',ceoMob]])repoSet(u,k,v,'ثبت نواکو');if(u.s2d?.ceo?.[0])u.s2d.ceo[0][ceoColumn('ceo_mob')]=ceoMob;notify(u.id,'تغییر شماره همراه','نواکو شماره همراه مدیرعامل یا مدیر تحقیق و توسعه شرکت را به‌روز کرد.')}
+    save();
+   }
+   render();toast('شماره‌ها ذخیره شد');
+  });
+ });
+}
+function subCreateCard(){
+ const names=[...new Set([...holdingNames(),...INV_MANDATORY])].filter(n=>!DB.subs.some(s=>s.name===n));
+ return '<section class="card sub-new"><h3>ثبت شرکت تابعه جدید</h3><p class="note">کد ورود و رمز اولیه خودکار ساخته می‌شود تا به شرکت بدهید. شرکت این دو شماره همراه را می‌بیند ولی نمی‌تواند تغییر دهد.</p><div class="g">'+
+  '<div class="fld w"><label for="snm">نام شرکت</label><input id="snm" list="subl2" maxlength="200" autocomplete="off"><datalist id="subl2">'+names.map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div>'+phoneInputs('sceo','srd')+'</div>'+
+  '<fieldset class="chks"><legend>کدام درخواست‌ها برای این شرکت الزامی است؟ (اختیاری)</legend>'+SUB_NEEDS.map(([k,t])=>'<label class="opt"><input type="checkbox" id="s'+k+'"> '+t+'</label>').join('')+'</fieldset>'+
+  '<details class="own-code"><summary>کد یا رمز را خودم تعیین می‌کنم</summary><div class="g"><div class="fld"><label for="scd">کد</label><input id="scd" dir="ltr" maxlength="80" autocomplete="off" aria-describedby="sub-code-error"><small id="sub-code-error" class="er" aria-live="polite"></small></div>'+
+  '<div class="fld"><label for="spw">رمز شرکت</label><input id="spw" type="password" dir="ltr" autocomplete="new-password"></div></div></details>'+
+  '<div class="bar"><button class="cta" data-a="newsub">ساخت کد ورود</button></div></section>';
+}
+const subInvite=x=>'ثبت‌نام '+x.name+' در پلتفرم نوآوری اهداف (نواکو)\n\nنشانی: '+(R4?location.origin:'')+'\nکد شرکت (نام کاربری): '+x.code+'\nرمز اولیه: '+x.password+'\n\nبا همین کد و رمز وارد شوید و هنگام ثبت‌نام رمز خودتان را تعیین کنید. کد شرکت تغییر نمی‌کند.';
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);return true}catch{
+  const t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;opacity:0';($('dialog[open]')||document.body).append(t);t.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch{}t.remove();return ok;
+ }
+}
+function openSubCode(x){
+ const d=dlg(dlgHead('اطلاعات ورود '+esc(x.name),'این اطلاعات را به شرکت بدهید. رمز فقط همین حالا دیده می‌شود.')+
+  '<div class="dlg-b"><dl class="cred"><div><dt>کد شرکت (نام کاربری)</dt><dd><bdi dir="ltr">'+esc(x.code)+'</bdi></dd></div><div><dt>رمز اولیه</dt><dd><bdi dir="ltr">'+esc(x.password)+'</bdi></dd></div></dl></div>'+
+  '<footer class="dlg-f"><button type="button" class="cta" data-copy>کپی متن برای شرکت</button><button type="button" class="gh" data-x>بستن</button></footer>');
+ const b=d.querySelector('[data-copy]');
+ b.addEventListener('click',async()=>{b.textContent=await copyText(subInvite(x))?'کپی شد':'کپی نشد، دستی انتخاب کنید';setTimeout(()=>{b.textContent='کپی متن برای شرکت'},2200)});
+}
+function openSubPassword(s){
+ const d=dlg(dlgHead('رمز تازه برای '+esc(s.name),'رمز اولیه قبلی از کار می‌افتد. کد شرکت همان «'+esc(s.code)+'» می‌ماند.')+
+  '<footer class="dlg-f"><button type="button" class="cta" data-ok>ساخت رمز تازه</button><button type="button" class="gh" data-x>انصراف</button></footer>');
+ d.querySelector('[data-ok]').addEventListener('click',e=>dlgRun(d,e.currentTarget,async()=>{
+  const {state,created}=await r4Request('/subs/password',{method:'POST',body:{code:s.code,version:s.version}});
+  r4Install(state,{replace:true});render();openSubCode(created);
+ }));
 }

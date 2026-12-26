@@ -58,10 +58,10 @@ module.exports=async function runR6Access(H){
  await adminIn();
  await A('[data-a=atab][data-t=subs]');
  if(!(await p.$('#skbp'))||!(await p.$('#stax')))crash('r6 missing kbp/tax flags');
- await p.fill('#snm','شرکت تابعه آزمون پرچم');
- await p.fill('#scd','1903');await p.fill('#spw','1234');
+ await p.fill('#snm','شرکت تابعه آزمون پرچم');await p.fill('#sceo','09121110001');await p.fill('#srd','09121110002');
+ await p.click('.own-code summary');await p.fill('#scd','1903');await p.fill('#spw','1234');
  await p.check('#sinv');await p.check('#skbp');await p.check('#stax');
- await A('[data-a=newsub]');
+ await A('[data-a=newsub]');await p.click('dialog[open] [data-x]');
  await out();
  await A('[data-r=sub]');
  await p.fill('#sq','شرکت تابعه آزمون پرچم');

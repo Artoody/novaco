@@ -29,6 +29,8 @@ function canRead(db,a,c) {
   if (specialist(a)) return c.svc === 'need' && ['expert','team'].includes(relation(db,c,a));
   return canSeeService(a,c.svc);
 }
+// Registering subsidiaries: the main admin, and experts the admin gave this to.
+const canAddSubs = a => admin(a) || a?.kind==='staff' && a.role==='unit' && a.status!=='disabled' && !a.force_change && decode(a.data).subs===1;
 function caseAssignment(db, caseId) {
   return db.prepare('SELECT staff_id,manager_id FROM case_staff_assignments WHERE case_id=?').get(caseId);
 }
@@ -318,5 +320,5 @@ function supplementaryDone(d) {
     return Array.isArray(value) ? value.flat(Infinity).some(Boolean)&&(f[1]!=='tb'||!tableGap(tableRule(f[4],f[2]),value)) : !!String(value ?? '').trim();
   }) ? 1 : 0;
 }
-module.exports = {verifyRegistration,splitCols,startedRowError,POINTS,rankBoard,ranked,invShort,cleanS2,supplementaryDone,REGS2_INITIAL,REGS2_INITIAL_TITLES,verifyNumericAnswers,applicableKbAccountAnswers,SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,stepOf,canonicalStep,user,admin,specialist,support,supervisory,canSeeService,canEditService,permission,caseAssignment,canWorkCase,
+module.exports = {canAddSubs,verifyRegistration,splitCols,startedRowError,POINTS,rankBoard,ranked,invShort,cleanS2,supplementaryDone,REGS2_INITIAL,REGS2_INITIAL_TITLES,verifyNumericAnswers,applicableKbAccountAnswers,SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,stepOf,canonicalStep,user,admin,specialist,support,supervisory,canSeeService,canEditService,permission,caseAssignment,canWorkCase,
   canRead,canPerform,canStart,startBlock,validId,verifyForm,defaultTarget,privateStep,lockTx7Identity,applyCbsTotals,taxProcessOnly,taxProductCardRequired};

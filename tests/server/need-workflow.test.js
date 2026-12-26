@@ -247,18 +247,17 @@ test('needs assessment walk keeps one case through team, return, delivery and a 
  assert.equal(firstNeedFiles.every(file => logs(caseId).some(item => item.file === file)), true);
  await staff.page.reload();
  await show(staff.page, caseId);
- // Only the main administrator returns a request to an earlier step; experts ask for it with a ticket.
+ // The administrator and the experts of the service return a request; the company asks for it with a ticket.
  const version=await staff.page.evaluate(id=>DB.cases.find(c=>c.id===id).version,caseId);
  const back=(cookie,payload)=>app.inject({method:'POST',url:'/api/cases/'+caseId+'/step-back',payload,headers:{'x-novaco':'1',cookie}});
  const cookieOf=async page=>(await page.context().cookies()).filter(c=>c.name==='novaco_session').map(c=>c.name+'='+c.value).join();
  const adminLogin=await app.inject({method:'POST',url:'/api/login',payload:{username:'admin',password:adminPassword},headers:{'x-novaco':'1'}});
  const boss=adminLogin.headers['set-cookie'].split(';')[0];
  assert.equal((await back(await cookieOf(company.page),{version,to:'n10',reason:'آزمایش'})).statusCode,403);
- assert.equal((await back(await cookieOf(staff.page),{version,to:'n10',reason:'آزمایش'})).statusCode,403);
  assert.equal((await back(boss,{version:version-1,to:'n10',reason:'آزمایش'})).statusCode,409);
  assert.equal((await back(boss,{version,to:'n10',reason:'   '})).statusCode,400);
  assert.equal((await back(boss,{version,to:'n14',reason:'آزمایش'})).statusCode,409);
- assert.equal(await staff.page.locator('[data-a=stepback]').count(),0);
+ assert.equal(await staff.page.locator('[data-a=stepback]').count(),1);
  assert.equal((await back(boss,{version,to:'n10',reason:'دلیل داخلی آزمایش'})).statusCode,200);
  await at(staff.page,caseId,'n10');
  assert.equal(Object.keys(stored(caseId).xs.n8).length,2);
@@ -286,7 +285,7 @@ test('needs assessment walk keeps one case through team, return, delivery and a 
  await staff.page.locator('[data-a=adec][data-i="0"]').click();
  await saved(staff.page);
  await at(staff.page, caseId, 'n11');
- assert.equal((await back(boss,{version:stored(caseId).version??app.db.prepare('SELECT version FROM cases WHERE id=?').pluck().get(caseId),to:'n10',reason:'تأیید آزمایشی اشتباه'})).statusCode,200);
+ assert.equal((await back(await cookieOf(staff.page),{version:stored(caseId).version??app.db.prepare('SELECT version FROM cases WHERE id=?').pluck().get(caseId),to:'n10',reason:'تأیید آزمایشی اشتباه'})).statusCode,200);
  await at(staff.page,caseId,'n10');
  await staff.page.locator('[data-a=adec][data-i="0"]').click();
  await saved(staff.page);

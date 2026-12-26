@@ -783,7 +783,7 @@ body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb span{
 @keyframes bswA{0%,43%{opacity:1;transform:none}46%,97%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
 @keyframes bswB{0%,46%{opacity:0;transform:translateY(6px)}49%,94%{opacity:1;transform:none}97%,100%{opacity:0;transform:translateY(6px)}}
 /* one mark leaves before the other arrives; no pause on hover, which could freeze the change half way */
-@media (prefers-reduced-motion:reduce){.bsw-a{animation:none}.bsw-b{display:none}}
+@media (prefers-reduced-motion:reduce){.bsw>.bsw-a{animation:none}.bsw>.bsw-b{display:none}}
 @media (max-width:520px){.bsw .ahd{height:24px}}
 
 .mandchk{display:grid;gap:8px;margin:10px 0 4px}.mandchk label{display:flex;gap:8px;align-items:center;font-size:.92rem}
@@ -1936,3 +1936,15 @@ header .brand small{white-space:nowrap}
 
 @media (max-width:759px){#app>header:not(#_#_) nav>.nl:is([data-a=inbox],.sup-btn) .platform-badge{inset-block-start:0;inset-inline-start:25px;min-inline-size:18px;block-size:18px;padding-inline:4px;font-size:11.5px}}
 body:has(.tk-t) #toasts{inset-block:calc(var(--head,76px) + 16px) auto}
+
+/* ===== new subsidiary: code and first password ===== */
+.sub-new{margin-block-end:22px}.sub-new h3{margin:0 0 4px}
+.chks{display:flex;flex-wrap:wrap;gap:4px 22px;margin:16px 0 0;padding:0;border:0;min-inline-size:0}.chks legend{padding:0;margin:0 0 6px;font-size:15px;font-weight:600;color:var(--ink)}.chks legend::before{display:none!important}
+.chks .opt{display:inline-flex;align-items:center;gap:8px;min-block-size:44px;cursor:pointer}
+.own-code{margin-block-start:8px}.own-code>summary{inline-size:fit-content;padding:10px 0;cursor:pointer;color:var(--royal);font-weight:600}
+.cred{display:grid;gap:10px;margin:0}.cred>div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border:1.5px solid var(--line2);border-radius:14px}
+.cred dt{color:var(--ink2)}.cred dd{margin:0;font-size:20px;font-weight:700;letter-spacing:.02em;user-select:all}
+#sublist{margin-block-start:14px;display:grid;gap:12px}#sublist .card{margin:0;padding:16px 20px}#sublist .card>.row{border:0;padding:0;background:none;box-shadow:none;min-block-size:0}#sublist .card>.bar{margin-block-start:10px}
+@media(max-width:640px){.chks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.chks legend{grid-column:1/-1}.chks .opt{margin:0}}
+.sub-ph{display:flex;flex-wrap:wrap;gap:2px 22px;margin:6px 0 0;font-size:14.5px;color:var(--ink2)}.sub-ph em{font-style:normal;color:var(--ink3)}
+input[data-edit][readonly]{background:var(--bg2)!important;color:var(--ink2);cursor:default}

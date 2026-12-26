@@ -366,6 +366,8 @@ test('administrator navigation and invitation creation, conflict, edit and archi
   return click('newsub').then(()=>response);
  };
  await p.fill('#snm','شرکت آزمایشی کد تکراری');
+ await p.fill('#sceo','09121110001');await p.fill('#srd','09121110002');
+ await p.locator('.own-code').evaluate(d=>{d.open=true});
  await p.fill('#scd','V4QA');
  await p.fill('#spw','another-local-invite');
  await p.check('#skbp');
@@ -390,6 +392,8 @@ test('administrator navigation and invitation creation, conflict, edit and archi
  assert.equal(app.db.prepare('SELECT archived FROM sub_codes WHERE code=?').pluck().get('V4QA'),1);
  await p.setViewportSize({width:390,height:844});
  await p.fill('#snm','شرکت آزمایشی تازه');
+ await p.fill('#sceo','09121110001');await p.fill('#srd','09121110002');
+ await p.locator('.own-code').evaluate(d=>{d.open=true});
  await p.fill('#scd','V4QA');
  await p.fill('#spw','another-local-invite');
  await p.check('#skbp');

@@ -564,6 +564,8 @@ document.addEventListener('keydown',e=>{const m=e.key==='Escape'&&document.query
 
 /* ---------- company name search: our own list where there is a mouse. Phones keep the keyboard's own suggestions. ---------- */
 const CB={inp:null,el:null,all:[],hit:[],on:-1};
+// field id: [its datalist, the next field, what to say when nothing matches]
+const CBF={sq:['subl','sc','شرکتی با این نام پیدا نشد. بخش دیگری از نام را بنویسید.'],snm:['subl2','','در فهرست گروه نیست. همین نام ثبت می‌شود.']},cbOwn=e=>Object.hasOwn(CBF,e.id||'')&&!e.hasAttribute('list');
 const cbFine=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;
 // Letters only, one spelling, with the place of each letter in the original so the match can be marked.
 function cbFold(s){let t='';const at=[];[...String(s)].forEach((c,i)=>{c=({'ي':'ی','ى':'ی','ئ':'ی','ك':'ک','أ':'ا','إ':'ا','آ':'ا','ؤ':'و','ة':'ه','ۀ':'ه'})[c]||pkEn(c).toLowerCase();if(/[\p{L}\p{N}]/u.test(c)){t+=c;at.push(i)}});return {t,at}}
@@ -580,7 +582,7 @@ function cbFind(name,words){
 }
 function cbShow(inp){
  if(!CB.el||CB.inp!==inp||!CB.el.isConnected){
-  cbHide();CB.inp=inp;CB.all=[...document.getElementById('subl').options].map(o=>o.value);
+  cbHide();CB.inp=inp;CB.all=[...document.getElementById(CBF[inp.id][0]).options].map(o=>o.value);
   CB.el=document.createElement('div');CB.el.className='cbx-pop';
   CB.el.innerHTML='<ul id="sq-list" role="listbox" aria-label="شرکت‌های تابعه"></ul><p role="status"></p>';
   inp.after(CB.el);inp.setAttribute('aria-expanded','true');
@@ -589,11 +591,11 @@ function cbShow(inp){
  // Opening the list on a finished choice shows every company, with that one marked.
  const done=CB.all.findIndex(n=>cbFold(n).t===whole),q=done>=0?[]:words;
  CB.hit=CB.all.map(n=>cbFind(n,q)).filter(Boolean);if(q.length)CB.hit.sort((a,b)=>a.rank-b.rank);
- CB.on=done>=0?done:q.length&&CB.hit.length?0:-1;
+ CB.on=done>=0?done:inp.id==='sq'&&q.length&&CB.hit.length?0:-1;
  CB.el.firstChild.innerHTML=CB.hit.map((x,i)=>'<li role="option" id="sq-o'+i+'" data-i="'+i+'" aria-selected="'+(i===done)+'">'+x.html+'</li>').join('');
  CB.el.firstChild.hidden=!CB.hit.length;
  CB.el.firstChild.style.maxBlockSize=Math.max(170,Math.min(318,innerHeight-inp.getBoundingClientRect().bottom-64))+'px';
- CB.el.lastChild.textContent=CB.hit.length?fa(CB.hit.length)+' شرکت':'شرکتی با این نام پیدا نشد. بخش دیگری از نام را بنویسید.';
+ CB.el.lastChild.textContent=CB.hit.length?fa(CB.hit.length)+' شرکت':CBF[inp.id][2];
  cbMark();
 }
 function cbMark(){
@@ -603,18 +605,18 @@ function cbMark(){
  else CB.inp.removeAttribute('aria-activedescendant');
 }
 function cbHide(){if(CB.el)CB.el.remove();if(CB.inp){CB.inp.setAttribute('aria-expanded','false');CB.inp.removeAttribute('aria-activedescendant')}CB.el=null;CB.inp=null}
-function cbPick(i){const inp=CB.inp,x=CB.hit[i];if(!x)return;inp.value=x.name;cbHide();$('#sc')?.focus()}
-document.addEventListener('focusin',e=>{const i=e.target;if(i.id!=='sq'||!cbFine())return;
+function cbPick(i){const inp=CB.inp,x=CB.hit[i];if(!x)return;inp.value=x.name;const next=CBF[inp.id][1];cbHide();if(next)$('#'+next)?.focus()}
+document.addEventListener('focusin',e=>{const i=e.target;if(!Object.hasOwn(CBF,i.id||'')||!cbFine())return;
  i.removeAttribute('list');for(const [k,v] of [['role','combobox'],['aria-autocomplete','list'],['aria-controls','sq-list'],['aria-haspopup','listbox']])i.setAttribute(k,v);cbShow(i)});
 document.addEventListener('focusout',e=>{if(e.target===CB.inp){const w=cbFold(CB.inp.value).t,n=CB.all.find(x=>cbFold(x).t===w);if(n)CB.inp.value=n;cbHide()}});
-document.addEventListener('input',e=>{if(e.target.id==='sq'&&!e.target.hasAttribute('list'))cbShow(e.target)});
+document.addEventListener('input',e=>{if(cbOwn(e.target))cbShow(e.target)});
 document.addEventListener('pointerdown',e=>{
  if(CB.el?.contains(e.target))e.preventDefault(); // the field keeps the focus while the list is used
- else if(e.target.id==='sq'&&document.activeElement===e.target&&!e.target.hasAttribute('list'))CB.el?cbHide():cbShow(e.target)});
+ else if(document.activeElement===e.target&&cbOwn(e.target))CB.el?cbHide():cbShow(e.target)});
 document.addEventListener('mousedown',e=>{if(CB.el?.contains(e.target))e.preventDefault()});
 document.addEventListener('click',e=>{const li=e.target.closest?.('.cbx-pop li');if(li)cbPick(+li.dataset.i)});
 document.addEventListener('keydown',e=>{
- if(e.target.id!=='sq'||e.target.hasAttribute('list')||e.isComposing)return;
+ if(!e.target.hasAttribute||!cbOwn(e.target)||e.isComposing)return;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!CB.el)return cbShow(e.target);const n=CB.hit.length;if(n){CB.on=e.key==='ArrowDown'?(CB.on+1)%n:(CB.on<=0?n:CB.on)-1;cbMark()}}
  else if(e.key==='Enter'&&CB.el&&CB.on>=0){e.preventDefault();cbPick(CB.on)}
  else if(e.key==='Escape'&&CB.el){e.preventDefault();e.stopPropagation();cbHide()}

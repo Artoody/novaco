@@ -2,6 +2,7 @@
 const {check,object,encode,decode,id,iso,award} = require('./db');
 const {getAccount} = require('./auth');
 const policy = require('./policy');
+const {fixedPhones,applyFixed} = require('./phones');
 const {SV,canRead,canPerform,canWorkCase,caseAssignment,stepOf,canonicalStep,verifyForm,defaultTarget,privateStep,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE} = policy;
 function callNotice(svc,cur){
   if(svc!=='call')return '';
@@ -23,7 +24,7 @@ function viewCase(db,row,actor) {
   result.meet=Object.fromEntries(db.prepare('SELECT step,data FROM meetings WHERE case_id=?').all(row.id).map(r=>[r.step,decode(r.data)]));
   result.log=db.prepare('SELECT data FROM case_log WHERE case_id=? ORDER BY seq').all(row.id).map(r=>decode(r.data));
   delete result.decisionUndo;
-  if(policy.admin(actor)){const back=stepsBack(row,result);if(back.length)result.backTo=back.map(step=>({id:step,t:stepOf(row.svc,step).t,...(reasonIsShared(row,step)?{shared:1}:{})}))}
+  if(canWorkCase(db,actor,row)){const back=stepsBack(row,result);if(back.length)result.backTo=back.map(step=>({id:step,t:stepOf(row.svc,step).t,...(reasonIsShared(row,step)?{shared:1}:{})}))}
   if(!policy.canSeeService(actor,row.svc)) {
     const hidePrivate = obj => Object.fromEntries(Object.entries(obj || {}).filter(([step])=>!privateStep(row.svc,step)));
     result.d=hidePrivate(result.d);
@@ -162,7 +163,7 @@ function appendLog(db,row,a,step,text,file,internal=false) {
   db.prepare(`INSERT INTO case_log SELECT ?,COALESCE(MAX(seq),0)+1,?,?,?,?
     FROM case_log WHERE case_id=?`).run(row.id,step.id,a.id,entry.at,encode(entry),row.id);
 }
-// Steps an administrator can return a request to: where it just came from, then every step it passed before this one.
+// Steps Novaco can return a request to: where it just came from, then every step it passed before this one.
 function stepsBack(row,data) {
   const seen=(data.vis||[]).filter(step=>stepOf(row.svc,step)&&stepOf(row.svc,step).k!=='end');
   const first=seen.indexOf(row.cur), last=data.vis?.at(-1)===row.cur?data.vis.at(-2):undefined;
@@ -173,7 +174,7 @@ function stepsBack(row,data) {
 // The applicant reads the reason only when the applicant has to do something about it.
 const reasonIsShared=(row,to)=>stepOf(row.svc,to).a!=='n'&&!privateStep(row.svc,to)&&!privateStep(row.svc,row.cur);
 function stepBack(db,a,row,{version,to,reason}) {
-  check(row&&policy.admin(a),403,'forbidden');
+  check(row&&!a.force_change&&canWorkCase(db,a,row),403,'forbidden');
   check(row.version===version,409,'stale_record');
   check(typeof reason==='string'&&reason.trim()&&reason.length<=1000,400,'undo_reason_required');
   const data=decode(row.data);
@@ -269,6 +270,7 @@ function updateCase(db,a,row,record) {
       if(step.f==='tx3'&&taxOutsourcedExec(form.tx_exec))taxXlsx(db,form.ext_xlsx);
       bindFiles(db,a,row,form);
       if(step.f==='tx3')taxImages(db,form);
+      if(a.id===row.owner_id)applyFixed(fixedPhones(db,a.id),{forms:[form]});
       (data.d ||= {})[step.id]=form;
     }
   }
@@ -280,6 +282,7 @@ function updateCase(db,a,row,record) {
       if(step.f==='kbsup'&&object(draft))draft=policy.applicableKbAccountAnswers(draft);
       verifyForm(formId(row,step,draft,applicant),draft,true);
       bindFiles(db,a,row,draft);
+      if(a.id===row.owner_id)applyFixed(fixedPhones(db,a.id),{forms:[draft]});
       (data.dr ||= {})[step.id]=draft;
     }
   }

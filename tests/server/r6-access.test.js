@@ -121,7 +121,7 @@ test('subsidiary codes store knowledge-based and tax reminder flags',async t=>{
  const hash=await passwordHash(password);
  addAccount(app.db,{id:'admin',username:'admin',kind:'admin',role:'admin',name:'admin',passwordHash:hash,data:{}});
  const admin=await session(app,'admin');
- const made=await write(app,'POST','/api/subs',{name:'شرکت پرچم',code:'8801',password:'sub-pass-88',fore:false,inv:true,kbp:true,tax:true},admin);
+ const made=await write(app,'POST','/api/subs',{name:'شرکت پرچم',code:'8801',password:'sub-pass-88',ceoMob:'09121110001',rdMob:'09121110002',fore:false,inv:true,kbp:true,tax:true},admin);
  assert.equal(made.statusCode,200,made.body);
  const listed=(await state(app,admin)).subs.find(s=>s.code==='8801');
  assert.equal(listed.kbp,true);

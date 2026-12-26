@@ -87,7 +87,7 @@ function tkThread(t){
  return '<article class="tk-t" data-t="'+esc(t.id)+'" aria-label="'+esc(t.title)+'"><div class="tk-th"><button type="button" class="tk-back" data-a="tkclose" aria-label="برگشت به فهرست تیکت‌ها">'+ic('caret-right',22)+'</button>'+
    '<div class="tk-ti"><h3>'+esc(t.title)+'</h3><p>'+(t.no?'تیکت '+fa(t.no)+'، ':'')+(t.handle?esc(t.from.name)+(ROLES[t.from.role]?'، '+ROLES[t.from.role]:''):t.assignee?'مسئول پاسخ: '+esc(t.assignee.name):'میز پشتیبانی نواکو')+'</p></div>'+
    '<em class="'+cls+'">'+label+'</em>'+
-   '<details class="mn"><summary aria-label="کارهای تیکت">'+ic('dots-three-vertical',22)+'</summary><div>'+(t.handle?'<button type="button" data-a="tkassign">'+ic('user-switch',18)+'ارجاع به کارشناس</button>':'')+
+   '<details class="mn"><summary aria-label="کارهای تیکت">'+ic('dots-three-vertical',22)+'</summary><div>'+(t.handle?'<button type="button" data-a="tkassign">'+ic('user-switch',18)+'ارجاع به کارشناس</button>':'')+(ME==='admin'&&DB.subs.some(s=>s.uid===t.from?.id)?'<button type="button" data-a="subphones" data-u="'+esc(t.from.id)+'">'+ic('pencil',18)+'تغییر شماره‌های همراه</button>':'')+
     (t.status==='done'?'<button type="button" data-a="tkstatus" data-s="open">'+ic('arrow-u-up-right',18)+'باز کردن دوباره</button>':'<button type="button" data-a="tkstatus" data-s="done">'+ic('check-circle',18)+(t.handle?'بستن تیکت':'مشکلم حل شد')+'</button>')+'</div></details></div>'+
   (t.link||t.handle?'<div class="tk-k">'+(t.link?'<div><small>درباره درخواست</small><b>'+esc(SV[t.link.svc].t)+'</b><span>'+esc(t.link.end?'پایان‌یافته':t.link.step)+'</span></div>':'')+(t.handle?'<div><small>مسئول پاسخ</small><b>'+esc(t.assignee?.name||'میز پشتیبانی')+'</b></div>':'')+
    '<span class="tk-kb">'+(t.link?caseLink(c):'')+(c&&t.handle?stepBackButton(c).replace('class="gh"','class="gh sm"').replace('برگرداندن به مرحله قبل','برگرداندن مرحله'):'')+(t.handle?'<button type="button" class="gh sm" data-a="tkassign">'+(t.assignee?'تغییر مسئول':'ارجاع')+'</button>':'')+'</span></div>':'')+
@@ -110,16 +110,16 @@ function tkCompose(){
   (kind?(back&&!cases.length?'<p class="note">هنوز درخواستی ثبت نکرده‌اید که به مرحله قبل برگردد. موضوع دیگری را انتخاب کنید.</p>':
    (cases.length?'<fieldset class="pickl"><legend>درباره کدام درخواست است؟</legend>'+live.map(row).join('')+(ended.length?'<details'+(ended.some(c=>c.id===picked)||!live.length?' open':'')+'><summary>درخواست‌های پایان‌یافته ('+fa(ended.length)+')</summary>'+ended.map(row).join('')+'</details>':'')+(back?'':'<label><input type="radio" name="tk-case" value=""'+(picked?'':' checked')+'><span><b>به درخواست خاصی مربوط نیست</b></span></label>')+'</fieldset>':'')):'')+
   (ready?'<div class="g">'+(back?'':'<div class="fld w"><label for="tk-title">عنوان <i>*</i></label><input id="tk-title" maxlength="120" value="'+esc(TK.draft.title||'')+'"></div>')+
-   '<div class="fld w"><label for="tk-text">'+(back?'چه چیزی باید اصلاح شود؟':'توضیح')+' <i>*</i></label><textarea id="tk-text" rows="5" maxlength="10000">'+esc(TK.draft.text||'')+'</textarea>'+(back?'<small>مدیر نواکو درخواست را می‌بیند و پرونده را به مرحله قبل برمی‌گرداند. پاسخ‌های قبلی شما در فرم می‌ماند.</small>':'')+'</div>'+
+   '<div class="fld w"><label for="tk-text">'+(back?'چه چیزی باید اصلاح شود؟':'توضیح')+' <i>*</i></label><textarea id="tk-text" rows="5" maxlength="10000">'+esc(TK.draft.text||'')+'</textarea>'+(back?'<small>نواکو درخواست را می‌بیند و پرونده را به مرحله قبل برمی‌گرداند. پاسخ‌های قبلی شما در فرم می‌ماند.</small>':'')+'</div>'+
    '<div class="fld w"><label>پیوست (اختیاری)</label><label class="file"><input type="file" id="tk-new-file" data-fn=""><b>انتخاب فایل</b><em>فایلی انتخاب نشده</em></label></div></div>':'')+
   '<div class="bar">'+(ready?'<button class="cta" data-a="tkcreate">ارسال تیکت</button>':'')+'<button class="gh" data-a="support">انصراف</button></div></section>';
 }
 /* on a request page: earlier tickets about it, and the way to ask for a step back */
 function tkForCase(c){
- const mine=tkAll().filter(t=>t.caseId===c.id),can=tkCanOpen()&&(c.log?.length>0||(c.vis||[]).length>1),back=mine.find(t=>t.kind==='back'&&t.status!=='done'&&!t.handle);
+ const mine=tkAll().filter(t=>t.caseId===c.id),can=tkCanOpen()&&(c.log?.length>0||(c.vis||[]).length>1),self=stepsBackOf(c).length>0,back=mine.find(t=>t.kind==='back'&&t.status!=='done'&&!t.handle);
  if(!mine.length&&!can)return '';
- return '<section class="tk-case"><h3>تیکت‌های این درخواست</h3>'+(mine.length?'<div class="tk-rows">'+mine.slice(0,4).map(t=>tkRow(t)).join('')+'</div>':'<p class="note">'+(U()?'اگر فرمی را اشتباه فرستاده‌اید یا سؤالی دارید، از همین‌جا بنویسید.':'برای برگرداندن مرحله به مدیر نواکو تیکت بفرستید.')+'</p>')+
-  (can?'<div class="bar">'+(back?'':'<button type="button" class="gh sm" data-a="tknew" data-k="back" data-c="'+esc(c.id)+'">درخواست برگشت به مرحله قبل</button>')+'<button type="button" class="gh sm" data-a="tknew" data-k="question" data-c="'+esc(c.id)+'">پرسیدن سؤال</button></div>':'')+'</section>';
+ return '<section class="tk-case"><h3>تیکت‌های این درخواست</h3>'+(mine.length?'<div class="tk-rows">'+mine.slice(0,4).map(t=>tkRow(t)).join('')+'</div>':'<p class="note">'+(U()?'اگر فرمی را اشتباه فرستاده‌اید یا سؤالی دارید، از همین‌جا بنویسید.':self?'تیکتی برای این درخواست نیست.':'برای برگرداندن مرحله به نواکو تیکت بفرستید.')+'</p>')+
+  (can?'<div class="bar">'+(back||self?'':'<button type="button" class="gh sm" data-a="tknew" data-k="back" data-c="'+esc(c.id)+'">درخواست برگشت به مرحله قبل</button>')+'<button type="button" class="gh sm" data-a="tknew" data-k="question" data-c="'+esc(c.id)+'">پرسیدن سؤال</button></div>':'')+'</section>';
 }
 
 /* ---- actions ---- */

@@ -196,7 +196,7 @@ test('support conversations, SMS policy and online SQLite backup',async()=>{
 });
 
 test('subsidiary editing and archival require an administrator and preserve the linked account',async()=>{
- const code='v4-test-1',name='Test subsidiary',body={code,name,password};
+ const code='v4-test-1',name='Test subsidiary',body={code,name,password,ceoMob:'09121110001',rdMob:'09121110002'};
  assert.equal((await write('POST','/api/subs',body,cookies.admin)).statusCode,200);
  const edit={code,name:'Renamed',version:1,fore:true,inv:false,password:'replacement-password'};
  const update=(data,cookie=cookies.admin)=>write('POST','/api/subs/update',data,cookie);

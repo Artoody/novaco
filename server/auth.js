@@ -209,7 +209,7 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     const row=typeof code==='string'&&db.prepare('SELECT * FROM sub_codes WHERE code=? AND archived=0').get(code);
     const good=typeof password==='string' && !bcrypt.truncates(password) && await bcrypt.compare(password,row?.password_hash || dummy);
     check(good && row && !row.used_by,403,'invalid_subsidiary');
-    return {name:row.name};
+    return {name:row.name,ceoMob:row.ceo_mob||undefined,rdMob:row.rd_mob||undefined};
   });
   // Settings: change the verified mobile. The code goes to the new number; nothing changes until it is confirmed.
   const mobileKey=a=>a.role==='fac'?'mob':'mob2';
@@ -346,8 +346,11 @@ function auth(app, {db,env,clock,transport,broadcast}) {
       check(sub&&!sub.used_by&&reg.name===sub.name&&typeof b.subPassword==='string'&&
         !bcrypt.truncates(b.subPassword)&&await bcrypt.compare(b.subPassword,sub.password_hash),403,'invalid_subsidiary');
       check(b.password!==b.subPassword,400,'password_unchanged');
-      delete reg.user;
+      delete reg.user;delete reg.ceo_mob;
+      // The numbers Novaco entered for this company win over anything the browser sends.
+      if(sub.rd_mob)reg.mob=sub.rd_mob;
       require('./policy').verifyRegistration(reg);
+      if(sub.ceo_mob)reg.ceo_mob=sub.ceo_mob;
     }
     const newId=id('u');
     const attempt=db.transaction(()=>{

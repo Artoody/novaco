@@ -59,8 +59,8 @@ test('deleting a company removes its data and files, frees its code, and never t
 });
 test('a subsidiary keeps its code as username, only the password changes, and the early questions are required',async t=>{
  const {app,send,enter,login,state,hash}=await boot(t),admin=await login('admin');
- assert.equal((await send('POST','/api/subs',{name:'x',code:'CO',password:'first-pass-1'},admin)).json().error,'code_exists'); // taken as a username
- assert.equal((await send('POST','/api/subs',{name:'پتروشیمی آزمون',code:'NV-77',password:'first-pass-1'},admin)).statusCode,200);
+ assert.equal((await send('POST','/api/subs',{name:'x',code:'CO',password:'first-pass-1',ceoMob:'09121110001',rdMob:'09121110002'},admin)).json().error,'code_exists'); // taken as a username
+ assert.equal((await send('POST','/api/subs',{name:'پتروشیمی آزمون',code:'NV-77',password:'first-pass-1',ceoMob:'09121110001',rdMob:'09121110002'},admin)).statusCode,200);
  assert.equal((await enter('nv-77','first-pass-1')).json().error,'subsidiary_not_registered');assert.equal((await enter('nv-77','other-pass')).json().error,'invalid_login');
  const profile={name:'پتروشیمی آزمون',rd_name:'مدیر',mob:'09121111111',mail:'rd@example.org',liaison_name:'رابط',liaison_role:'رابط',mob2:'09121111112',liaison_mail:'l@example.org',sub_kb:'بله',sub_kb_items:'پمپ',sub_act:'سایر',sub_act_d:'بازرگانی'};
  const register=async(change={},password='own-pass-123')=>{

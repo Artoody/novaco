@@ -1,11 +1,12 @@
 'use strict';
 const {check,clean,object,encode,decode,id,iso,award} = require('./db');
 const {required,browserId,getAccount,addAccount,passwordHash,username,audit,goodText} = require('./auth');
-const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,validId,verifyNumericAnswers,POINTS,rankBoard} = require('./policy');
+const {SV,ACCESS,user,admin,specialist,support,supervisory,canRead,canSeeService,canEditService,canAddSubs,validId,verifyNumericAnswers,POINTS,rankBoard} = require('./policy');
 const {getCase,viewCase,insertCase,updateCase,stepBack,same,inbox,fileIds,caseCipher,recognizedOnboarding} = require('./cases');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const {randomInt} = crypto;
 const TAX_ASSETS=['commitment-letter-band-b.docx','outsourced-project-questionnaire.xlsx','trl-guide.pdf','depreciation-table.pdf','regulation-band-b.pdf','guideline-band-b.pdf','tax-support-rules.pdf'];
 const {VERSIONS,activeVersions,currentVersion,TAX_REG_TYPES}=require('./tax-rules');
 function canReadTaxAsset(a){
@@ -24,6 +25,7 @@ const {staffRoutes,managerId} = require('./staff');
 const {avatarKey} = require('./avatars');
 const {ticketRoutes,viewChat,threadsFor,findChat,canChat,desk,team} = require('./tickets');
 const {accountRoutes} = require('./accounts');
+const {readPhones,fixedPhones,fixedKeys,applyFixed,ceoRows,updateAccountPhones} = require('./phones');
 
 const publicAccount = a => ({id:a.id,name:a.name,role:a.role});
 function repo(db,uid) {
@@ -53,7 +55,7 @@ function accountFields(db,row,actor) {
   if(base.taxPrep)base.taxPrep=publicPrep(base.taxPrep);
   const known=user(row)?recognizedOnboarding(db,row.id):'';
   if(known)base.taxRecognized=known;
-  if(user(row)) return {...base,repo:repo(db,row.id),terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
+  if(user(row)) return {...base,...(row.role==='sub'?{fixed:fixedPhones(db,row.id)||undefined}:{}),repo:repo(db,row.id),terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
   if(specialist(row))return {...base,ok:true,termsPending:!row.terms_at,terms:row.terms_at?{version:row.terms_version,acceptedAt:row.terms_at}:undefined};
   return {...base,kind:row.role,managerId:managerId(db,row.id),disabled:row.status==='disabled'};
 }
@@ -145,7 +147,7 @@ function projected(db,a) {
   empty.cases=cases.map(c=>viewCase(db,c,a));
   if(callsReady(a))
     empty.calls=db.prepare('SELECT * FROM calls').all().map(r=>({...decode(r.data),id:r.id,version:r.version})).filter(c=>callVisible(a,c));
-  if(adminOrLeader)empty.subs=db.prepare('SELECT code,name,used_by,version,need_fore,need_inv,need_kbp,need_tax FROM sub_codes WHERE archived=0').all().map(({used_by,need_fore,need_inv,need_kbp,need_tax,...r})=>({...r,fore:!!need_fore,inv:!!need_inv,kbp:!!need_kbp,tax:!!need_tax,uid:used_by,used:!!used_by}));
+  if(adminOrLeader||canAddSubs(a))empty.subs=db.prepare('SELECT code,name,used_by,version,need_fore,need_inv,need_kbp,need_tax,ceo_mob,rd_mob FROM sub_codes WHERE archived=0').all().map(({used_by,ceo_mob,rd_mob,need_fore,need_inv,need_kbp,need_tax,...r})=>({...r,fore:!!need_fore,inv:!!need_inv,kbp:!!need_kbp,tax:!!need_tax,ceoMob:ceo_mob||'',rdMob:rd_mob||'',uid:used_by,used:!!used_by}));
   if(canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans')))
     empty.plans=db.prepare('SELECT * FROM plans').all().map(r=>({...decode(r.data),version:r.version}));
   empty.inbox[browserId(a)]=db.prepare('SELECT * FROM inbox WHERE account_id=? ORDER BY rowid DESC').all(a.id)
@@ -223,6 +225,9 @@ function applyAccount(db,a,record) {
     // The verified number changes only through the code flow in auth.js.
     const phoneKey=row.role==='fac'?'mob':'mob2';
     if(object(next.reg)&&current.vmob&&current.reg?.[phoneKey]===current.vmob)next.reg[phoneKey]=current.vmob;
+    // The numbers Novaco entered stay as they are, whatever the browser sends.
+    const fixed=row.role==='sub'?fixedPhones(db,row.id):null;
+    if(fixed)applyFixed(fixed,{reg:object(next.reg)?next.reg:null,forms:[next.s2d,next.s2dr,next.prof?.d].filter(object)});
     if(row.role==='fac'&&row.status==='rejected')check(false,403,'use_correction_form');
     if(object(next.s2d)&&row.role!=='fac'&&(next.s2===1||current.s2===1)){
       if(row.role==='sub'&&current.s2d?.cbs_wbs&&!next.s2d.cbs_wbs)next.s2d={...next.s2d,cbs_wbs:current.s2d.cbs_wbs};
@@ -255,7 +260,8 @@ function applyAccount(db,a,record) {
       const put=db.prepare('INSERT OR REPLACE INTO profile_values VALUES (?,?,?,?,?)');
       for(const [key,value] of Object.entries(next.repo)) {
         check(validId(key)&&object(value)&&Object.hasOwn(value,'v')&&!/^invx_/.test(key));
-        put.run(row.id,key,encode(value.v),'پروفایل کاربر',iso());
+        const kept=fixedKeys(fixed)[key]??(key==='ceo'&&fixed?.ceo_mob&&Array.isArray(value.v)?ceoRows(value.v,fixed.ceo_mob):value.v);
+        put.run(row.id,key,encode(kept),'پروفایل کاربر',iso());
       }
     }
   } else if(specialist(a)&&next.terms) {
@@ -334,8 +340,26 @@ function canSeeEvent(db,a,e) {
   if(e.collection==='plans')return canSeeService(a,'plans')||(user(a)&&ACCESS[a.role]?.includes('plans'));
   if(e.collection==='inbox')return !!db.prepare('SELECT 1 FROM inbox WHERE id=? AND account_id=?').get(e.id,a.id);
   if(e.collection==='inbox-read-all')return e.id===a.id;
-  if(e.collection==='settings'||e.collection==='subs')return admin(a);
+  if(e.collection==='subs')return canAddSubs(a);
+  if(e.collection==='settings')return admin(a);
   return e.id===a.id||admin(a)||supervisory(a);
+}
+const codeFree=(db,code)=>!db.prepare('SELECT 1 FROM sub_codes WHERE code=? COLLATE NOCASE').get(code)&&!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(username(code));
+// The next code continues the series that most companies already use (same prefix, same number of digits).
+function nextSubCode(db){
+  const series=new Map();
+  for(const code of db.prepare('SELECT code FROM sub_codes').pluck().all()){
+    const m=/^(.*?)(\d{1,9})$/.exec(code);if(!m)continue;
+    const key=m[1]+'|'+m[2].length, x=series.get(key)||{prefix:m[1],size:m[2].length,count:0,last:0};
+    x.count++;x.last=Math.max(x.last,+m[2]);series.set(key,x);
+  }
+  const best=[...series.values()].sort((a,b)=>b.count-a.count)[0]||{prefix:'',size:4,last:1000};
+  for(let n=best.last+1;;n++){const code=best.prefix+String(n).padStart(best.size,'0');if(codeFree(db,code))return code}
+}
+// No letters or digits that look alike, because people read this aloud and type it.
+function newPassword(){
+  const set='abcdefghjkmnpqrstuvwxyz23456789', part=()=>Array.from({length:5},()=>set[randomInt(set.length)]).join('');
+  return part()+'-'+part();
 }
 function records(app,{db,directory,clock=Date.now,broadcast,taxAssetsDir}) {
   staffRoutes(app,{db,broadcast,projected});
@@ -454,7 +478,7 @@ function records(app,{db,directory,clock=Date.now,broadcast,taxAssetsDir}) {
     const hashed=await passwordHash(b.password);
     const permissionEntries=Object.entries(b.perm||{});
     check(permissionEntries.every(([k,v])=>Object.hasOwn(SV,k)&&['expert','manager','observer'].includes(v)),400,'invalid_permission');
-    const data=b.kind==='expert'?{d:clean(b.profile||{}),sc:[]}:{perm:role==='unit'?Object.fromEntries(permissionEntries):{},...(role==='unit'&&b.desk===true?{desk:1}:{})};
+    const data=b.kind==='expert'?{d:clean(b.profile||{}),sc:[]}:{perm:role==='unit'?Object.fromEntries(permissionEntries):{},...(role==='unit'&&b.desk===true?{desk:1}:{}),...(role==='unit'&&b.subs===true?{subs:1}:{})};
     db.transaction(()=>{
       check(!getAccount(db,b.id)&&!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(userName),409,'username_taken');
       addAccount(db,{id:b.id,kind:b.kind,role,username:userName,passwordHash:hashed,name,data});
@@ -488,18 +512,62 @@ function records(app,{db,directory,clock=Date.now,broadcast,taxAssetsDir}) {
       }
     })();
     audit(db,r,b.archive?'subs.archive':'subs.update');
+    broadcast([{collection:'subs',id:b.code}]);
     return {ok:true};
   });
+  // The code and the first password are made here when they are not given. The password is shown once and only its hash is kept.
   app.post('/api/subs',async r=>{
-    const a=required(r);check(admin(a));
+    const a=required(r);check(canAddSubs(a),403,'forbidden');
+    const b=r.body||{}, name=typeof b.name==='string'?b.name.trim():'', own=b.code!==undefined&&b.code!=='';
+    check(goodText(name,200)&&(!own||goodText(b.code,80)),400,'invalid_subsidiary');
+    const phones=readPhones(b), password=b.password===undefined||b.password===''?newPassword():b.password, hashed=await passwordHash(password);
+    const code=db.transaction(()=>{
+      check(!db.prepare('SELECT 1 FROM sub_codes WHERE name=? AND archived=0').get(name),409,'sub_name_exists');
+      const code=own?b.code.trim():nextSubCode(db);
+      // The code becomes the username of the company, so it must be free as a username too.
+      check(codeFree(db,code),409,'code_exists');
+      db.prepare('INSERT INTO sub_codes(code,name,password_hash,need_fore,need_inv,need_kbp,need_tax,ceo_mob,rd_mob) VALUES(?,?,?,?,?,?,?,?,?)').run(code,name,hashed,b.fore===true?1:0,b.inv===true?1:0,b.kbp===true?1:0,b.tax===true?1:0,phones.ceo_mob,phones.rd_mob);
+      return code;
+    })();
+    audit(db,r,'subs.create '+code);
+    broadcast([{collection:'subs',id:code}]);
+    return {state:projected(db,a),created:{name,code,password}};
+  });
+  // Before registration whoever may add companies corrects the numbers; afterwards only the main admin.
+  app.post('/api/subs/phones',async r=>{
+    const a=required(r);check(canAddSubs(a),403,'forbidden');
     const b=r.body||{};
-    check(goodText(b.code,80)&&goodText(b.name,200),400,'invalid_subsidiary');
-    // The code becomes the username of the company, so it must be free as a username too.
-    check(!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(username(b.code)),409,'code_exists');
-    const hashed=await passwordHash(b.password);
-    check(db.prepare('INSERT OR IGNORE INTO sub_codes(code,name,password_hash,need_fore,need_inv,need_kbp,need_tax) VALUES(?,?,?,?,?,?,?)').run(b.code,b.name,hashed,b.fore===true?1:0,b.inv===true?1:0,b.kbp===true?1:0,b.tax===true?1:0).changes,409,'code_exists');
-    audit(db,r,'subs.create');
+    check(goodText(b.code,80)&&Number.isInteger(b.version),400,'invalid_subsidiary');
+    const phones=readPhones(b);
+    const row=db.transaction(()=>{
+      const row=db.prepare('SELECT * FROM sub_codes WHERE code=? AND archived=0').get(b.code);
+      check(row&&row.version===b.version,409,'stale_record');
+      check(!row.used_by||admin(a),403,'forbidden');
+      db.prepare('UPDATE sub_codes SET ceo_mob=?,rd_mob=?,version=version+1 WHERE code=?').run(phones.ceo_mob,phones.rd_mob,row.code);
+      if(row.used_by){
+        updateAccountPhones(db,getAccount(db,row.used_by),phones);
+        inbox(db,row.used_by,{title:'تغییر شماره همراه',text:'نواکو شماره همراه مدیرعامل یا مدیر تحقیق و توسعه شرکت را به‌روز کرد.'});
+      }
+      return row;
+    })();
+    audit(db,r,'subs.phones '+row.code);
+    broadcast([{collection:'subs',id:row.code},...(row.used_by?[{collection:'accounts',id:row.used_by}]:[])]);
     return {state:projected(db,a)};
+  });
+  // A lost first password cannot be read again, so a new one replaces it. Only for companies that have not registered yet.
+  app.post('/api/subs/password',async r=>{
+    const a=required(r);check(canAddSubs(a),403,'forbidden');
+    const b=r.body||{}, password=newPassword(), hashed=await passwordHash(password);
+    check(goodText(b.code,80)&&Number.isInteger(b.version),400,'invalid_subsidiary');
+    const row=db.transaction(()=>{
+      const row=db.prepare('SELECT * FROM sub_codes WHERE code=? AND archived=0').get(b.code);
+      check(row&&!row.used_by,409,'code_used');check(row.version===b.version,409,'stale_record');
+      db.prepare('UPDATE sub_codes SET password_hash=?,version=version+1 WHERE code=?').run(hashed,row.code);
+      return row;
+    })();
+    audit(db,r,'subs.password '+row.code);
+    broadcast([{collection:'subs',id:row.code}]);
+    return {state:projected(db,a),created:{name:row.name,code:row.code,password}};
   });
 }
 module.exports={records,projected,downloadable,displayRank,canSeeEvent};
