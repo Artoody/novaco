@@ -65,7 +65,7 @@ function homeRankFill(){const e=document.querySelector('[data-homerank]');if(e&&
 function homeRankBody(){
  const rows=rankRows(),scored=rows.filter(x=>x.place);if(scored.length<3)return '';
  const season=rankPeriod(board().rows)==='s';
- return '<div class="rk-home my-sky sky"><canvas data-stars aria-hidden="true"></canvas><div class="rk-h"><div><h2>درخشان‌ترین شرکت‌ها'+(season?'ی فصل '+seasonLabel():'')+'</h2><p>هر فرم و هر مسیر کامل‌شده امتیاز دارد. برای شرکت‌های تابعه، امتیاز کافی درخواست سرمایه‌گذاری را هم باز می‌کند.</p></div><button class="cta" data-a="rank">دیدن رتبه‌بندی</button></div>'+podium(rows)+'</div>';
+ return '<div class="rk-home"><div class="rk-h"><div><h2>درخشان‌ترین شرکت‌ها'+(season?'ی فصل '+seasonLabel():'')+'</h2><p>هر فرم و هر مسیر کامل‌شده امتیاز دارد. برای شرکت‌های تابعه، امتیاز کافی درخواست سرمایه‌گذاری را هم باز می‌کند.</p></div><button class="cta" data-a="rank">دیدن رتبه‌بندی</button></div>'+podium(rows)+'</div>';
 }
 
 /* ---------- Loading and connection states ---------- */
