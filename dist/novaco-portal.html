@@ -2336,13 +2336,9 @@ input[data-edit][readonly]{background:var(--bg2)!important;color:var(--ink2);cur
 /* touch: a tap leaves no hover state behind on the role cards */
 .roles button:active{transform:scale(.98)}
 @media(hover:none){.roles button:not(:active):hover{transform:none;border-color:var(--glass-edge)}.roles button:hover .arr{background:rgba(255,255,255,.7);color:var(--royal);border-color:var(--line2)}}
-/* ranking on the home page is light, so only one dark band is left */
-html .rk-home{padding:32px 34px 34px;border-radius:28px;background:#fff;border:1px solid var(--line2);text-align:start}
-.rk-home .rk-h h2{margin:0;font-size:26px;line-height:1.5}.rk-home .rk-h p{max-inline-size:60ch;color:var(--ink2)}
-.rk-home .cta:not(#_){background:var(--royal);border-color:var(--royal);color:#fff}
-.rk-home .rk-star:not(#_){color:var(--royal);filter:none}.rk-home .rk-star b{color:#fff}.rk-home .p2 .rk-star:not(#_){color:#3E49B4}.rk-home .p3 .rk-star:not(#_){color:#5D6AA8}
-.rk-home .rk-pod strong{color:var(--ink)}.rk-home .rk-pod small{color:var(--ink2)}.rk-home .rk-pt{color:var(--royal)}.rk-home .rk-pod em{background:var(--royal);color:#fff}
-@media(max-width:760px){html .rk-home{padding:22px 18px}.rk-home .rk-pod li+li{border-color:var(--line2)}}
+/* ranking on the home page: the same night sky as the ranking page, with the gains section between it and the galaxy band */
+html .rk-home{padding:32px 34px 34px;border-radius:28px;text-align:start}.rk-home .rk-h p{max-inline-size:60ch}
+@media(max-width:760px){html .rk-home{padding:22px 18px}}
 
 </style></head><body><div id="app"><div class="skl-p" role="status" aria-label="در حال بارگذاری"><div class="skl-w"><div><span class="skl" style="inline-size:120px;block-size:14px"></span><span class="skl" style="inline-size:min(320px,60vw);block-size:38px"></span><span class="skl" style="inline-size:240px;block-size:16px"></span></div></div><div class="skl-n"></div></div></div><div id="toasts"></div>
 <script>
@@ -4429,7 +4425,7 @@ function homeRankFill(){const e=document.querySelector('[data-homerank]');if(e&&
 function homeRankBody(){
  const rows=rankRows(),scored=rows.filter(x=>x.place);if(scored.length<3)return '';
  const season=rankPeriod(board().rows)==='s';
- return '<div class="rk-home"><div class="rk-h"><div><h2>درخشان‌ترین شرکت‌ها'+(season?'ی فصل '+seasonLabel():'')+'</h2><p>هر فرم و هر مسیر کامل‌شده امتیاز دارد. برای شرکت‌های تابعه، امتیاز کافی درخواست سرمایه‌گذاری را هم باز می‌کند.</p></div><button class="cta" data-a="rank">دیدن رتبه‌بندی</button></div>'+podium(rows)+'</div>';
+ return '<div class="rk-home my-sky sky"><canvas data-stars aria-hidden="true"></canvas><div class="rk-h"><div><h2>درخشان‌ترین شرکت‌ها'+(season?'ی فصل '+seasonLabel():'')+'</h2><p>هر فرم و هر مسیر کامل‌شده امتیاز دارد. برای شرکت‌های تابعه، امتیاز کافی درخواست سرمایه‌گذاری را هم باز می‌کند.</p></div><button class="cta" data-a="rank">دیدن رتبه‌بندی</button></div>'+podium(rows)+'</div>';
 }
 
 /* ---------- Loading and connection states ---------- */
@@ -6463,9 +6459,9 @@ function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود ب�
   heroHTML()+
   '<div id="roles"><div class="r4-sec-h"><h2 tabindex="-1">ثبت‌نام بر اساس نقش شما</h2></div><div class="roles">'+R.map((r,i)=>'<button data-a="pick" data-r="'+r[0]+'">'+mimg(ROLE_IMG[r[0]],'rimg','')+'<span class="num">'+fa('0'+(i+1))+'</span><b>'+r[1]+'</b><span>'+r[2]+'</span><i class="arr" aria-hidden="true">←</i></button>').join('')+'</div></div>'+
   homeServices()+
-  homeGains()+
   '<div class="r4-band"><canvas data-stars aria-hidden="true"></canvas><div><h2>جهان نواکو: <b>همه‌ی شرکت‌ها و پیوندهایشان</b></h2><p>ساختار گروه سرمایه‌گذاری اهداف را مثل یک کهکشان ببینید: هر ستاره یک شرکت است و خط‌ها، رابطه‌ی مالکیت.</p>'+
   '<div class="stats"><span><b>'+fa(139)+'</b>شرکت در ساختار گروه</span><span><b>'+fa(7)+'</b>سطح مالکیت</span><span><b>'+fa(SVCS.length)+'</b>خدمت نواکو</span></div></div><button class="cta" data-a="uni">'+ic('planet',20)+'دیدن جهان نواکو</button></div>'+
+  homeGains()+
   homeRank()+
   '</section>'+homeFooter()}
 // R4 footer: quiet brand, plain text links in two groups, the sound switch and the year. No pills.

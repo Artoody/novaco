@@ -1938,10 +1938,6 @@ input[data-edit][readonly]{background:var(--bg2)!important;color:var(--ink2);cur
 /* touch: a tap leaves no hover state behind on the role cards */
 .roles button:active{transform:scale(.98)}
 @media(hover:none){.roles button:not(:active):hover{transform:none;border-color:var(--glass-edge)}.roles button:hover .arr{background:rgba(255,255,255,.7);color:var(--royal);border-color:var(--line2)}}
-/* ranking on the home page is light, so only one dark band is left */
-html .rk-home{padding:32px 34px 34px;border-radius:28px;background:#fff;border:1px solid var(--line2);text-align:start}
-.rk-home .rk-h h2{margin:0;font-size:26px;line-height:1.5}.rk-home .rk-h p{max-inline-size:60ch;color:var(--ink2)}
-.rk-home .cta:not(#_){background:var(--royal);border-color:var(--royal);color:#fff}
-.rk-home .rk-star:not(#_){color:var(--royal);filter:none}.rk-home .rk-star b{color:#fff}.rk-home .p2 .rk-star:not(#_){color:#3E49B4}.rk-home .p3 .rk-star:not(#_){color:#5D6AA8}
-.rk-home .rk-pod strong{color:var(--ink)}.rk-home .rk-pod small{color:var(--ink2)}.rk-home .rk-pt{color:var(--royal)}.rk-home .rk-pod em{background:var(--royal);color:#fff}
-@media(max-width:760px){html .rk-home{padding:22px 18px}.rk-home .rk-pod li+li{border-color:var(--line2)}}
+/* ranking on the home page: the same night sky as the ranking page, with the gains section between it and the galaxy band */
+html .rk-home{padding:32px 34px 34px;border-radius:28px;text-align:start}.rk-home .rk-h p{max-inline-size:60ch}
+@media(max-width:760px){html .rk-home{padding:22px 18px}}
