@@ -256,3 +256,57 @@ test('P04 opens a case-linked correction ticket after foresight delivery',async 
  assert.equal((await state(app,admin)).chats['chat-fix'].unread,1);
  assert.equal((await state(app,support)).chats['chat-fix'].link.svc,'fore');
 });
+
+test('corrected documents reach the expert of the case, in the action area and in the history',async t=>{
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'meet-fix-'));
+ const app=await createApp({directory,env:{},jobs:false});
+ await accounts(app);
+ insertCase(app.db,'fore-fix','fore','co','o1docs',{vis:['o0','o_prod','o2','o2b','o1docs']});
+ const owner=await session(app,'co'),staff=await session(app,'forestaff'),wrong=await session(app,'fbstaff');
+ const file=await upload(app,owner,'corrected.pdf','application/pdf',pdf,'fore-fix');
+ assert.equal(file.statusCode,201,file.body);
+ const [files,note]=keys('fo1docs');
+ const sent=await patch(app,owner,'cases','fore-fix',1,{cur:'o1docs2',vis:['o0','o_prod','o2','o2b','o1docs','o1docs2'],d:{o1docs:{[files]:[file.json().id],[note]:'صفحه دوم اصلاح شد'}}});
+ assert.equal(sent.statusCode,200,sent.body);
+ assert.equal((await app.inject({url:'/api/files/'+file.json().id,headers:{cookie:staff}})).statusCode,200);
+ assert.notEqual((await app.inject({url:'/api/files/'+file.json().id,headers:{cookie:wrong}})).statusCode,200);
+
+ const url=await safeListen(app);
+ const browser=await chromium.launch(process.env.NOVACO_TEST_CHROMIUM?{executablePath:process.env.NOVACO_TEST_CHROMIUM}:{});
+ t.after(async()=>{await browser.close();await app.close();await fs.rm(directory,{recursive:true,force:true})});
+ const page=await browser.newPage({viewport:{width:1280,height:900}});
+ await page.goto(url);
+ await page.locator('header [data-a=login]').click();
+ await page.fill('#lu','forestaff');
+ await page.fill('#lp',password);
+ await page.locator('[data-a=dologin]').click();
+ await page.waitForFunction(()=>ME);
+ await page.evaluate(()=>go('acase',{c:'fore-fix'}));
+ const sheet=page.locator('[data-sent=o1docs]');
+ await sheet.waitFor();
+ assert.match(await sheet.innerText(),/صفحه دوم اصلاح شد/);
+ const [download]=await Promise.all([page.waitForEvent('download'),sheet.locator('a[download]').click()]);
+ assert.equal(download.suggestedFilename(),'corrected.pdf');
+ assert.equal((await fs.readFile(await download.path())).equals(pdf),true);
+ await page.locator('aside details.res').filter({hasText:'موارد ارسال‌شده'}).locator('summary').click();
+ assert.equal(await page.locator('aside details.res a[download]').isVisible(),true);
+ if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
+
+ // Every form of every service: what the applicant wrote is on the expert's page, except the sealed sign-in form.
+ const hidden=await page.evaluate(()=>{
+  const missing=[],keep=canSee;ME='admin';
+  for(const [svc,flow] of Object.entries(SV))for(const s of flow.st){
+   if(s.a!=='u'||s.k!=='form'||s.f==='txHandoff')continue;
+   const fid=s.f==='@call'?'tcq':s.f,values={},marks=[];
+   fields(fid).forEach((f,i)=>{if(['pw','h'].includes(f[1]))return;const m='MK'+String.fromCharCode(65+(i/26|0),65+i%26)+'Z';marks.push(m);
+    values[fkey(fid,i,f)]=f[1]==='f'?{n:m+'.pdf',url:'#'}:f[1]==='fm'?[{n:m+'.pdf',url:'#'}]:f[1]==='tb'?[[m]]:m});
+   const at=flow.st.indexOf(s),next=s.next||flow.st[at+1].id;
+   DB.cases=DB.cases.filter(x=>x.id!=='probe');
+   DB.cases.push({id:'probe',svc,uid:'co',at:now(),cur:next,vis:[s.id,next],d:{[s.id]:values},log:[],meet:{},xs:{},thread:{},team:[]});
+   S.c='probe';const html=V_case(true);
+   if(marks.some(m=>!html.includes(m)))missing.push(svc+'.'+s.id);
+  }
+  return missing;
+ });
+ assert.deepEqual(hidden,[]);
+});

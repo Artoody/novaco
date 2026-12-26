@@ -1941,3 +1941,8 @@ input[data-edit][readonly]{background:var(--bg2)!important;color:var(--ink2);cur
 /* ranking on the home page: the same night sky as the ranking page, with the gains section between it and the galaxy band */
 html .rk-home{padding:32px 34px 34px;border-radius:28px;text-align:start}.rk-home .rk-h p{max-inline-size:60ch}
 @media(max-width:760px){html .rk-home{padding:22px 18px}}
+
+/* what the applicant sent, right under the expert's action */
+.sent-sheet{margin:16px 0}.sent-sheet>summary{cursor:pointer;margin-block-end:10px;font-size:17px;font-weight:700;line-height:1.8}.sent-sheet>summary small{font-size:14px;font-weight:400;color:var(--ink3)}
+.case aside .res dl.dsheet:not(#_){display:block}.case aside .res .dsheet>div:not(#_){display:block;padding:10px 12px}.case aside .res .dsheet :is(dt,dd):not(#_){inline-size:auto;padding:0;background:none;border:0;overflow-wrap:break-word}.case aside .res .dsheet dt{margin-block-end:4px;font-size:14px;line-height:1.7}
+.case aside .res .dsheet>div+div{border-block-start:1px solid var(--line2)}
