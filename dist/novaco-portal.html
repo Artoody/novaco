@@ -958,24 +958,12 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
 .svcs>.svc:last-child:nth-child(3n+1) .cta{width:auto;justify-self:start}
 @media(max-width:600px){
  header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini,header:has(.account-menu) nav>.nl.out{display:none}
- header nav>.nl[data-a=inbox]{font-size:0;gap:0;padding:8px 10px}
- header:not(.pub) nav{justify-content:space-between;row-gap:6px}
  .svcs>.svc:last-child:nth-child(3n+1){grid-column:auto}
 }
 /* login: soften the photo's bottom edge into the page */
 .r4-login2::after{content:'';position:absolute;z-index:1;inset:auto 0 0;height:110px;background:linear-gradient(rgba(251,252,254,0),var(--ground));pointer-events:none}
 .r4-login2>*{z-index:2}
 main:has(.r4-login2){padding-bottom:0}
-/* phone: public top bar in one tidy row */
-@media(max-width:600px){
- header.pub{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;padding:8px 10px}
- header.pub nav{display:contents}
- header.pub .brand{flex:1 1 auto;min-width:0;font-size:20px;gap:8px}
- header.pub .nl{padding:8px 9px;font-size:14px;white-space:nowrap}
- header.pub .nl.login-pill{padding:9px 16px}
- header.pub .nl.uni-btn{padding:8px}
-}
-@media(max-width:380px){header.pub .brand{font-size:18px}header.pub .nl{padding:8px 6px;font-size:13px}header.pub .nl.login-pill{padding:9px 12px}}
 @media(max-width:600px){
  .stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
  .stats span{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.5;gap:2px}
@@ -1003,18 +991,6 @@ main:has(.r4-login2){padding-bottom:0}
 @media(max-width:600px){.tabs{width:100%;margin-inline:0}.tabs button{padding:10px 14px}}
 header nav>.nl.out{border:0;background:none;color:var(--ink3);padding-inline:12px}
 header nav>.nl.out:hover{background:rgba(198,235,190,.45);color:var(--ink)}
-@media(max-width:600px){
- header:not(.pub){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 4px;padding:10px 12px}
- header:not(.pub) nav{display:contents}
- header:not(.pub) .brand{order:0;flex:1 1 auto;min-width:0}
- header:not(.pub) .account-menu{order:1;flex:none}
- header:not(.pub)::after{content:'';order:2;flex-basis:100%;height:0}
- header:not(.pub) nav>:not(.account-menu){order:3}
- header:not(.pub) nav>.nl,header:not(.pub) nav>.pts{flex:none}
- header:not(.pub) .nl{padding:8px 10px;font-size:14px;white-space:nowrap}
- header:not(.pub) .pts{margin-inline-end:auto}
- .account-menu>summary{max-width:46vw;font-size:15px;padding:8px 6px}
-}
 
 /* movable dock (phone): drag anywhere, snaps to either side, can fuse with the back button */
 .dock.mv{touch-action:none}
@@ -1137,8 +1113,6 @@ body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb span{
 /* profile */
 .prof h2{margin-bottom:20px}
 .pcard2{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid var(--line2);border-radius:16px;padding:20px 24px;margin-bottom:24px;box-shadow:0 10px 30px -24px rgba(2,8,135,.35)}
-.pcard2 .av{width:56px;height:56px;border-radius:16px;background:var(--royal);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
-.pcard2 .pi{display:grid;gap:6px;flex:1 1 200px;min-width:0}.pcard2 .pi strong{font-size:20px;line-height:1.4}
 .pcard2 .pr{justify-self:start;font-size:13px;font-weight:700;color:var(--egypt);background:#EEF0F7;border-radius:8px;padding:3px 10px}
 .pcard2 .pu{display:grid;gap:2px;padding:8px 14px;background:#F6F8FD;border-radius:12px}.pcard2 .pu small{color:var(--ink3);font-size:13px}.pcard2 .pu bdi{font-weight:700}
 .psec{background:#fff;border:1px solid var(--line2);border-radius:16px;margin-bottom:14px;overflow:hidden}
@@ -1204,9 +1178,9 @@ body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb span{
 .bsw-a{animation:bswA 9s ease-in-out infinite}.bsw-b{animation:bswB 9s ease-in-out infinite;opacity:0;justify-content:flex-start}
 .bsw .ahd,.ft-brand .ahd{height:30px;width:auto;display:block}
 .ft-brand .ahd{height:34px;margin-inline-start:6px}
-@keyframes bswA{0%,42%{opacity:1;transform:none}50%,92%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
-@keyframes bswB{0%,42%{opacity:0;transform:translateY(6px)}50%,92%{opacity:1;transform:none}100%{opacity:0;transform:translateY(6px)}}
-.brand:hover .bsw-a,.brand:focus-visible .bsw-a{animation-play-state:paused}.brand:hover .bsw-b,.brand:focus-visible .bsw-b{animation-play-state:paused}
+@keyframes bswA{0%,43%{opacity:1;transform:none}46%,97%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
+@keyframes bswB{0%,46%{opacity:0;transform:translateY(6px)}49%,94%{opacity:1;transform:none}97%,100%{opacity:0;transform:translateY(6px)}}
+/* one mark leaves before the other arrives; no pause on hover, which could freeze the change half way */
 @media (prefers-reduced-motion:reduce){.bsw-a{animation:none}.bsw-b{display:none}}
 @media (max-width:520px){.bsw .ahd{height:24px}}
 
@@ -1383,16 +1357,9 @@ header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini{display:no
 html[data-theme=dark] .tabs[aria-label] button .tc{background:rgba(168,180,255,.16);color:#C9D1FF}
 
 .tabs:not([aria-label]) button{padding:10px 16px;min-height:44px}
-/* Phone side controls sit below the header. Reserving their width on #app
-   shrinks the bar and can clip «نواکو». Keep the bar full width and leave
-   the page itself at the same width. */
+/* Phone: the slim side controls reserve no width. They only reach into the 14px page gutter and a card's own padding. */
 @media screen and (max-width:759px){
- body:is(.edge-on,.dock-on) #app{
-  padding-left:14px;
-  padding-right:14px;
- }
- /* The page lines up with the header on both sides. The slim side controls only reach into a card's own padding. */
- body:is(.edge-on,.dock-on) #app>main{padding-inline:0}
+ body:is(.edge-on,.dock-on) #app{padding-left:0;padding-right:0}
  /* Keep the phone back control as a compact arrow. The opened label made the
     side gutter wide enough to squeeze the form and cover the last fields. */
  .edge-back.peek .eb span,.eb:hover span,.eb:focus-visible span{
@@ -1404,7 +1371,6 @@ html[data-theme=dark] .tabs[aria-label] button .tc{background:rgba(168,180,255,.
 .account-menu{position:relative}
 .account-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;padding:5px 12px 5px 6px;border:1px solid var(--line2);border-radius:999px;background:transparent;min-height:46px;max-width:240px;font-weight:600;line-height:1.3}
 .account-menu>summary::-webkit-details-marker,.account-menu>summary::marker{display:none;content:""}
-.account-menu>summary .av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--royal),#6C7BFF);color:#fff;font-weight:700;font-size:16px}
 .account-menu>summary .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 .account-menu>summary>svg{flex:none;transition:transform .25s;color:var(--ink3)}
 .account-menu[open]>summary>svg{transform:rotate(180deg)}
@@ -1419,7 +1385,7 @@ html[data-theme=dark] .account-menu>div{background:var(--card);border-color:var(
 html[data-theme=dark] .account-menu>div .nl svg{color:#A9B6FF}
 html[data-theme=dark] .account-menu>div .nl.danger,html[data-theme=dark] .account-menu>div .nl.danger svg{color:#FF8F86}
 html[data-theme=dark] .account-menu>div .nl:hover{background:#1B2457}
-@media(max-width:600px){.account-menu>summary{max-width:none;padding:4px 8px 4px 4px}.account-menu>summary .nm{display:none}.account-menu>div{position:fixed;inset-inline:12px;top:76px;min-width:0}}
+@media(max-width:600px){.account-menu>summary{max-width:none;padding:4px 8px 4px 4px}.account-menu>summary .nm{display:none}}
 .account-menu>summary::after,.account-menu>summary::before{content:none!important;display:none!important}
 html[data-theme=dark] .account-menu[open]>summary,html[data-theme=dark] .account-menu>summary:hover{background:#1B2457}
 
@@ -2002,12 +1968,12 @@ td.miss :is(input,select,textarea,.file):not(#_){border-color:var(--bad)!importa
 .tb-none{display:block;margin-block-start:8px;font-size:14.5px;line-height:1.7;color:var(--ink2)}
 
 header .nl{white-space:nowrap}
-@media(min-width:761px){.list .row.urow{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,auto) auto auto;gap:14px}.urow>em{text-align:start}}
+@media(min-width:761px){.list .row.urow{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,auto) auto auto;gap:14px}.list .row.urow:has(>.av){grid-template-columns:auto minmax(0,1fr) minmax(90px,auto) auto auto}.urow>em{text-align:start}}
 /* in a table with a problem, only the cells that need work are red */
 .fld.bad[data-ty=tb] td:not(.miss) :is(input,select,textarea):not(#_){border-color:var(--line2)!important;border-width:1.5px!important;box-shadow:none}
 .fld.bad[data-ty=tb] td.miss :is(input,select,textarea):not(#_){border-width:2px!important}
 /* phone: the section bar rests right under the header (two rows when signed in, one for guests) */
-@media(max-width:760px){.frm nav.sec-nav:not(#_){top:134px}body:has(header.pub) .frm nav.sec-nav:not(#_){top:70px}}
+@media(max-width:760px){.frm nav.sec-nav:not(#_){top:var(--head)}}
 
 /* investment card while it is locked */
 .inv-lock{margin:auto 0 14px}.inv-lock p{margin:0 0 10px;font-size:15.5px;line-height:1.8;color:var(--ink2)}
@@ -2031,7 +1997,7 @@ html[data-theme=dark] .gains dt{color:#B4BEFF}
 @media(max-width:759px){#app>main{padding-inline:14px}}
 
 /* Tablet: the header keeps its full width; only the page below makes room for the side controls. */
-@media screen and (min-width:760px) and (max-width:1100px){body:is(.edge-on,.dock-on) #app>header{margin-inline:calc(14px - var(--edge-pad))}}
+@media screen and (min-width:760px) and (max-width:1100px){body:is(.edge-on,.dock-on) #app>header{inline-size:auto;margin-inline:calc(14px - var(--edge-pad))}}
 header nav button{white-space:nowrap}
 @media screen and (min-width:700px) and (max-width:800px){header.pub nav{gap:2px}header.pub nav .nl{padding-inline:10px}header.pub .login-pill{padding-inline:14px!important}}
 
@@ -2039,12 +2005,110 @@ header nav button{white-space:nowrap}
 .frm fieldset>legend{padding-inline-end:14px;margin-block-end:6px}.frm fieldset+fieldset{padding-top:4px}.frm fieldset>legend+.note{margin-block-start:0}
 @media(max-width:760px){
  /* users and calls: name on its own line, then points and buttons */
- .list .row.urow{display:flex;flex-wrap:wrap;gap:10px}.urow>span{flex:1 0 100%}.urow>em{margin-inline-end:auto;text-align:start}
+ .list .row.urow{display:flex;flex-wrap:wrap;gap:10px}.urow>span:not(.av){flex:1 0 100%}.urow>.av+span:not(#_){flex:1 1 calc(100% - 60px)}.urow>em{margin-inline-end:auto;text-align:start}
  .inbox .muted,.dash>p.muted{padding-inline:14px}
  /* a tax request as a compact two-column card */
  .tax-table tr:has(td[data-label]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
 }
 header .brand small{white-space:nowrap}
+
+/* ---------- profile pictures ---------- */
+.av{position:relative;flex:none;inline-size:36px;block-size:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--royal);color:#fff;font-size:15px;line-height:1}
+.av b{font-weight:700;padding-block-start:.12em}
+.av img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;background:#fff}
+.av:has(img){box-shadow:0 0 0 1px var(--line2)}
+.av.lg{inline-size:52px;block-size:52px;font-size:21px}.av.xl{inline-size:84px;block-size:84px;font-size:32px}
+.avp{display:flex;align-items:center;gap:18px;margin-block:4px 24px;min-inline-size:0}
+.avp>div{min-inline-size:0;display:grid;gap:2px;justify-items:start}.avp b{font-size:16.5px}.avp small{color:var(--ink3);font-size:14px;line-height:1.7}
+.avp-b{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:8px}.avp-b label{cursor:pointer}.avp-b label:has(:focus-visible){outline:2px solid var(--royal);outline-offset:2px}
+.pcard2>.avp{flex:1 1 300px;margin:0}.pcard2 .avp strong{font-size:20px;line-height:1.5;overflow-wrap:anywhere}
+.av-n{display:flex;align-items:center;gap:10px}.av-h{display:flex;align-items:center;gap:14px;margin-block-end:14px}.av-h h2{margin:0}
+.list .row>.av+span{flex:1 1 auto;min-inline-size:0}
+.case .ch{justify-content:flex-start}
+.msg-w{display:flex;align-items:flex-end;gap:10px;max-inline-size:min(570px,96%)}.msg-w.u{align-self:flex-start}.msg-w.n{align-self:flex-end;flex-direction:row-reverse}.msg-w .av{inline-size:32px;block-size:32px;font-size:13px}.msg-w .msg{min-inline-size:0}
+.avd{border:0;border-radius:24px;padding:22px;inline-size:min(380px,calc(100vw - 28px));color:var(--ink);background:#fff;box-shadow:0 40px 90px -30px rgba(1,4,58,.6)}
+.avd::backdrop{background:rgba(1,4,58,.55)}
+.avd h2{margin:0 0 14px;font-size:21px}
+.avd-s{position:relative;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line2)}
+.avd-s canvas{display:block;inline-size:100%;block-size:auto;touch-action:none;cursor:grab}.avd-s canvas:active{cursor:grabbing}
+.avd-s canvas:focus-visible{outline:3px solid var(--royal);outline-offset:-3px}
+.avd-s::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle closest-side,transparent calc(100% - 2px),#fff calc(100% - 1.5px),#fff 100%,rgba(1,4,58,.5) calc(100% + .5px))}
+.avd-z{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;margin-block:16px 18px;font-size:15px}.avd-z input{inline-size:100%;accent-color:var(--royal);block-size:28px}
+.avd .bar{display:flex;gap:10px}.avd .bar .cta{flex:1}
+
+/* account menu: who is signed in, then the links */
+.am-me{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;inline-size:100%;padding:10px 12px 12px;margin-block-end:4px;border-block-end:1px solid var(--line);cursor:pointer}
+.am-me:focus-visible{outline:2px solid var(--royal);outline-offset:-2px;border-radius:12px}
+.am-me span:not(.av){display:grid;min-inline-size:0;line-height:1.6}.am-me span>b{font-size:16px;overflow-wrap:anywhere}.am-me small{color:var(--ink3);font-size:14px}.am-me .av b{font-size:inherit}
+.account-menu .ph{display:none}
+
+/* ---------- phone header: one bar from edge to edge ----------
+   The bar holds what is needed on every page (brand, points, messages, account). Everything else is in the account sheet. */
+@media screen and (max-width:759px){
+ :root{--head:58px}
+ #app>header:not(#_){position:sticky;top:0;margin:0;inline-size:100%;max-inline-size:none;block-size:var(--head);padding:0 14px;border:0;border-block-end:1px solid var(--line2);border-radius:0;
+  display:flex;flex-wrap:nowrap;align-items:center;gap:6px;background:#FBFCFE;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+ #app>header:not(#_) nav{display:contents}
+ #app>header:not(#_) .brand{flex:1 1 auto;min-inline-size:0;display:flex;align-items:center;gap:10px;font-size:20px;margin:0}
+ header .brand .logo{inline-size:34px;block-size:34px}header .brand .ahd{block-size:24px;inline-size:auto}
+ header .brand small{font-size:13.5px;font-weight:600;padding-inline-start:10px;border-inline-start:1px solid var(--line2);line-height:1.5}
+ #app>header:not(#_) nav>.nl:not([data-a=inbox],.login-pill,.burger,[data-a=home]){display:none!important}
+ header nav>.nl[data-a=inbox]{position:relative;inline-size:44px;block-size:44px;padding:0;justify-content:center;gap:0;border-radius:50%}
+ header nav>.nl[data-a=inbox] svg{inline-size:23px;block-size:23px}
+ header nav>.nl[data-a=inbox] .platform-badge{position:absolute;inset-block-start:2px;inset-inline-start:22px;margin:0;box-shadow:0 0 0 2px #FBFCFE}
+ #app>header:not(#_) .pts{flex:none;margin:0;min-block-size:36px;padding:0 12px;font-size:14.5px;font-weight:700;white-space:nowrap}.pts .lvn{display:none}
+ #app>header.pub:not(#_) .login-pill{flex:none;min-block-size:42px;padding:0 16px!important;font-size:14.5px;white-space:nowrap}
+ #app>header.pub:not(#_) .burger{inline-size:44px;block-size:44px;margin-inline-end:-10px}
+ .account-menu{position:static;flex:none}
+ .account-menu>summary:not(#_){inline-size:44px;block-size:44px;min-block-size:0;padding:0;border:0;display:grid;place-items:center;background:none;border-radius:50%}
+ .account-menu>summary>:is(.nm,svg){display:none}
+ .account-menu>summary .av{inline-size:38px;block-size:38px}
+ .account-menu[open]>summary .av{box-shadow:0 0 0 2px #FBFCFE,0 0 0 4px var(--royal)}
+ /* the sheet hangs from the bar; the page behind it is dimmed */
+ .account-menu>div:not(#_),#app>header.pub:not(#_) .m-menu{position:absolute;inset-inline:0;inset-block-start:100%;min-inline-size:0;max-inline-size:none;padding:10px 14px 16px;border:0;border-radius:0 0 22px 22px;background:#fff;
+  box-shadow:0 0 0 200vmax rgba(1,4,58,.42);clip-path:inset(0 -200vmax -200vmax)}
+ .account-menu>div:not(#_){display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;max-block-size:calc(100dvh - var(--head));overflow-y:auto;overscroll-behavior:contain;animation:amIn .28s var(--ease) both}
+ .account-menu:not([open])>div:not(#_){display:none}
+ .account-menu>div>:is(.am-me,hr,.danger){grid-column:1/-1}
+ .account-menu>div .nl:not(#_){display:flex;min-block-size:50px;padding:6px 8px;gap:11px;font-size:15px;font-weight:600;line-height:1.45;white-space:normal}
+ .account-menu .am-me{padding:8px 4px 14px;margin-block-end:8px}
+}
+@media screen and (max-width:350px){header .brand small{display:none}}
+@keyframes amIn{from{opacity:0;transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.account-menu>div{animation:none!important}}
+
+/* ---------- phone side controls ----------
+   Both are placed from the top with the small viewport height (svh). It does not change while the browser's address bar
+   hides or returns, so a fast scroll cannot move one without the other. The two pieces of a tab overlap by a pixel and
+   have no highlight line, so its curves always join. */
+@media screen and (max-width:900px){
+ .edge-back{bottom:auto;top:calc(100svh - var(--back-bottom) - var(--back-height))}
+ .dock.mv{--h:calc(var(--dock-h,120px)/2);top:clamp(var(--h) + 74px,var(--dock-fy,.46)*100svh,100svh - var(--h) - 8px)}
+ .dock.mv.merged{top:calc(100svh - var(--back-bottom) - var(--back-height) - var(--h) + 1px)}
+ .dk-bar:not(#_),.eb:not(#_){box-shadow:-10px 0 26px -16px rgba(2,8,135,.55)}
+ .dk-bar::before,.eb::before{bottom:calc(100% - 1px)}.dk-bar::after,.eb::after{top:calc(100% - 1px)}
+ .edge-back.merged .eb:not(#_){background:var(--dk3)}
+}
+@media screen and (max-width:759px){.eb:not(#_){--fr:14px;border-radius:14px 0 0 14px}.edge-back.merged .eb:not(#_){border-start-end-radius:0;border-top-left-radius:0}}
+/* an open header sheet covers the page, so the side controls step aside */
+@media screen and (max-width:759px){
+ body>:is(.dock,.edge-back){transition-property:transform,visibility,opacity}
+ body:has(.account-menu[open],header.mm-open)>:is(.dock,.edge-back){opacity:0;pointer-events:none}
+}
+@media screen and (max-width:759px){#app>header:not(#_) nav>.nl.out{min-block-size:42px;padding-block:0}}
+.avp h2{margin:0}
+
+/* company name search */
+.cbx{position:relative}
+.cbx-pop{position:absolute;inset-inline:0;inset-block-start:calc(100% + 8px);z-index:40;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:18px;box-shadow:0 24px 56px -18px rgba(2,8,135,.34);overflow:hidden}
+.cbx-pop ul{list-style:none;margin:0;padding:6px;max-block-size:min(318px,46vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;position:relative}
+.cbx-pop li{display:block;margin:0;padding:9px 14px;border-radius:12px;font-size:16px;line-height:1.7;cursor:pointer}
+.cbx-pop li:hover{background:color-mix(in srgb,var(--egypt) 6%,transparent)}
+.cbx-pop li.on{background:color-mix(in srgb,var(--egypt) 12%,transparent)}
+.cbx-pop li[aria-selected=true]{font-weight:700}
+.cbx-pop mark{background:none;color:var(--royal);font-weight:700}
+.cbx-pop p{margin:0;padding:8px 20px;font-size:13.5px;color:var(--ink3);border-block-start:1px solid var(--line)}
+.cbx-pop ul[hidden]+p{border:0;padding:16px 20px;font-size:15px}
 
 </style></head><body><div id="app"><div class="skl-p" role="status" aria-label="در حال بارگذاری"><div class="skl-w"><div><span class="skl" style="inline-size:120px;block-size:14px"></span><span class="skl" style="inline-size:min(320px,60vw);block-size:38px"></span><span class="skl" style="inline-size:240px;block-size:16px"></span></div></div><div class="skl-n"></div></div></div><div id="toasts"></div>
 <script>
@@ -3316,12 +3380,11 @@ function dkPlace(){
  // Outside pointerdown closes the dock. Keep the scroll range stable through the ensuing click.
  EDGE.dockClearance=Math.max(EDGE.dockClearance,h);
  document.body.style.setProperty('--dock-height',EDGE.dockClearance+'px');
- if(!narrow){d.style.top='';return}
- let y;
- if(m)y=EDGE.back.getBoundingClientRect().top-h/2;
- else y=Math.min(innerHeight-h/2-8,Math.max(h/2+8,EDGE.pos.fy*innerHeight));
- d.style.top=Math.round(y)+'px';
+ // The place itself is in the style sheet, in small-viewport units; here only the numbers it needs.
+ d.style.setProperty('--dock-h',h+'px');d.style.setProperty('--dock-fy',EDGE.pos.fy);
 }
+// Height of the page area with the browser's bars showing: the unit the phone dock is placed in.
+function svhPx(){const p=document.createElement('i');p.style.cssText='position:fixed;visibility:hidden;height:100svh';document.body.appendChild(p);const h=p.offsetHeight||innerHeight;p.remove();return h}
 function dkDragInit(d){
  let st=null;
  const near=()=>{if(!EDGE.back)return false;const a=d.querySelector('.dk-bar').getBoundingClientRect(),b=EDGE.back.getBoundingClientRect(),g=26;return !(a.bottom<b.top-g||a.top>b.bottom+g||a.right<b.left-g||a.left>b.right+g)};
@@ -3344,7 +3407,7 @@ function dkDragInit(d){
   if(EDGE.back)EDGE.back.classList.remove('near','on-near');
   const bar=d.querySelector('.dk-bar'),cb=bar.getBoundingClientRect(),cur=d.getBoundingClientRect();
   if(s.near&&e.type==='pointerup'&&EDGE.back){EDGE.pos.merged=true;EDGE.pos.side='r';sfx('ui-tap',.35)}
-  else{EDGE.pos.merged=false;EDGE.pos.side=(cb.left+cb.width/2)<innerWidth/2?'l':'r';EDGE.pos.fy=Math.min(.92,Math.max(.08,(cur.top+cur.height/2)/innerHeight))}
+  else{EDGE.pos.merged=false;EDGE.pos.side=(cb.left+cb.width/2)<innerWidth/2?'l':'r';EDGE.pos.fy=Math.min(.92,Math.max(.08,(cur.top+cur.height/2)/svhPx()))}
   dkSavePos();
   d.classList.add('snap0');d.style.setProperty('--dx','0px');d.style.setProperty('--dy','0px');
   dkPlace();
@@ -3360,6 +3423,68 @@ function dkDragInit(d){
 // Let the pointer sequence finish on its original target before the narrow gutter shrinks.
 document.addEventListener('click',e=>{if(e.detail&&edgeNarrow()&&EDGE.open&&EDGE.dock&&!e.target.closest('.dock'))dockSet(false)},true);
 addEventListener('resize',()=>{if(EDGE.dock&&!EDGE.dragging)dkPlace()});
+
+/* the account sheet closes like every other menu: a tap outside it, or Escape */
+document.addEventListener('click',e=>{const m=document.querySelector('.account-menu[open]');if(m&&!e.target.closest('.account-menu'))m.open=false},true);
+document.addEventListener('keydown',e=>{const m=e.key==='Escape'&&document.querySelector('.account-menu[open]');if(m){m.open=false;m.querySelector('summary').focus()}});
+
+/* ---------- company name search: our own list where there is a mouse. Phones keep the keyboard's own suggestions. ---------- */
+const CB={inp:null,el:null,all:[],hit:[],on:-1};
+const cbFine=()=>matchMedia('(hover:hover) and (pointer:fine)').matches;
+// Letters only, one spelling, with the place of each letter in the original so the match can be marked.
+function cbFold(s){let t='';const at=[];[...String(s)].forEach((c,i)=>{c=({'ي':'ی','ى':'ی','ئ':'ی','ك':'ک','أ':'ا','إ':'ا','آ':'ا','ؤ':'و','ة':'ه','ۀ':'ه'})[c]||pkEn(c).toLowerCase();if(/[\p{L}\p{N}]/u.test(c)){t+=c;at.push(i)}});return {t,at}}
+function cbFind(name,words){
+ const f=cbFold(name),src=[...name],mark=new Set();let rank=0;
+ for(const w of words){
+  let i=f.t.indexOf(w),best=-1;if(i<0)return null;
+  for(let j=i;j>=0;j=f.t.indexOf(w,j+1))if(f.at[j]===0||!/[\p{L}\p{N}\p{M}]/u.test(src[f.at[j]-1])){best=j;break}
+  rank+=best===0?0:best>0?1:4;if(best>=0)i=best;
+  for(let k=0;k<w.length;k++)mark.add(f.at[i+k]);
+ }
+ let html='',open=false;src.forEach((c,i)=>{const m=mark.has(i);if(m!==open){html+=m?'<mark>':'</mark>';open=m}html+=esc(c)});
+ return {name,rank,html:html+(open?'</mark>':'')};
+}
+function cbShow(inp){
+ if(!CB.el||CB.inp!==inp||!CB.el.isConnected){
+  cbHide();CB.inp=inp;CB.all=[...document.getElementById('subl').options].map(o=>o.value);
+  CB.el=document.createElement('div');CB.el.className='cbx-pop';
+  CB.el.innerHTML='<ul id="sq-list" role="listbox" aria-label="شرکت‌های تابعه"></ul><p role="status"></p>';
+  inp.after(CB.el);inp.setAttribute('aria-expanded','true');
+ }
+ const words=inp.value.trim().split(/\s+/).map(w=>cbFold(w).t).filter(Boolean),whole=cbFold(inp.value).t;
+ // Opening the list on a finished choice shows every company, with that one marked.
+ const done=CB.all.findIndex(n=>cbFold(n).t===whole),q=done>=0?[]:words;
+ CB.hit=CB.all.map(n=>cbFind(n,q)).filter(Boolean);if(q.length)CB.hit.sort((a,b)=>a.rank-b.rank);
+ CB.on=done>=0?done:q.length&&CB.hit.length?0:-1;
+ CB.el.firstChild.innerHTML=CB.hit.map((x,i)=>'<li role="option" id="sq-o'+i+'" data-i="'+i+'" aria-selected="'+(i===done)+'">'+x.html+'</li>').join('');
+ CB.el.firstChild.hidden=!CB.hit.length;
+ CB.el.firstChild.style.maxBlockSize=Math.max(170,Math.min(318,innerHeight-inp.getBoundingClientRect().bottom-64))+'px';
+ CB.el.lastChild.textContent=CB.hit.length?fa(CB.hit.length)+' شرکت':'شرکتی با این نام پیدا نشد. بخش دیگری از نام را بنویسید.';
+ cbMark();
+}
+function cbMark(){
+ CB.el.querySelectorAll('li').forEach((li,i)=>li.classList.toggle('on',i===CB.on));
+ const li=CB.el.querySelector('li.on'),ul=CB.el.firstChild;
+ if(li){CB.inp.setAttribute('aria-activedescendant',li.id);if(li.offsetTop<ul.scrollTop)ul.scrollTop=li.offsetTop-6;else if(li.offsetTop+li.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=li.offsetTop+li.offsetHeight-ul.clientHeight+6}
+ else CB.inp.removeAttribute('aria-activedescendant');
+}
+function cbHide(){if(CB.el)CB.el.remove();if(CB.inp){CB.inp.setAttribute('aria-expanded','false');CB.inp.removeAttribute('aria-activedescendant')}CB.el=null;CB.inp=null}
+function cbPick(i){const inp=CB.inp,x=CB.hit[i];if(!x)return;inp.value=x.name;cbHide();$('#sc')?.focus()}
+document.addEventListener('focusin',e=>{const i=e.target;if(i.id!=='sq'||!cbFine())return;
+ i.removeAttribute('list');for(const [k,v] of [['role','combobox'],['aria-autocomplete','list'],['aria-controls','sq-list'],['aria-haspopup','listbox']])i.setAttribute(k,v);cbShow(i)});
+document.addEventListener('focusout',e=>{if(e.target===CB.inp){const w=cbFold(CB.inp.value).t,n=CB.all.find(x=>cbFold(x).t===w);if(n)CB.inp.value=n;cbHide()}});
+document.addEventListener('input',e=>{if(e.target.id==='sq'&&!e.target.hasAttribute('list'))cbShow(e.target)});
+document.addEventListener('pointerdown',e=>{
+ if(CB.el?.contains(e.target))e.preventDefault(); // the field keeps the focus while the list is used
+ else if(e.target.id==='sq'&&document.activeElement===e.target&&!e.target.hasAttribute('list'))CB.el?cbHide():cbShow(e.target)});
+document.addEventListener('mousedown',e=>{if(CB.el?.contains(e.target))e.preventDefault()});
+document.addEventListener('click',e=>{const li=e.target.closest?.('.cbx-pop li');if(li)cbPick(+li.dataset.i)});
+document.addEventListener('keydown',e=>{
+ if(e.target.id!=='sq'||e.target.hasAttribute('list')||e.isComposing)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!CB.el)return cbShow(e.target);const n=CB.hit.length;if(n){CB.on=e.key==='ArrowDown'?(CB.on+1)%n:(CB.on<=0?n:CB.on)-1;cbMark()}}
+ else if(e.key==='Enter'&&CB.el&&CB.on>=0){e.preventDefault();cbPick(CB.on)}
+ else if(e.key==='Escape'&&CB.el){e.preventDefault();e.stopPropagation();cbHide()}
+},true);
 
 /* Holding structure transcribed from the Ahdaf chart (مدیریت امور مجامع، ۱۴۰۴/۰۵/۲۱).
    [name, ownership, status, children]  a=active  s=shell  i=inactive  g=group */
@@ -5196,6 +5321,81 @@ function V_terms() {
 }
 
 const account = () => U() || EX() || ST();
+/* ---------- profile picture ----------
+   The server keeps a small square JPEG per account and gives its random key as `av`. The page file without a server
+   keeps the picture itself in the record. Without a picture the circle shows the first letter of the name. */
+const avURL=k=>!k?'':/^data:image\/jpeg;base64,/.test(k)?k:R4&&/^[a-f0-9]{32}$/.test(k)?R4+'/avatar/'+k:'';
+const myFace=()=>account()||{name:'نواکو',av:DB.adminAv};
+function avHTML(x,cls=''){const u=avURL(x?.av);return '<span class="av'+(cls?' '+cls:'')+'" aria-hidden="true"><b>'+esc([...String(x?.name||'ن').trim()][0]||'ن')+'</b>'+(u?'<img src="'+esc(u)+'" alt="" decoding="async">':'')+'</span>'}
+let avQuiet=0,avDraft=''; // avDraft: chosen while signing up, sent right after the account exists
+// head: the lines beside the picture; the account card puts the name and role there.
+function avPicker(x,{who='',draft=false,head=''}={}){
+ const face=draft?{name:x?.name||'',av:avDraft}:x;
+ return '<div class="avp" data-avp'+(who?' data-who="'+esc(who)+'"':'')+(draft?' data-draft':'')+'>'+avHTML(face,'xl')+'<div>'+(head||'<b>تصویر پروفایل'+(draft?' (اختیاری)':'')+'</b><small>لوگوی شرکت یا عکس شخصی</small>')+'<div class="avp-b">'+avButtons(face)+'</div></div></div>';
+}
+function avButtons(face){const has=!!avURL(face?.av);return '<label class="gh sm"><input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" data-avf>'+(has?'تغییر تصویر':'انتخاب تصویر')+'</label>'+(has?'<button type="button" class="gh sm" data-a="avdel" aria-label="حذف تصویر">حذف</button>':'')}
+async function avSave(url,who){ // url '' removes the picture
+ const self=!who||who===ME,query=self?'':'?for='+encodeURIComponent(who);
+ if(R4){
+  avQuiet=Date.now()+4000; // the server also tells this browser about its own change; that needs no second notice
+  if(url){const body=new FormData();body.append('file',new Blob([Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/jpeg'}),'avatar.jpg');await r4Request('/avatar'+query,{method:'POST',body})}
+  else await r4Request('/avatar'+query,{method:'DELETE'});
+  await r4Refresh({silent:true});
+ }else{
+  const x=self?account():[...DB.users,...DB.staff,...DB.experts].find(a=>a.id===who);
+  if(x)x.av=url;else DB.adminAv=url;
+  save();
+ }
+}
+/* Crop dialog: drag to move, slide to zoom. Zoomed out, the whole picture fits on white, so a wide logo is not cut. */
+function avCrop(file){return new Promise(done=>{
+ const img=new Image(),src=URL.createObjectURL(file);
+ img.onerror=()=>{URL.revokeObjectURL(src);toast('این تصویر باز نشد. فایل JPG، PNG یا WebP انتخاب کنید.');done('')};
+ img.onload=()=>{
+  const V=560,OUT=384,W=img.naturalWidth,H=img.naturalHeight,fit=V/Math.max(W,H),cover=V/Math.min(W,H),max=cover*4;
+  let z=cover,x=(V-W*z)/2,y=(V-H*z)/2,drag=null,out='';
+  const d=document.createElement('dialog');d.className='avd';d.setAttribute('aria-labelledby','avd-t');
+  d.innerHTML='<h2 id="avd-t">تنظیم تصویر</h2><div class="avd-s"><canvas width="'+V+'" height="'+V+'" tabindex="0" role="img" aria-label="پیش‌نمایش تصویر. با کلیدهای جهت جابه‌جا کنید."></canvas></div><label class="avd-z"><span>بزرگ‌نمایی</span><input type="range" min="0" max="100" step="1"></label><div class="bar"><button type="button" class="cta" data-ok>ذخیره تصویر</button><button type="button" class="gh" data-no>انصراف</button></div>';
+  document.body.appendChild(d);
+  const cv=d.querySelector('canvas'),g=cv.getContext('2d'),range=d.querySelector('input');
+  const toV=()=>Math.round(Math.log(z/fit)/Math.log(max/fit)*100),axis=(p,size)=>size<=V?(V-size)/2:Math.min(0,Math.max(V-size,p));
+  const paint=(c,k)=>{c.fillStyle='#fff';c.fillRect(0,0,V*k,V*k);c.imageSmoothingQuality='high';c.drawImage(img,x*k,y*k,W*z*k,H*z*k)};
+  const draw=()=>{x=axis(x,W*z);y=axis(y,H*z);paint(g,1)};
+  const zoom=n=>{n=Math.min(max,Math.max(fit,n));x=V/2-(V/2-x)*n/z;y=V/2-(V/2-y)*n/z;z=n;range.value=toV();draw()};
+  range.value=toV();draw();
+  range.addEventListener('input',()=>zoom(fit*Math.pow(max/fit,range.value/100)));
+  const pts=new Map();
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])});
+  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const k=V/cv.clientWidth,o=[...pts].find(([i])=>i!==e.pointerId)?.[1];
+   if(o){const a=Math.hypot(p[0]-o[0],p[1]-o[1]),b=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(a>0)zoom(z*b/a)}else{x+=(e.clientX-p[0])*k;y+=(e.clientY-p[1])*k;draw()}
+   pts.set(e.pointerId,[e.clientX,e.clientY])});
+  for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>pts.delete(e.pointerId));
+  cv.addEventListener('wheel',e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY/400))},{passive:false});
+  cv.addEventListener('keydown',e=>{const m={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[e.key];if(m){e.preventDefault();x+=m[0];y+=m[1];draw()}});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-no]'))d.close();if(e.target.closest('[data-ok]')){const c=document.createElement('canvas');c.width=c.height=OUT;paint(c.getContext('2d'),OUT/V);out=c.toDataURL('image/jpeg',.88);d.close()}e.stopPropagation()});
+  d.addEventListener('close',()=>{URL.revokeObjectURL(src);d.remove();done(out)});
+  d.showModal();
+ };
+ img.src=src;
+})}
+async function avApply(box,url){
+ const who=box.dataset.who||'',draft=box.hasAttribute('data-draft');
+ if(draft)avDraft=url;
+ else try{await avSave(url,who)}catch(error){return R4?r4Error(error):toast('تصویر ذخیره نشد.')}
+ const x=draft?{name:$('[data-k=name]')?.value||'',av:url}:who&&who!==ME?[...DB.users,...DB.staff,...DB.experts].find(a=>a.id===who):myFace();
+ // Only the pictures change: a form that is open beside the picker keeps what was typed.
+ const swap=(e,f)=>{e.outerHTML=avHTML(f,[...e.classList].filter(c=>c!=='av').join(' '))};
+ const open=document.querySelector('[data-avp]'+(who?'[data-who="'+CSS.escape(who)+'"]':'')); // the page may have been redrawn while saving
+ if(open){swap(open.querySelector('.av'),x);open.querySelector('.avp-b').innerHTML=avButtons(x);open.querySelector('[data-avf]').focus({preventScroll:true})}
+ if(!draft&&(!who||who===ME))document.querySelectorAll('.account-menu .av').forEach(e=>swap(e,x));
+ if(!draft)toast(url?'تصویر پروفایل ذخیره شد':'تصویر پروفایل حذف شد');
+}
+document.addEventListener('change',async e=>{
+ const t=e.target;if(!t.matches?.('[data-avf]'))return;e.stopImmediatePropagation();
+ const f=t.files?.[0],box=t.closest('[data-avp]');t.value='';if(!f||!box)return;
+ if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>20*1024*1024)return toast('فایل JPG، PNG یا WebP تا ۲۰ مگابایت انتخاب کنید.');
+ const url=await avCrop(f);if(url)avApply(box,url);
+},true);
 const isSupport = () => ST()?.kind === 'support';
 const handlesTickets = () => ME==='admin'||isSupport();
 const canRank = () => true; // everyone, signed in or not
@@ -5216,13 +5416,16 @@ function platformHeader() {
  return '<button class="nl'+navOn('inbox')+'" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+'<span class="lb">صندوق پیام</span>'+
   (count ? ' <span class="platform-badge">'+fa(count)+'</span>' : '')+'</button>'+
   (isSupport() ? '' : '<button class="nl sup-btn'+navOn('support')+'" data-a="support">'+ic('headset',20)+'<span>'+(ME==='admin'?'درخواست‌های پشتیبانی':'تماس با پشتیبانی نواکو')+'</span></button>')+
-  '<details class="account-menu"><summary><span class="av" aria-hidden="true">'+esc(([...(account()?.name||'ن')][0]||'ن'))+'</span><span class="nm">'+esc(account()?.name || 'حساب نواکو')+'</span>'+ic('caret-down',16)+'</summary><div>'+
+  '<details class="account-menu"><summary aria-label="'+esc('منوی حساب، '+(account()?.name||'نواکو'))+'">'+avHTML(myFace())+'<span class="nm">'+esc(account()?.name || 'حساب نواکو')+'</span>'+ic('caret-down',16)+'</summary><div>'+
+  '<button class="am-me" data-a="account">'+avHTML(myFace(),'lg')+'<span><b>'+esc(account()?.name||'نواکو')+'</b><small>'+esc(roleName())+(U()?'، '+fa(U().pts||0)+' امتیاز':'')+'</small></span></button>'+
   '<button class="nl" data-a="account">'+ic('user-circle',20)+'<span>پروفایل</span></button>'+
   (U()?'<button class="nl" data-a="home">'+ic('buildings',20)+'<span>خدمات نواکو</span></button>':'')+
   (account() ? '<button class="nl" data-a="accountedit">'+ic('pencil',20)+'<span>ویرایش اطلاعات</span></button><button class="nl" data-a="password">'+ic('gear-six',20)+'<span>تغییر رمز عبور</span></button>' : ME==='admin' ? '<button class="nl" data-a="password">'+ic('gear-six',20)+'<span>تغییر رمز عبور</span></button>' : '')+
   (isSupport()?'':'<button class="nl" data-a="requests">'+ic('list-checks',20)+'<span>سوابق درخواست‌ها</span></button>')+
   '<button class="nl" data-a="inbox">'+ic('bell',20)+'<span>صندوق پیام</span></button>'+
   (canRank()?'<button class="nl" data-a="rank">'+ic('certificate',20)+'<span>رتبه‌بندی</span></button>':'')+
+  '<button class="nl ph" data-a="flow">'+ic('list-checks',20)+'<span>نقشه فرایندها</span></button><button class="nl ph" data-a="uni">'+ic('planet',20)+'<span>جهان نواکو</span></button>'+
+  (isSupport()?'':'<button class="nl ph" data-a="support">'+ic('headset',20)+'<span>پشتیبانی</span></button>')+
   soundButton()+'<hr><button class="nl danger" data-a="out">'+ic('sign-out',20)+'<span>خروج از حساب</span></button></div></details>';
 }
 function V_inbox() {
@@ -5332,15 +5535,15 @@ function V_support() {
    DB.staff.find(s => 's:'+s.id === t.uid);
   const unread = inboxItems().filter(n => n.threadId === t.id && !n.read).length;
   const last=t.messages.at(-1);
-  return '<button class="row" data-a="supportthread" data-i="'+esc(t.id)+'"><span>'+esc(topicLabel(t.topic))+
+  return '<button class="row" data-a="supportthread" data-i="'+esc(t.id)+'">'+(handler?avHTML(sender||{name:'نواکو'}):'')+'<span>'+esc(topicLabel(t.topic))+
    (t.caseId?'، پرونده '+esc(t.caseId):'')+
    (handler ? '، '+esc(sender?.name || (t.uid === 'admin' ? 'نواکو' : t.uid)) : '')+
    '</span>'+(unread ? '<strong>'+fa(unread)+' خوانده‌نشده</strong>' : '')+
    (last?'<small>'+esc(fdt(last.at))+'</small>':'')+'</button>';
  }).join('');
  const conversation = selected ? '<div class="chat">'+selected.messages.map(m =>
-  '<div class="msg '+(m.support?'n':'u')+'">'+esc(m.text)+'<span class="when">'+
-  esc(m.by+'، '+fdt(m.at))+'</span></div>').join('')+'</div>' : '';
+  '<div class="msg-w '+(m.support?'n':'u')+'">'+avHTML({name:m.by,av:selected.faces?.[m.id]})+'<div class="msg '+(m.support?'n':'u')+'">'+esc(m.text)+'<span class="when">'+
+  esc(m.by+'، '+fdt(m.at))+'</span></div></div>').join('')+'</div>' : '';
  const subject = !selected ? '<label for="support-topic">موضوع</label><select id="support-topic">'+
   topics.map(([key,label]) => '<option value="'+key+'"'+(S.topic===key?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'+(S.caseId?'<p class="note">مرتبط با پرونده '+esc(S.caseId)+'</p>':'') : (selected.caseId?'<p class="note">مرتبط با پرونده <button class="gh sm" data-a="case" data-c="'+esc(selected.caseId)+'">'+esc(selected.caseId)+'</button></p>':'');
  const contacts=handler?'':!Object.values(SUPPORT_CONTACT).some(Boolean)?'<p class="note">پیام خود را بنویسید. پاسخ کارشناس نواکو در همین صفحه و صندوق پیام شما می‌آید.</p>':'<dl class="dsheet">'+
@@ -5366,9 +5569,10 @@ function mobileVerified(u){const m=mobileOf(u);return !!m&&(u.vmob?en(u.vmob)===
 function setRow(label,value,action,extra){return '<div class="set-r"><div><small>'+esc(label)+'</small><strong>'+value+'</strong>'+(extra||'')+'</div>'+(action||'')+'</div>'}
 function setBtn(act,label,attrs){return '<button type="button" class="gh sm" data-a="'+act+'"'+(attrs||'')+'>'+esc(label)+'</button>'}
 function setCard(title,body,cls){return '<section class="set-c '+(cls||'')+'"><h3>'+title+'</h3>'+body+'</section>'}
+function roleName(){const u=account();return u?.role?ROLES[u.role]:EX()?'متخصص':ST()?'کارکنان نواکو':'مدیر نواکو'}
 function V_account() {
  const u = account(), me = U(), nm = u?.name || 'نواکو';
- const role = u?.role ? ROLES[u.role] : (EX() ? 'متخصص' : ST() ? 'کارکنان نواکو' : 'مدیر نواکو');
+ const role = roleName();
  const val=(key)=>esc(fa(accountValue(u,key)||''))||'<em>ثبت نشده</em>';
  let cards='';
  if(me){
@@ -5395,7 +5599,7 @@ function V_account() {
   (me&&me.role!=='fac'?'<label class="set-t"><span><b>نمایش نام شرکت در رتبه‌بندی</b><small>اگر خاموش باشد، دیگران به‌جای نام شما «شرکت بدون نام» می‌بینند.</small></span><input type="checkbox" role="switch" data-rankpref '+(me.rankHide?'':'checked')+'></label>':'')+
   '<div class="set-t"><span><b>صدای سایت</b><small>برای همین مرورگر ذخیره می‌شود.</small></span><input type="checkbox" role="switch" aria-label="صدای سایت" data-sndpref '+(SND.on?'checked':'')+'></div>');
  if(u)cards+=setCard('میانبرها','<div class="set-l">'+(isSupport()?'':setBtn('requests','سوابق درخواست‌ها'))+(me?setBtn('points','امتیاز و سطح')+(ACCESS[me.role]?.includes('need')?setBtn('svc','نیازسنجی',' data-s="need"'):'')+setBtn('support','پشتیبانی نواکو'):'')+'</div>');
- return '<section class="dash prof"><h2>حساب و تنظیمات</h2><div class="pcard2"><span class="av" aria-hidden="true">'+esc(String(nm).trim().charAt(0)||'ن')+'</span><div class="pi"><strong>'+esc(nm)+'</strong><span class="pr">'+esc(role)+'</span></div>'+
+ return '<section class="dash prof"><h2>حساب و تنظیمات</h2><div class="pcard2">'+avPicker(myFace(),{head:'<strong>'+esc(nm)+'</strong><span class="pr">'+esc(role)+'</span>'})+
   (me ? '<div class="pu"><small>سطح</small><b>'+esc(lvl(me.pts||0).n)+'، '+fa(me.pts||0)+' امتیاز</b></div>' : '')+'</div><div class="set-g">'+cards+'</div>'+
   (me ? '<details class="psec set-all"><summary>همه اطلاعات ثبت‌شده</summary><div>'+dumpUser(u,true,true)+'</div></details>' : '')+'</section>';
 }
@@ -5427,7 +5631,7 @@ function editableFields(u) {
 }
 function V_accountedit() {
  const u = account();
- return '<section class="box"><h2>ویرایش اطلاعات</h2><div class="g">'+
+ return '<section class="box"><h2>ویرایش اطلاعات</h2>'+avPicker(myFace())+'<div class="g">'+
   editableFields(u).filter(([key])=>key!==(u.role==='fac'?'mob':'liaison_mob')).map(([key,label]) =>
    '<div class="fld"><label for="edit-'+key+'">'+label+'</label><input id="edit-'+key+'" data-edit="'+key+'" value="'+
    esc(accountValue(u,key))+'"></div>'
@@ -5500,7 +5704,7 @@ function header0(){
   (x.termsPending?'':flow)+out+extras+'</nav>'+whoMini(x.name)+'</header>';
  const l=lvl(u.pts||0);
  return '<header><b class="brand" data-a="dash">'+bsw('نواکو')+'</b><nav><button class="pts" type="button" data-a="points" aria-label="امتیاز و سطح"><i></i>'+
-  fa(u.pts||0)+'، '+l.n+'</button><span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
+  '<span>'+fa(u.pts||0)+'<span class="lvn">، '+l.n+'</span></span></button><span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
   '</small></span>'+out+extras+'</nav>'+whoMini(u.name)+'</header>';
 }
 function ring(p,a,b){const C=326.7;return '<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="rf" cx="60" cy="60" r="52" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-p/100)).toFixed(1)+'"/></svg><div><b>'+fa(p)+'٪</b><small>'+a+'</small>'+(b?'<em>'+b+'</em>':'')+'</div></div>'}
@@ -5533,8 +5737,8 @@ function homeFooter(){const d=new Date(),jy=g2j(d.getFullYear(),d.getMonth()+1,d
   '<div class="ft-base"><span>© '+fa(jy)+' نواکو، هلدینگ اهداف</span>'+soundButton()+'</div></footer>'}
 
 function holdingNames(){const out=[];(function w(n,d){if(d>0&&n[2]!=='g'&&!out.includes(n[0]))out.push(n[0]);(n[3]||[]).forEach(k=>w(k,d+1))})(UNI_TREE,0);return out}
-function V_sub(){return '<section class="box"><h2>ورود شرکت تابعه اهداف</h2><p class="note">نام شرکت را انتخاب کنید. کد شرکت یک‌بارمصرف است؛ پس از آن نام کاربری و رمز خودتان را می‌سازید.</p><div class="g"><div class="fld w"><label>جستجوی نام شرکت</label><input id="sq" list="subl" placeholder="مثلاً: پتروشیمی"><datalist id="subl">'+[...new Set([...holdingNames(),...DB.subs.map(s=>s.name)])].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label>کد شرکت</label><input id="sc" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="sp" type="password" dir="ltr"></div></div>'+(TEST_MODE?'<p class="note">نمایشی: کد و رمز شرکت را کارشناس نواکو می‌سازد (مثلاً ۱۰۰۱ / ۱۲۳۴).</p>':'<p class="note">کد و رمز شرکت را کارشناس نواکو در اختیار شما می‌گذارد.</p>')+'<button class="cta" data-a="sublogin">ادامه</button> </section>'}
-function V_reg(){const fid=S.role==='fac'?'regf':'regc';const lock=S.lockKeys||[];return '<section class="box"><h2>'+FORMS[fid].t+(S.role&&S.role!=='fac'?' ('+ROLES[S.role]+')':'')+'</h2><p class="note">'+PW_RULE+'.</p>'+formHTML(fid,S.vals||{},null,{lockKeys:lock})+termsPanel()+'<div class="bar"><button class="cta" data-a="regsend">ادامه و دریافت کد تأیید</button>'+FILL_BTN+'</div></section>'}
+function V_sub(){return '<section class="box"><h2>ورود شرکت تابعه اهداف</h2><p class="note">نام شرکت را انتخاب کنید. کد شرکت یک‌بارمصرف است؛ پس از آن نام کاربری و رمز خودتان را می‌سازید.</p><div class="g"><div class="fld w cbx"><label for="sq">جستجوی نام شرکت</label><input id="sq" list="subl" autocomplete="off" placeholder="مثلاً: پتروشیمی"><datalist id="subl">'+[...new Set([...holdingNames(),...DB.subs.map(s=>s.name)])].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label for="sc">کد شرکت</label><input id="sc" dir="ltr"></div><div class="fld"><label for="sp">رمز شرکت</label><input id="sp" type="password" dir="ltr"></div></div>'+(TEST_MODE?'<p class="note">نمایشی: کد و رمز شرکت را کارشناس نواکو می‌سازد (مثلاً ۱۰۰۱ / ۱۲۳۴).</p>':'<p class="note">کد و رمز شرکت را کارشناس نواکو در اختیار شما می‌گذارد.</p>')+'<button class="cta" data-a="sublogin">ادامه</button> </section>'}
+function V_reg(){const fid=S.role==='fac'?'regf':'regc';const lock=S.lockKeys||[];return '<section class="box"><h2>'+FORMS[fid].t+(S.role&&S.role!=='fac'?' ('+ROLES[S.role]+')':'')+'</h2><p class="note">'+PW_RULE+'.</p>'+avPicker({name:S.vals?.name||''},{draft:true})+formHTML(fid,S.vals||{},null,{lockKeys:lock})+termsPanel()+'<div class="bar"><button class="cta" data-a="regsend">ادامه و دریافت کد تأیید</button>'+FILL_BTN+'</div></section>'}
 // R1 release: no SMS gateway yet, so the codes are shown in a clearly labelled demo-SMS box instead of a fixed 1234.
 const OTP_CODES={};
 function otpDemoBox(rows){return '<div class="demo-sms"><p class="note">پیامک نمایشی: تا اتصال سامانه پیامک، کد ارسالی اینجا نمایش داده می‌شود.</p>'+rows.map(r=>'<div>'+r[1]+': <b dir="ltr">'+fa(OTP_CODES[r[0]]||'')+'</b></div>').join('')+'</div>'}
@@ -5975,7 +6179,7 @@ function V_case(admin){const c=currentCase();if(!c||(admin?!canSee(c.svc):!fbPar
    ?'<section class="box"><p>پرونده به مرحلهٔ «'+esc(c.undoDecision.title)+'» برمی‌گردد.</p><div class="fld"><label for="undo-reason">دلیل بازگردانی</label><textarea id="undo-reason" maxlength="1000" required>'+esc(S.undo.reason)+'</textarea></div><div class="bar"><button class="cta" data-a="undodecision">تأیید بازگردانی</button><button class="gh" data-a="cancelundo">انصراف</button></div></section>'
    :'<button class="gh" data-a="showundo">بازگردانی تصمیم قبلی</button>'
   :'';
- return '<section class="case'+(admin?'':' own')+'"><div class="ch"><div><h2>'+esc(caseTitle(c))+'</h2><small>'+(u?esc(u.name)+'، '+ROLES[u.role]+'، ':'')+'شروع '+esc(fdt(c.at))+(admin&&c.svc==='inv'&&u?'، '+fa(u.pts||0)+' امتیاز، سطح «'+lvl(u.pts||0).n+'»':'')+'</small></div></div>'+roadHTML(c,admin)+'<div class="cg"><div>'+(admin?staffAssignmentCard(c):'')+(admin&&ST()?.kind==='sup'?'<p class="note">'+esc(pubStepTitle(c))+'</p>':actionBox(c,admin))+restore+caseSubmittedViews(c)+(admin&&c.svc==='plans'&&c.d?.p1?'<h3>اطلاعات ارسالی محصول / خدمت</h3><dl class="dsheet">'+reviewedFields('pl1',c.d.p1)+'</dl>':'')+caseDownloads(c,admin)+(admin&&c.cur!=='c9'?callCaseDownloads(c):'')+'</div><aside><h3>'+(admin?'مراحل و سوابق':'سوابق پرونده')+'</h3>'+timeline(c,!!admin)+'</aside></div></section>'}
+ return '<section class="case'+(admin?'':' own')+'"><div class="ch">'+(admin&&u?avHTML(u,'lg'):'')+'<div><h2>'+esc(caseTitle(c))+'</h2><small>'+(u?esc(u.name)+'، '+ROLES[u.role]+'، ':'')+'شروع '+esc(fdt(c.at))+(admin&&c.svc==='inv'&&u?'، '+fa(u.pts||0)+' امتیاز، سطح «'+lvl(u.pts||0).n+'»':'')+'</small></div></div>'+roadHTML(c,admin)+'<div class="cg"><div>'+(admin?staffAssignmentCard(c):'')+(admin&&ST()?.kind==='sup'?'<p class="note">'+esc(pubStepTitle(c))+'</p>':actionBox(c,admin))+restore+caseSubmittedViews(c)+(admin&&c.svc==='plans'&&c.d?.p1?'<h3>اطلاعات ارسالی محصول / خدمت</h3><dl class="dsheet">'+reviewedFields('pl1',c.d.p1)+'</dl>':'')+caseDownloads(c,admin)+(admin&&c.cur!=='c9'?callCaseDownloads(c):'')+'</div><aside><h3>'+(admin?'مراحل و سوابق':'سوابق پرونده')+'</h3>'+timeline(c,!!admin)+'</aside></div></section>'}
 function s2Page(second){
  const section=$('.s2pages');
  if(!section)return;
@@ -6073,7 +6277,7 @@ function exportSheet(){
 }
 function V_dsheet(){const u=DB.users.find(x=>x.id===S.u);if(!u)return '<section class="box"><p>شرکت پیدا نشد.</p></section>';
  const groups={};for(const [k,o] of Object.entries(u.repo||{})){if(isStaffKey(k)||k==='pw')continue;const g=(o&&o.from)||'سایر';(groups[g]=groups[g]||[]).push([k,o])}
- const done=incompleteRepo(u),miss=done.miss,extra=done.extra;let h='<section class="dash"><h2>مشخصات '+esc(u.name)+'</h2><div class="bar sheet-bar"><button class="gh" data-a="exportSheet">دانلود اکسل</button><button class="gh" data-a="printSheet">چاپ / ذخیره PDF</button></div>';
+ const done=incompleteRepo(u),miss=done.miss,extra=done.extra;let h='<section class="dash">'+(ME==='admin'&&u.av?avPicker(u,{who:u.id,head:'<h2>مشخصات '+esc(u.name)+'</h2>'}):'<div class="av-h">'+avHTML(u,'lg')+'<h2>مشخصات '+esc(u.name)+'</h2></div>')+'<div class="bar sheet-bar"><button class="gh" data-a="exportSheet">دانلود اکسل</button><button class="gh" data-a="printSheet">چاپ / ذخیره PDF</button></div>';
  h+='<dl class="dsheet"><div><dt>نام کاربری</dt><dd><bdi>'+esc(u.user||'')+'</bdi></dd></div></dl>';
  const gkeys=Object.keys(groups);if(!gkeys.length&&!miss.length&&!extra.length)h+='<p class="muted">هنوز فیلدی در مخزن نیست.</p>';
  for(const g of gkeys){h+='<h3>'+esc(g)+'</h3><dl class="dsheet">'+groups[g].map(([k,o])=>{const b=blobOf(o.v);return '<div><dt>'+esc(keyLabel(k))+'</dt><dd>'+(b?fileA(b):(Array.isArray(o.v)?profileValue(k,o.v):esc(fa(String(o.v==null?'':o.v)))))+'</dd></div>'}).join('')+'</dl>'}
@@ -6261,7 +6465,7 @@ function staffEditor(staff) {
  const managers=DB.staff.filter(s=>s.id!==staff.id&&s.kind==='unit'&&!s.disabled&&
   Object.values(s.perm||{}).includes('manager')).map(s=>[s.id,s.name]);
  const services=[...new Set([...SVCS,...Object.keys(staff.perm||{})])].filter(s=>Object.hasOwn(SV,s));
- return '<section class="card"><h3>ویرایش حساب کارکنان</h3><div class="g">'+
+ return '<section class="card"><h3>ویرایش حساب کارکنان</h3>'+avPicker(staff,{who:staff.id})+'<div class="g">'+
   '<div class="fld"><label for="staff-edit-name">نام</label><input id="staff-edit-name" maxlength="200" value="'+esc(staff.name)+'"></div>'+
   '<div class="fld"><label for="staff-edit-user">نام کاربری</label><input id="staff-edit-user" maxlength="100" dir="ltr" value="'+esc(staff.user)+'"></div>'+
   '<div class="fld"><label for="staff-edit-role">نقش</label><select id="staff-edit-role">'+choices(roles,staff.kind)+'</select></div></div>'+
@@ -6351,9 +6555,9 @@ function V_admin(){const t=S.t||'q';const tabs=[['q','کارتابل'],['all','�
  if(t==='all')h+=finder('جستجوی شرکت، خدمت یا گام',true)+'<div class="list" data-found>'+(DB.cases.filter(c=>canSee(c.svc)).slice().reverse().map(c=>row(c)).join('')||'<p class="muted">پرونده‌ای نیست.</p>')+'</div>';
  if(t==='calls'&&canSee('call'))h+='<div class="list">'+DB.calls.map(c=>'<div class="row urow"><span>'+esc(c.title)+'، '+esc(fa(c.code))+'</span><em>'+esc(c.who)+'، مهلت '+esc(fa(c.dl))+'، '+fa(DB.cases.filter(x=>x.call===c.id&&callSubmitted(x)).length)+' متقاضی</em><button class="gh" data-a="callzip" data-i="'+esc(c.id)+'">دانلود همه (ZIP)</button></div>').join('')+'</div>'+(canEdit('call')?'<div class="card"><h3>تعریف فراخوان جدید</h3>'+formHTML('call')+'<div class="bar"><button class="cta" data-a="newcall">انتشار فراخوان</button>'+FILL_BTN+'</div></div>':'');
  if(t==='subs')h+='<div class="fld"><label for="subq">جستجوی نام یا کد شرکت</label><input id="subq" type="search" value="'+esc(S.subq||'')+'"></div><div class="list" id="sublist">'+DB.subs.map(subRow).join('')+'</div>'+(ME==='admin'?'<div class="card"><h3>ساخت کد ورود برای شرکت تابعه</h3><div class="g"><div class="fld"><label>نام شرکت</label><input id="snm" list="subl2" placeholder="از فهرست انتخاب کنید"><datalist id="subl2">'+[...new Set([...holdingNames(),...INV_MANDATORY])].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label for="scd">کد</label><input id="scd" dir="ltr" maxlength="80" aria-describedby="sub-code-error"><small id="sub-code-error" class="er" aria-live="polite"></small></div><div class="fld"><label for="spw">رمز شرکت</label><input id="spw" type="password" dir="ltr" autocomplete="new-password"></div></div><div class="mandchk"><label><input type="checkbox" id="sfore"> ثبت درخواست آینده‌پژوهی برای این شرکت الزامی است</label><label><input type="checkbox" id="sinv"> ثبت درخواست سرمایه‌گذاری برای این شرکت الزامی است</label><label><input type="checkbox" id="skbp"> ثبت درخواست دانش‌بنیان برای این شرکت الزامی است</label><label><input type="checkbox" id="stax"> ثبت درخواست اعتبار مالیاتی برای این شرکت الزامی است</label></div><div class="bar"><button class="cta" data-a="newsub">ساخت</button></div></div>':'');
- if(t==='ex')h+='<div class="list">'+(DB.experts.map(x=>'<div class="row"><span>'+esc(x.name)+'</span><em>'+(x.ok?'فعال':'در انتظار')+'</em>'+credentialButton(x,'experts')+'</div>').join('')||'<p class="muted">متخصصی نیست.</p>')+'</div>'+(ME==='admin'?'<div class="card"><h3>'+FORMS.exf.t+'</h3><p class="note">نام کاربری و رمز را به متخصص بدهید. ثبت‌نام عمومی متخصص حذف شده است.</p>'+formHTML('exf')+'<div class="bar"><button class="cta" data-a="expmake">ساخت حساب</button>'+FILL_BTN+'</div></div>':'');
- if(t==='users')h+=finder('جستجوی نام یا نام کاربری')+'<div class="list" data-found>'+(DB.users.map(u=>'<div class="row urow"><span>'+esc(u.name)+'، '+ROLES[u.role]+(u.user?'، ':'')+(u.user?'<bdi>'+esc(u.user)+'</bdi>':'')+'</span><em>'+fa(u.pts||0)+' امتیاز</em><button class="gh sm" data-a="dsheet" data-u="'+u.id+'">مشخصات</button>'+credentialButton(u,'users')+'</div>').join('')||'<p class="muted">کاربری نیست.</p>')+'</div>';
- if(t==='staff'&&ME==='admin'){h+='<div class="staff"><table><tr><th>نام</th><th>نقش</th><th>دسترسی</th></tr>'+DB.staff.map(s=>'<tr><td data-label="نام">'+esc(s.name)+(s.disabled?'، غیرفعال':'')+'</td><td data-label="نقش">'+esc(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':s.kind==='support'?ROLES.support:'کارشناس')+'</td><td data-label="دسترسی">'+SVCS.map(k=>{const p=(s.perm||{})[k];return p?'<span class="lvl '+(p==='expert'?'exp':p==='manager'?'mgr':'obs')+'">'+SV[k].t+'، '+({expert:'کارشناس',manager:'مدیر',observer:'ناظر'}[p]||esc(p))+'</span> ':''}).join('')+(s.disabled?'':credentialButton(s,'staff')+(R4?
+ if(t==='ex')h+='<div class="list">'+(DB.experts.map(x=>'<div class="row">'+avHTML(x)+'<span>'+esc(x.name)+'</span><em>'+(x.ok?'فعال':'در انتظار')+'</em>'+credentialButton(x,'experts')+'</div>').join('')||'<p class="muted">متخصصی نیست.</p>')+'</div>'+(ME==='admin'?'<div class="card"><h3>'+FORMS.exf.t+'</h3><p class="note">نام کاربری و رمز را به متخصص بدهید. ثبت‌نام عمومی متخصص حذف شده است.</p>'+formHTML('exf')+'<div class="bar"><button class="cta" data-a="expmake">ساخت حساب</button>'+FILL_BTN+'</div></div>':'');
+ if(t==='users')h+=finder('جستجوی نام یا نام کاربری')+'<div class="list" data-found>'+(DB.users.map(u=>'<div class="row urow">'+avHTML(u)+'<span>'+esc(u.name)+'، '+ROLES[u.role]+(u.user?'، ':'')+(u.user?'<bdi>'+esc(u.user)+'</bdi>':'')+'</span><em>'+fa(u.pts||0)+' امتیاز</em><button class="gh sm" data-a="dsheet" data-u="'+u.id+'">مشخصات</button>'+credentialButton(u,'users')+'</div>').join('')||'<p class="muted">کاربری نیست.</p>')+'</div>';
+ if(t==='staff'&&ME==='admin'){h+='<div class="staff"><table><tr><th>نام</th><th>نقش</th><th>دسترسی</th></tr>'+DB.staff.map(s=>'<tr><td data-label="نام"><span class="av-n">'+avHTML(s)+'<span>'+esc(s.name)+(s.disabled?'، غیرفعال':'')+'</span></span></td><td data-label="نقش">'+esc(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':s.kind==='support'?ROLES.support:'کارشناس')+'</td><td data-label="دسترسی">'+SVCS.map(k=>{const p=(s.perm||{})[k];return p?'<span class="lvl '+(p==='expert'?'exp':p==='manager'?'mgr':'obs')+'">'+SV[k].t+'، '+({expert:'کارشناس',manager:'مدیر',observer:'ناظر'}[p]||esc(p))+'</span> ':''}).join('')+(s.disabled?'':credentialButton(s,'staff')+(R4?
    ' <button class="gh sm" data-a="staffedit" data-u="'+esc(s.id)+'">ویرایش</button>'+
    ' <button class="gh sm bad" data-a="staffremove" data-u="'+esc(s.id)+'">غیرفعال کردن</button>':''))+'</td></tr>').join('')+'</table></div>';
   const selected=R4&&DB.staff.find(s=>!s.disabled&&s.id===S.staffEdit);
@@ -6449,6 +6653,7 @@ const A={
  mobilesend:()=>{const num=en($('#mob-new')?.value||'').trim(),u=U();if(!/^09\d{9}$/.test(num))return toast('شماره همراه ۱۱ رقمی با ۰۹');if(num===en(mobileOf(u)||'')&&mobileVerified(u))return toast('این شماره همین حالا ثبت است');const code=String(10000+Math.floor(Math.random()*89999));go('mobile',{num,code,demoCodes:[code]})},
  mobilesave:()=>{const u=U();if(!u||en($('#mob-code')?.value||'').trim()!==S.code)return toast('کد تأیید درست نیست');u.reg=u.reg||{};u.reg[u.role==='fac'?'mob':'mob2']=S.num;u.vmob=S.num;for(const k of u.role==='fac'?['mob']:['mob2','liaison_mob'])repoSet(u,k,S.num,'تنظیمات حساب');save();go('account');toast('شماره همراه تأیید و ذخیره شد')},
  rmgo:e=>A[e.dataset.to]?.(e),
+ avdel:e=>{const box=e.closest('[data-avp]');if(box)avApply(box,'')},
  secgo:e=>{const f=document.getElementById('sec-regs2-'+e.dataset.i);if(f)f.scrollIntoView({behavior:R4_REDUCED?'auto':'smooth',block:'start'})},
  skytop:()=>{const t=document.querySelector('.sky[data-sky]:not([hidden])')||$('.frm');if(t)t.scrollIntoView({behavior:R4_REDUCED?'auto':'smooth',block:'start'})},
  rmtoggle:e=>{const n=e.closest('.rm'),on=n.classList.toggle('open');e.setAttribute('aria-expanded',on);e.textContent=on?'بستن گام‌ها':'دیدن همه گام‌ها'},
@@ -6589,7 +6794,7 @@ const A={
  fill:e=>{if(!TEST_MODE)return;const r=e.closest('[data-c]')||e.closest('.act')||e.closest('.card')||e.closest('section');const f=r&&r.querySelector('.frm');if(f){sample(f);bindSelFull(f);refreshCommitment()}},
  regsend:()=>{const v=check($('.frm'));if(!v)return;if(!termsAccepted())return toast('قوانین و مقررات را مطالعه و بپذیرید');if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');S.vals=v;S.termsChecked=true; const terms=termsReceipt();if(!TEST_MODE)OTP_CODES.o1=String(10000+Math.floor(Math.random()*90000));const otpSms=sendSms(null,'کد تأیید ثبت‌نام',TEST_MODE?'کد تأیید نسخه نمایشی':'کد تأیید ارسال شد',{mobile:S.role==='fac'?[v.mob]:[v.mob2].filter(Boolean)});save();go('otp',{role:S.role,vals:v,terms,otpSms:otpSms.id,cap:String(Math.floor(10000+Math.random()*89999)),subCode:S.subCode,lockKeys:S.lockKeys})},
  otpok:()=>{if(en($('#o1').value)!==(TEST_MODE?'1234':OTP_CODES.o1))return toast(TEST_MODE?'کد تأیید اشتباه است (نمایشی: ۱۲۳۴)':'کد تأیید اشتباه است');if(en($('#oc').value)!==String(S.cap))return toast('کپچا اشتباه است');
-  const v=S.vals;if(!S.terms)return go('reg',{role:S.role,vals:v,subCode:S.subCode,lockKeys:S.lockKeys});if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');if(S.subCode&&DB.subs.find(s=>s.code===S.subCode)?.used)return toast('این کد یک‌بارمصرف قبلاً استفاده شده است');const u={id:id('u'),role:S.role,name:v.name,user:v.user,pw:v.pw,reg:v,vmob:S.role==='fac'?v.mob:v.mob2,pts:0,prof:{},repo:{},terms:S.terms};DB.users.push(u);remember(u,v,'ثبت‌نام',true);setMe(u.id);pts(u,20,'ثبت‌نام');
+  const v=S.vals;if(!S.terms)return go('reg',{role:S.role,vals:v,subCode:S.subCode,lockKeys:S.lockKeys});if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');if(S.subCode&&DB.subs.find(s=>s.code===S.subCode)?.used)return toast('این کد یک‌بارمصرف قبلاً استفاده شده است');const u={id:id('u'),role:S.role,name:v.name,user:v.user,pw:v.pw,reg:v,vmob:S.role==='fac'?v.mob:v.mob2,pts:0,prof:{},repo:{},terms:S.terms};if(avDraft){u.av=avDraft;avDraft=''}DB.users.push(u);remember(u,v,'ثبت‌نام',true);setMe(u.id);pts(u,20,'ثبت‌نام');
   if(S.subCode){const s=DB.subs.find(x=>x.code===S.subCode);if(s){s.used=1;s.uid=u.id;if(s.fore||s.inv||s.kbp||s.tax)u.mand={fore:s.fore?1:0,inv:s.inv?1:0,kbp:s.kbp?1:0,tax:s.tax?1:0}}}const otpSms=DB.sms.find(m=>m.id===S.otpSms);if(otpSms){otpSms.uid=u.id;inboxFromSms(otpSms)}notify(u.id,'ثبت‌نام','حساب شما ساخته شد.',undefined,'account');save();go('dash')},
  sublogin:()=>{const s=DB.subs.find(x=>x.name===$('#sq').value.trim());if(!s)return toast(holdingNames().includes($('#sq').value.trim())?'برای این شرکت هنوز کد ورود صادر نشده؛ با کارشناس نواکو تماس بگیرید':'شرکت پیدا نشد؛ از فهرست انتخاب کنید');if(en($('#sc').value)!==s.code||en($('#sp').value)!==s.pw)return toast('کد یا رمز شرکت اشتباه است');if(s.used)return toast('این کد یک‌بارمصرف است و قبلاً استفاده شده. با نام کاربری وارد شوید.');go('reg',{role:'sub',subCode:s.code,vals:{name:s.name},lockKeys:['name']})},
  forgot:()=>go('forgot',{forgotSent:0,mockCode:''}),
@@ -6805,13 +7010,13 @@ const r4Message={
  file_too_large:'حجم فایل بیش از حد مجاز است.',
  upload_quota_exceeded:'سهمیه بارگذاری این حساب پر شده است.',
  file_required:'فایلی انتخاب نشده است.',
- empty_form:'هنوز به هیچ سؤالی پاسخ نداده‌اید.', incomplete_table_row:'یکی از ردیف‌های جدول نیمه‌کاره است. همه ستون‌های لازم آن ردیف را پر کنید.', appeal_not_eligible:'درخواست تجدید نظر فقط پس از ثبت نتیجه «عدم تایید» و یک‌بار ممکن است.', invalid_mobile:'شماره همراه ۱۱ رقمی با ۰۹ وارد کنید', same_mobile:'این شماره همین حالا ثبت است', investment_locked:'سرمایه‌گذاری بعد از تکمیل و ارسال «اعتبار مالیاتی» و «مسیر دانش‌بنیان شدن» باز می‌شود.', identity_locked:'هویت شرکت از حساب کاربری خوانده می‌شود و قابل جایگزینی نیست.', form_required:'ارسال انجام نشد. پاسخ‌های این مرحله کامل نیست و پرونده در همان مرحله مانده است.', required_form_field:'فیلدهای الزامی را تکمیل کنید', invalid_option:'گزینه انتخاب‌شده در فهرست مجاز نیست',
+ avatar_invalid:'این تصویر ذخیره نشد. تصویر دیگری انتخاب کنید.', empty_form:'هنوز به هیچ سؤالی پاسخ نداده‌اید.', incomplete_table_row:'یکی از ردیف‌های جدول نیمه‌کاره است. همه ستون‌های لازم آن ردیف را پر کنید.', appeal_not_eligible:'درخواست تجدید نظر فقط پس از ثبت نتیجه «عدم تایید» و یک‌بار ممکن است.', invalid_mobile:'شماره همراه ۱۱ رقمی با ۰۹ وارد کنید', same_mobile:'این شماره همین حالا ثبت است', investment_locked:'سرمایه‌گذاری بعد از تکمیل و ارسال «اعتبار مالیاتی» و «مسیر دانش‌بنیان شدن» باز می‌شود.', identity_locked:'هویت شرکت از حساب کاربری خوانده می‌شود و قابل جایگزینی نیست.', form_required:'ارسال انجام نشد. پاسخ‌های این مرحله کامل نیست و پرونده در همان مرحله مانده است.', required_form_field:'فیلدهای الزامی را تکمیل کنید', invalid_option:'گزینه انتخاب‌شده در فهرست مجاز نیست',
  missing_answer:'یکی از پاسخ‌های الزامی اطلاعات شرکت خالی است.', missing_conditional_answer:'پاسخ وابسته به سؤال قبلی را کامل کنید.', missing_file:'یکی از فایل‌های الزامی بارگذاری نشده است.', financial_pdf_or_zip:'فایل باید PDF یا ZIP باشد',
  service_unavailable:'این خدمت برای حساب شما در دسترس نیست', approval_required:'ثبت درخواست پس از تأیید اطلاعات اولیه شرکت توسط نواکو امکان‌پذیر است', profile_required:'ابتدا اطلاعات شرکت را تکمیل کنید'
 };
 async function r4Request(route,{method='GET',body}={}){
  const multipart=body instanceof FormData;
- const headers=method==='GET'?{}:{'X-Novaco':'1',...(multipart?{}:{'Content-Type':'application/json'})};
+ const headers=method==='GET'?{}:{'X-Novaco':'1',...(multipart||body===undefined?{}:{'Content-Type':'application/json'})};
  let response;
  busyStart();
  try {
@@ -6836,7 +7041,7 @@ function r4Changes(base,current){
   for(const row of r4Rows(current,collection)){
    const before=old.get(row.id);
    if(!before&&['plans','inbox','users','staff','experts'].includes(collection))continue;
-   const data=Object.fromEntries(Object.entries(row).filter(([key,value])=>!['version','id','pts','plog','mand','vmob','ptsBy','won','handler'].includes(key)&&!equalDB(before?.[key],value)));
+   const data=Object.fromEntries(Object.entries(row).filter(([key,value])=>!['version','id','av','faces','pts','plog','mand','vmob','ptsBy','won','handler'].includes(key)&&!equalDB(before?.[key],value)));
    if(collection==='users'&&before&&before.id!==ME) {
     for(const key of Object.keys(data))if(!['ast','fst','anote','fnote'].includes(key))delete data[key];
    }
@@ -7013,7 +7218,7 @@ async function r4SessionStart(identity,{restore=false}={}){
  if(identity&&!identity.forceChange){
   r4Stream=new EventSource(R4+'/events');
   r4Stream.addEventListener('records',event=>{
-   if(generation===r4Session)r4Refresh({silent:JSON.parse(event.data).every(item=>item.collection==='draft')});
+   if(generation===r4Session)r4Refresh({silent:JSON.parse(event.data).every(item=>item.collection==='draft'||item.collection==='accounts'&&Date.now()<avQuiet)});
   });
   r4Stream.onopen=()=>{if(generation===r4Session)r4Refresh()};
   r4Stream.onerror=()=>{if(generation===r4Session)r4Refresh()};
@@ -7112,7 +7317,10 @@ function r4WireActions(){
     role:S.role,codes:[en($('#o1').value)],captcha:en($('#oc').value),challenge:S.challenge,termsAccepted:true,
     subCode:S.role==='sub'?r4Subsidiary?.code:undefined,subPassword:S.role==='sub'?r4Subsidiary?.password:undefined}});
    r4Subsidiary=null;routeStates.clear();
+   const face=avDraft;avDraft='';
    await r4SessionStart(account);
+   // The account exists now, so a picture that did not arrive only needs another try from the profile page.
+   if(face)try{await avSave(face);render()}catch(error){toast('حساب ساخته شد، ولی تصویر ذخیره نشد. آن را از «حساب و تنظیمات» بگذارید.')}
   },
   mobilesend:async()=>{
    const num=en($('#mob-new')?.value||'').trim();

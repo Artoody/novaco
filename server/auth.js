@@ -364,4 +364,4 @@ function required(request,allowChange=false) {
   check(allowChange||!request.account.force_change,403,'password_change_required');
   return request.account;
 }
-module.exports = {auth,required,browserId,getAccount,addAccount,accountForSession,identity,passwordHash,username,audit,goodText};
+module.exports = {auth,required,browserId,getAccount,addAccount,accountForSession,identity,passwordHash,username,audit,goodText,rate};

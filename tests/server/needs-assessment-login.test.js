@@ -103,7 +103,7 @@ test('needs assessment survives login and keeps the existing gates', async (t) =
  assert.equal(await needCount(), 1);
 
  await page.locator('.account-menu summary').click();
- await page.locator('.account-menu [data-a=account]').click();
+ await page.locator('.account-menu .nl[data-a=account]').click();
  await page.waitForFunction(() => S.v === 'account');
  await page.locator('[data-a=svc][data-s=need]').click();
  await page.waitForFunction(id => currentCase()?.id === id, caseId);

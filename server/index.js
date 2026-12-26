@@ -8,6 +8,7 @@ const {open,check,HttpError,encode}=require('./db');
 const {auth,required,accountForSession,audit,passwordHash,addAccount}=require('./auth');
 const {records,canSeeEvent}=require('./records');
 const {files}=require('./files');
+const {avatars}=require('./avatars');
 const {jobs}=require('./jobs');
 const sms=require('./sms');
 
@@ -45,6 +46,7 @@ async function createApp(options={}) {
   auth(app,{db,env,clock,transport,broadcast});
   records(app,{db,broadcast,taxAssetsDir:env.TAX_ASSETS_DIR||path.join(__dirname,'..','assets')});
   await files(app,{db,directory,clock});
+  avatars(app,{db,clock,broadcast});
   app.get('/api/events',(request,reply)=>{
     required(request);
     check(clients.size<300,503,'stream_limit');

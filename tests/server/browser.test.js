@@ -34,7 +34,8 @@ test('the admin panel lists and answers company tickets even without a separate 
   await company.locator('#lp').fill('novaco-demo-2026');
   await company.locator('[data-a=dologin]').click();
   await company.waitForFunction(()=>r4Identity?.id==='u-demo-sub');
-  await company.locator('header [data-a=support]').first().click();
+  await company.locator('.account-menu summary').click();
+  await company.locator('.account-menu [data-a=support]').click();
   await company.locator('#support-topic').selectOption('fore');
   await company.locator('#support-message').fill('درخواست آزمایشی اصلاح پرونده');
   await company.locator('[data-a=supportsend]').click();

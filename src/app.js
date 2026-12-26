@@ -1192,6 +1192,81 @@ function V_terms() {
 }
 
 const account = () => U() || EX() || ST();
+/* ---------- profile picture ----------
+   The server keeps a small square JPEG per account and gives its random key as `av`. The page file without a server
+   keeps the picture itself in the record. Without a picture the circle shows the first letter of the name. */
+const avURL=k=>!k?'':/^data:image\/jpeg;base64,/.test(k)?k:R4&&/^[a-f0-9]{32}$/.test(k)?R4+'/avatar/'+k:'';
+const myFace=()=>account()||{name:'نواکو',av:DB.adminAv};
+function avHTML(x,cls=''){const u=avURL(x?.av);return '<span class="av'+(cls?' '+cls:'')+'" aria-hidden="true"><b>'+esc([...String(x?.name||'ن').trim()][0]||'ن')+'</b>'+(u?'<img src="'+esc(u)+'" alt="" decoding="async">':'')+'</span>'}
+let avQuiet=0,avDraft=''; // avDraft: chosen while signing up, sent right after the account exists
+// head: the lines beside the picture; the account card puts the name and role there.
+function avPicker(x,{who='',draft=false,head=''}={}){
+ const face=draft?{name:x?.name||'',av:avDraft}:x;
+ return '<div class="avp" data-avp'+(who?' data-who="'+esc(who)+'"':'')+(draft?' data-draft':'')+'>'+avHTML(face,'xl')+'<div>'+(head||'<b>تصویر پروفایل'+(draft?' (اختیاری)':'')+'</b><small>لوگوی شرکت یا عکس شخصی</small>')+'<div class="avp-b">'+avButtons(face)+'</div></div></div>';
+}
+function avButtons(face){const has=!!avURL(face?.av);return '<label class="gh sm"><input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" data-avf>'+(has?'تغییر تصویر':'انتخاب تصویر')+'</label>'+(has?'<button type="button" class="gh sm" data-a="avdel" aria-label="حذف تصویر">حذف</button>':'')}
+async function avSave(url,who){ // url '' removes the picture
+ const self=!who||who===ME,query=self?'':'?for='+encodeURIComponent(who);
+ if(R4){
+  avQuiet=Date.now()+4000; // the server also tells this browser about its own change; that needs no second notice
+  if(url){const body=new FormData();body.append('file',new Blob([Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/jpeg'}),'avatar.jpg');await r4Request('/avatar'+query,{method:'POST',body})}
+  else await r4Request('/avatar'+query,{method:'DELETE'});
+  await r4Refresh({silent:true});
+ }else{
+  const x=self?account():[...DB.users,...DB.staff,...DB.experts].find(a=>a.id===who);
+  if(x)x.av=url;else DB.adminAv=url;
+  save();
+ }
+}
+/* Crop dialog: drag to move, slide to zoom. Zoomed out, the whole picture fits on white, so a wide logo is not cut. */
+function avCrop(file){return new Promise(done=>{
+ const img=new Image(),src=URL.createObjectURL(file);
+ img.onerror=()=>{URL.revokeObjectURL(src);toast('این تصویر باز نشد. فایل JPG، PNG یا WebP انتخاب کنید.');done('')};
+ img.onload=()=>{
+  const V=560,OUT=384,W=img.naturalWidth,H=img.naturalHeight,fit=V/Math.max(W,H),cover=V/Math.min(W,H),max=cover*4;
+  let z=cover,x=(V-W*z)/2,y=(V-H*z)/2,drag=null,out='';
+  const d=document.createElement('dialog');d.className='avd';d.setAttribute('aria-labelledby','avd-t');
+  d.innerHTML='<h2 id="avd-t">تنظیم تصویر</h2><div class="avd-s"><canvas width="'+V+'" height="'+V+'" tabindex="0" role="img" aria-label="پیش‌نمایش تصویر. با کلیدهای جهت جابه‌جا کنید."></canvas></div><label class="avd-z"><span>بزرگ‌نمایی</span><input type="range" min="0" max="100" step="1"></label><div class="bar"><button type="button" class="cta" data-ok>ذخیره تصویر</button><button type="button" class="gh" data-no>انصراف</button></div>';
+  document.body.appendChild(d);
+  const cv=d.querySelector('canvas'),g=cv.getContext('2d'),range=d.querySelector('input');
+  const toV=()=>Math.round(Math.log(z/fit)/Math.log(max/fit)*100),axis=(p,size)=>size<=V?(V-size)/2:Math.min(0,Math.max(V-size,p));
+  const paint=(c,k)=>{c.fillStyle='#fff';c.fillRect(0,0,V*k,V*k);c.imageSmoothingQuality='high';c.drawImage(img,x*k,y*k,W*z*k,H*z*k)};
+  const draw=()=>{x=axis(x,W*z);y=axis(y,H*z);paint(g,1)};
+  const zoom=n=>{n=Math.min(max,Math.max(fit,n));x=V/2-(V/2-x)*n/z;y=V/2-(V/2-y)*n/z;z=n;range.value=toV();draw()};
+  range.value=toV();draw();
+  range.addEventListener('input',()=>zoom(fit*Math.pow(max/fit,range.value/100)));
+  const pts=new Map();
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])});
+  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const k=V/cv.clientWidth,o=[...pts].find(([i])=>i!==e.pointerId)?.[1];
+   if(o){const a=Math.hypot(p[0]-o[0],p[1]-o[1]),b=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(a>0)zoom(z*b/a)}else{x+=(e.clientX-p[0])*k;y+=(e.clientY-p[1])*k;draw()}
+   pts.set(e.pointerId,[e.clientX,e.clientY])});
+  for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>pts.delete(e.pointerId));
+  cv.addEventListener('wheel',e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY/400))},{passive:false});
+  cv.addEventListener('keydown',e=>{const m={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[e.key];if(m){e.preventDefault();x+=m[0];y+=m[1];draw()}});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-no]'))d.close();if(e.target.closest('[data-ok]')){const c=document.createElement('canvas');c.width=c.height=OUT;paint(c.getContext('2d'),OUT/V);out=c.toDataURL('image/jpeg',.88);d.close()}e.stopPropagation()});
+  d.addEventListener('close',()=>{URL.revokeObjectURL(src);d.remove();done(out)});
+  d.showModal();
+ };
+ img.src=src;
+})}
+async function avApply(box,url){
+ const who=box.dataset.who||'',draft=box.hasAttribute('data-draft');
+ if(draft)avDraft=url;
+ else try{await avSave(url,who)}catch(error){return R4?r4Error(error):toast('تصویر ذخیره نشد.')}
+ const x=draft?{name:$('[data-k=name]')?.value||'',av:url}:who&&who!==ME?[...DB.users,...DB.staff,...DB.experts].find(a=>a.id===who):myFace();
+ // Only the pictures change: a form that is open beside the picker keeps what was typed.
+ const swap=(e,f)=>{e.outerHTML=avHTML(f,[...e.classList].filter(c=>c!=='av').join(' '))};
+ const open=document.querySelector('[data-avp]'+(who?'[data-who="'+CSS.escape(who)+'"]':'')); // the page may have been redrawn while saving
+ if(open){swap(open.querySelector('.av'),x);open.querySelector('.avp-b').innerHTML=avButtons(x);open.querySelector('[data-avf]').focus({preventScroll:true})}
+ if(!draft&&(!who||who===ME))document.querySelectorAll('.account-menu .av').forEach(e=>swap(e,x));
+ if(!draft)toast(url?'تصویر پروفایل ذخیره شد':'تصویر پروفایل حذف شد');
+}
+document.addEventListener('change',async e=>{
+ const t=e.target;if(!t.matches?.('[data-avf]'))return;e.stopImmediatePropagation();
+ const f=t.files?.[0],box=t.closest('[data-avp]');t.value='';if(!f||!box)return;
+ if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>20*1024*1024)return toast('فایل JPG، PNG یا WebP تا ۲۰ مگابایت انتخاب کنید.');
+ const url=await avCrop(f);if(url)avApply(box,url);
+},true);
 const isSupport = () => ST()?.kind === 'support';
 const handlesTickets = () => ME==='admin'||isSupport();
 const canRank = () => true; // everyone, signed in or not
@@ -1212,13 +1287,16 @@ function platformHeader() {
  return '<button class="nl'+navOn('inbox')+'" data-a="inbox" aria-label="صندوق پیام">'+ic('bell',20)+'<span class="lb">صندوق پیام</span>'+
   (count ? ' <span class="platform-badge">'+fa(count)+'</span>' : '')+'</button>'+
   (isSupport() ? '' : '<button class="nl sup-btn'+navOn('support')+'" data-a="support">'+ic('headset',20)+'<span>'+(ME==='admin'?'درخواست‌های پشتیبانی':'تماس با پشتیبانی نواکو')+'</span></button>')+
-  '<details class="account-menu"><summary><span class="av" aria-hidden="true">'+esc(([...(account()?.name||'ن')][0]||'ن'))+'</span><span class="nm">'+esc(account()?.name || 'حساب نواکو')+'</span>'+ic('caret-down',16)+'</summary><div>'+
+  '<details class="account-menu"><summary aria-label="'+esc('منوی حساب، '+(account()?.name||'نواکو'))+'">'+avHTML(myFace())+'<span class="nm">'+esc(account()?.name || 'حساب نواکو')+'</span>'+ic('caret-down',16)+'</summary><div>'+
+  '<button class="am-me" data-a="account">'+avHTML(myFace(),'lg')+'<span><b>'+esc(account()?.name||'نواکو')+'</b><small>'+esc(roleName())+(U()?'، '+fa(U().pts||0)+' امتیاز':'')+'</small></span></button>'+
   '<button class="nl" data-a="account">'+ic('user-circle',20)+'<span>پروفایل</span></button>'+
   (U()?'<button class="nl" data-a="home">'+ic('buildings',20)+'<span>خدمات نواکو</span></button>':'')+
   (account() ? '<button class="nl" data-a="accountedit">'+ic('pencil',20)+'<span>ویرایش اطلاعات</span></button><button class="nl" data-a="password">'+ic('gear-six',20)+'<span>تغییر رمز عبور</span></button>' : ME==='admin' ? '<button class="nl" data-a="password">'+ic('gear-six',20)+'<span>تغییر رمز عبور</span></button>' : '')+
   (isSupport()?'':'<button class="nl" data-a="requests">'+ic('list-checks',20)+'<span>سوابق درخواست‌ها</span></button>')+
   '<button class="nl" data-a="inbox">'+ic('bell',20)+'<span>صندوق پیام</span></button>'+
   (canRank()?'<button class="nl" data-a="rank">'+ic('certificate',20)+'<span>رتبه‌بندی</span></button>':'')+
+  '<button class="nl ph" data-a="flow">'+ic('list-checks',20)+'<span>نقشه فرایندها</span></button><button class="nl ph" data-a="uni">'+ic('planet',20)+'<span>جهان نواکو</span></button>'+
+  (isSupport()?'':'<button class="nl ph" data-a="support">'+ic('headset',20)+'<span>پشتیبانی</span></button>')+
   soundButton()+'<hr><button class="nl danger" data-a="out">'+ic('sign-out',20)+'<span>خروج از حساب</span></button></div></details>';
 }
 function V_inbox() {
@@ -1328,15 +1406,15 @@ function V_support() {
    DB.staff.find(s => 's:'+s.id === t.uid);
   const unread = inboxItems().filter(n => n.threadId === t.id && !n.read).length;
   const last=t.messages.at(-1);
-  return '<button class="row" data-a="supportthread" data-i="'+esc(t.id)+'"><span>'+esc(topicLabel(t.topic))+
+  return '<button class="row" data-a="supportthread" data-i="'+esc(t.id)+'">'+(handler?avHTML(sender||{name:'نواکو'}):'')+'<span>'+esc(topicLabel(t.topic))+
    (t.caseId?'، پرونده '+esc(t.caseId):'')+
    (handler ? '، '+esc(sender?.name || (t.uid === 'admin' ? 'نواکو' : t.uid)) : '')+
    '</span>'+(unread ? '<strong>'+fa(unread)+' خوانده‌نشده</strong>' : '')+
    (last?'<small>'+esc(fdt(last.at))+'</small>':'')+'</button>';
  }).join('');
  const conversation = selected ? '<div class="chat">'+selected.messages.map(m =>
-  '<div class="msg '+(m.support?'n':'u')+'">'+esc(m.text)+'<span class="when">'+
-  esc(m.by+'، '+fdt(m.at))+'</span></div>').join('')+'</div>' : '';
+  '<div class="msg-w '+(m.support?'n':'u')+'">'+avHTML({name:m.by,av:selected.faces?.[m.id]})+'<div class="msg '+(m.support?'n':'u')+'">'+esc(m.text)+'<span class="when">'+
+  esc(m.by+'، '+fdt(m.at))+'</span></div></div>').join('')+'</div>' : '';
  const subject = !selected ? '<label for="support-topic">موضوع</label><select id="support-topic">'+
   topics.map(([key,label]) => '<option value="'+key+'"'+(S.topic===key?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'+(S.caseId?'<p class="note">مرتبط با پرونده '+esc(S.caseId)+'</p>':'') : (selected.caseId?'<p class="note">مرتبط با پرونده <button class="gh sm" data-a="case" data-c="'+esc(selected.caseId)+'">'+esc(selected.caseId)+'</button></p>':'');
  const contacts=handler?'':!Object.values(SUPPORT_CONTACT).some(Boolean)?'<p class="note">پیام خود را بنویسید. پاسخ کارشناس نواکو در همین صفحه و صندوق پیام شما می‌آید.</p>':'<dl class="dsheet">'+
@@ -1362,9 +1440,10 @@ function mobileVerified(u){const m=mobileOf(u);return !!m&&(u.vmob?en(u.vmob)===
 function setRow(label,value,action,extra){return '<div class="set-r"><div><small>'+esc(label)+'</small><strong>'+value+'</strong>'+(extra||'')+'</div>'+(action||'')+'</div>'}
 function setBtn(act,label,attrs){return '<button type="button" class="gh sm" data-a="'+act+'"'+(attrs||'')+'>'+esc(label)+'</button>'}
 function setCard(title,body,cls){return '<section class="set-c '+(cls||'')+'"><h3>'+title+'</h3>'+body+'</section>'}
+function roleName(){const u=account();return u?.role?ROLES[u.role]:EX()?'متخصص':ST()?'کارکنان نواکو':'مدیر نواکو'}
 function V_account() {
  const u = account(), me = U(), nm = u?.name || 'نواکو';
- const role = u?.role ? ROLES[u.role] : (EX() ? 'متخصص' : ST() ? 'کارکنان نواکو' : 'مدیر نواکو');
+ const role = roleName();
  const val=(key)=>esc(fa(accountValue(u,key)||''))||'<em>ثبت نشده</em>';
  let cards='';
  if(me){
@@ -1391,7 +1470,7 @@ function V_account() {
   (me&&me.role!=='fac'?'<label class="set-t"><span><b>نمایش نام شرکت در رتبه‌بندی</b><small>اگر خاموش باشد، دیگران به‌جای نام شما «شرکت بدون نام» می‌بینند.</small></span><input type="checkbox" role="switch" data-rankpref '+(me.rankHide?'':'checked')+'></label>':'')+
   '<div class="set-t"><span><b>صدای سایت</b><small>برای همین مرورگر ذخیره می‌شود.</small></span><input type="checkbox" role="switch" aria-label="صدای سایت" data-sndpref '+(SND.on?'checked':'')+'></div>');
  if(u)cards+=setCard('میانبرها','<div class="set-l">'+(isSupport()?'':setBtn('requests','سوابق درخواست‌ها'))+(me?setBtn('points','امتیاز و سطح')+(ACCESS[me.role]?.includes('need')?setBtn('svc','نیازسنجی',' data-s="need"'):'')+setBtn('support','پشتیبانی نواکو'):'')+'</div>');
- return '<section class="dash prof"><h2>حساب و تنظیمات</h2><div class="pcard2"><span class="av" aria-hidden="true">'+esc(String(nm).trim().charAt(0)||'ن')+'</span><div class="pi"><strong>'+esc(nm)+'</strong><span class="pr">'+esc(role)+'</span></div>'+
+ return '<section class="dash prof"><h2>حساب و تنظیمات</h2><div class="pcard2">'+avPicker(myFace(),{head:'<strong>'+esc(nm)+'</strong><span class="pr">'+esc(role)+'</span>'})+
   (me ? '<div class="pu"><small>سطح</small><b>'+esc(lvl(me.pts||0).n)+'، '+fa(me.pts||0)+' امتیاز</b></div>' : '')+'</div><div class="set-g">'+cards+'</div>'+
   (me ? '<details class="psec set-all"><summary>همه اطلاعات ثبت‌شده</summary><div>'+dumpUser(u,true,true)+'</div></details>' : '')+'</section>';
 }
@@ -1423,7 +1502,7 @@ function editableFields(u) {
 }
 function V_accountedit() {
  const u = account();
- return '<section class="box"><h2>ویرایش اطلاعات</h2><div class="g">'+
+ return '<section class="box"><h2>ویرایش اطلاعات</h2>'+avPicker(myFace())+'<div class="g">'+
   editableFields(u).filter(([key])=>key!==(u.role==='fac'?'mob':'liaison_mob')).map(([key,label]) =>
    '<div class="fld"><label for="edit-'+key+'">'+label+'</label><input id="edit-'+key+'" data-edit="'+key+'" value="'+
    esc(accountValue(u,key))+'"></div>'
@@ -1496,7 +1575,7 @@ function header0(){
   (x.termsPending?'':flow)+out+extras+'</nav>'+whoMini(x.name)+'</header>';
  const l=lvl(u.pts||0);
  return '<header><b class="brand" data-a="dash">'+bsw('نواکو')+'</b><nav><button class="pts" type="button" data-a="points" aria-label="امتیاز و سطح"><i></i>'+
-  fa(u.pts||0)+'، '+l.n+'</button><span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
+  '<span>'+fa(u.pts||0)+'<span class="lvn">، '+l.n+'</span></span></button><span class="who-me">'+esc(u.name)+'<small>'+ROLES[u.role]+
   '</small></span>'+out+extras+'</nav>'+whoMini(u.name)+'</header>';
 }
 function ring(p,a,b){const C=326.7;return '<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="rf" cx="60" cy="60" r="52" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-p/100)).toFixed(1)+'"/></svg><div><b>'+fa(p)+'٪</b><small>'+a+'</small>'+(b?'<em>'+b+'</em>':'')+'</div></div>'}
@@ -1529,8 +1608,8 @@ function homeFooter(){const d=new Date(),jy=g2j(d.getFullYear(),d.getMonth()+1,d
   '<div class="ft-base"><span>© '+fa(jy)+' نواکو، هلدینگ اهداف</span>'+soundButton()+'</div></footer>'}
 
 function holdingNames(){const out=[];(function w(n,d){if(d>0&&n[2]!=='g'&&!out.includes(n[0]))out.push(n[0]);(n[3]||[]).forEach(k=>w(k,d+1))})(UNI_TREE,0);return out}
-function V_sub(){return '<section class="box"><h2>ورود شرکت تابعه اهداف</h2><p class="note">نام شرکت را انتخاب کنید. کد شرکت یک‌بارمصرف است؛ پس از آن نام کاربری و رمز خودتان را می‌سازید.</p><div class="g"><div class="fld w"><label>جستجوی نام شرکت</label><input id="sq" list="subl" placeholder="مثلاً: پتروشیمی"><datalist id="subl">'+[...new Set([...holdingNames(),...DB.subs.map(s=>s.name)])].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label>کد شرکت</label><input id="sc" dir="ltr"></div><div class="fld"><label>رمز شرکت</label><input id="sp" type="password" dir="ltr"></div></div>'+(TEST_MODE?'<p class="note">نمایشی: کد و رمز شرکت را کارشناس نواکو می‌سازد (مثلاً ۱۰۰۱ / ۱۲۳۴).</p>':'<p class="note">کد و رمز شرکت را کارشناس نواکو در اختیار شما می‌گذارد.</p>')+'<button class="cta" data-a="sublogin">ادامه</button> </section>'}
-function V_reg(){const fid=S.role==='fac'?'regf':'regc';const lock=S.lockKeys||[];return '<section class="box"><h2>'+FORMS[fid].t+(S.role&&S.role!=='fac'?' ('+ROLES[S.role]+')':'')+'</h2><p class="note">'+PW_RULE+'.</p>'+formHTML(fid,S.vals||{},null,{lockKeys:lock})+termsPanel()+'<div class="bar"><button class="cta" data-a="regsend">ادامه و دریافت کد تأیید</button>'+FILL_BTN+'</div></section>'}
+function V_sub(){return '<section class="box"><h2>ورود شرکت تابعه اهداف</h2><p class="note">نام شرکت را انتخاب کنید. کد شرکت یک‌بارمصرف است؛ پس از آن نام کاربری و رمز خودتان را می‌سازید.</p><div class="g"><div class="fld w cbx"><label for="sq">جستجوی نام شرکت</label><input id="sq" list="subl" autocomplete="off" placeholder="مثلاً: پتروشیمی"><datalist id="subl">'+[...new Set([...holdingNames(),...DB.subs.map(s=>s.name)])].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label for="sc">کد شرکت</label><input id="sc" dir="ltr"></div><div class="fld"><label for="sp">رمز شرکت</label><input id="sp" type="password" dir="ltr"></div></div>'+(TEST_MODE?'<p class="note">نمایشی: کد و رمز شرکت را کارشناس نواکو می‌سازد (مثلاً ۱۰۰۱ / ۱۲۳۴).</p>':'<p class="note">کد و رمز شرکت را کارشناس نواکو در اختیار شما می‌گذارد.</p>')+'<button class="cta" data-a="sublogin">ادامه</button> </section>'}
+function V_reg(){const fid=S.role==='fac'?'regf':'regc';const lock=S.lockKeys||[];return '<section class="box"><h2>'+FORMS[fid].t+(S.role&&S.role!=='fac'?' ('+ROLES[S.role]+')':'')+'</h2><p class="note">'+PW_RULE+'.</p>'+avPicker({name:S.vals?.name||''},{draft:true})+formHTML(fid,S.vals||{},null,{lockKeys:lock})+termsPanel()+'<div class="bar"><button class="cta" data-a="regsend">ادامه و دریافت کد تأیید</button>'+FILL_BTN+'</div></section>'}
 // R1 release: no SMS gateway yet, so the codes are shown in a clearly labelled demo-SMS box instead of a fixed 1234.
 const OTP_CODES={};
 function otpDemoBox(rows){return '<div class="demo-sms"><p class="note">پیامک نمایشی: تا اتصال سامانه پیامک، کد ارسالی اینجا نمایش داده می‌شود.</p>'+rows.map(r=>'<div>'+r[1]+': <b dir="ltr">'+fa(OTP_CODES[r[0]]||'')+'</b></div>').join('')+'</div>'}
@@ -1971,7 +2050,7 @@ function V_case(admin){const c=currentCase();if(!c||(admin?!canSee(c.svc):!fbPar
    ?'<section class="box"><p>پرونده به مرحلهٔ «'+esc(c.undoDecision.title)+'» برمی‌گردد.</p><div class="fld"><label for="undo-reason">دلیل بازگردانی</label><textarea id="undo-reason" maxlength="1000" required>'+esc(S.undo.reason)+'</textarea></div><div class="bar"><button class="cta" data-a="undodecision">تأیید بازگردانی</button><button class="gh" data-a="cancelundo">انصراف</button></div></section>'
    :'<button class="gh" data-a="showundo">بازگردانی تصمیم قبلی</button>'
   :'';
- return '<section class="case'+(admin?'':' own')+'"><div class="ch"><div><h2>'+esc(caseTitle(c))+'</h2><small>'+(u?esc(u.name)+'، '+ROLES[u.role]+'، ':'')+'شروع '+esc(fdt(c.at))+(admin&&c.svc==='inv'&&u?'، '+fa(u.pts||0)+' امتیاز، سطح «'+lvl(u.pts||0).n+'»':'')+'</small></div></div>'+roadHTML(c,admin)+'<div class="cg"><div>'+(admin?staffAssignmentCard(c):'')+(admin&&ST()?.kind==='sup'?'<p class="note">'+esc(pubStepTitle(c))+'</p>':actionBox(c,admin))+restore+caseSubmittedViews(c)+(admin&&c.svc==='plans'&&c.d?.p1?'<h3>اطلاعات ارسالی محصول / خدمت</h3><dl class="dsheet">'+reviewedFields('pl1',c.d.p1)+'</dl>':'')+caseDownloads(c,admin)+(admin&&c.cur!=='c9'?callCaseDownloads(c):'')+'</div><aside><h3>'+(admin?'مراحل و سوابق':'سوابق پرونده')+'</h3>'+timeline(c,!!admin)+'</aside></div></section>'}
+ return '<section class="case'+(admin?'':' own')+'"><div class="ch">'+(admin&&u?avHTML(u,'lg'):'')+'<div><h2>'+esc(caseTitle(c))+'</h2><small>'+(u?esc(u.name)+'، '+ROLES[u.role]+'، ':'')+'شروع '+esc(fdt(c.at))+(admin&&c.svc==='inv'&&u?'، '+fa(u.pts||0)+' امتیاز، سطح «'+lvl(u.pts||0).n+'»':'')+'</small></div></div>'+roadHTML(c,admin)+'<div class="cg"><div>'+(admin?staffAssignmentCard(c):'')+(admin&&ST()?.kind==='sup'?'<p class="note">'+esc(pubStepTitle(c))+'</p>':actionBox(c,admin))+restore+caseSubmittedViews(c)+(admin&&c.svc==='plans'&&c.d?.p1?'<h3>اطلاعات ارسالی محصول / خدمت</h3><dl class="dsheet">'+reviewedFields('pl1',c.d.p1)+'</dl>':'')+caseDownloads(c,admin)+(admin&&c.cur!=='c9'?callCaseDownloads(c):'')+'</div><aside><h3>'+(admin?'مراحل و سوابق':'سوابق پرونده')+'</h3>'+timeline(c,!!admin)+'</aside></div></section>'}
 function s2Page(second){
  const section=$('.s2pages');
  if(!section)return;
@@ -2069,7 +2148,7 @@ function exportSheet(){
 }
 function V_dsheet(){const u=DB.users.find(x=>x.id===S.u);if(!u)return '<section class="box"><p>شرکت پیدا نشد.</p></section>';
  const groups={};for(const [k,o] of Object.entries(u.repo||{})){if(isStaffKey(k)||k==='pw')continue;const g=(o&&o.from)||'سایر';(groups[g]=groups[g]||[]).push([k,o])}
- const done=incompleteRepo(u),miss=done.miss,extra=done.extra;let h='<section class="dash"><h2>مشخصات '+esc(u.name)+'</h2><div class="bar sheet-bar"><button class="gh" data-a="exportSheet">دانلود اکسل</button><button class="gh" data-a="printSheet">چاپ / ذخیره PDF</button></div>';
+ const done=incompleteRepo(u),miss=done.miss,extra=done.extra;let h='<section class="dash">'+(ME==='admin'&&u.av?avPicker(u,{who:u.id,head:'<h2>مشخصات '+esc(u.name)+'</h2>'}):'<div class="av-h">'+avHTML(u,'lg')+'<h2>مشخصات '+esc(u.name)+'</h2></div>')+'<div class="bar sheet-bar"><button class="gh" data-a="exportSheet">دانلود اکسل</button><button class="gh" data-a="printSheet">چاپ / ذخیره PDF</button></div>';
  h+='<dl class="dsheet"><div><dt>نام کاربری</dt><dd><bdi>'+esc(u.user||'')+'</bdi></dd></div></dl>';
  const gkeys=Object.keys(groups);if(!gkeys.length&&!miss.length&&!extra.length)h+='<p class="muted">هنوز فیلدی در مخزن نیست.</p>';
  for(const g of gkeys){h+='<h3>'+esc(g)+'</h3><dl class="dsheet">'+groups[g].map(([k,o])=>{const b=blobOf(o.v);return '<div><dt>'+esc(keyLabel(k))+'</dt><dd>'+(b?fileA(b):(Array.isArray(o.v)?profileValue(k,o.v):esc(fa(String(o.v==null?'':o.v)))))+'</dd></div>'}).join('')+'</dl>'}
@@ -2257,7 +2336,7 @@ function staffEditor(staff) {
  const managers=DB.staff.filter(s=>s.id!==staff.id&&s.kind==='unit'&&!s.disabled&&
   Object.values(s.perm||{}).includes('manager')).map(s=>[s.id,s.name]);
  const services=[...new Set([...SVCS,...Object.keys(staff.perm||{})])].filter(s=>Object.hasOwn(SV,s));
- return '<section class="card"><h3>ویرایش حساب کارکنان</h3><div class="g">'+
+ return '<section class="card"><h3>ویرایش حساب کارکنان</h3>'+avPicker(staff,{who:staff.id})+'<div class="g">'+
   '<div class="fld"><label for="staff-edit-name">نام</label><input id="staff-edit-name" maxlength="200" value="'+esc(staff.name)+'"></div>'+
   '<div class="fld"><label for="staff-edit-user">نام کاربری</label><input id="staff-edit-user" maxlength="100" dir="ltr" value="'+esc(staff.user)+'"></div>'+
   '<div class="fld"><label for="staff-edit-role">نقش</label><select id="staff-edit-role">'+choices(roles,staff.kind)+'</select></div></div>'+
@@ -2347,9 +2426,9 @@ function V_admin(){const t=S.t||'q';const tabs=[['q','کارتابل'],['all','�
  if(t==='all')h+=finder('جستجوی شرکت، خدمت یا گام',true)+'<div class="list" data-found>'+(DB.cases.filter(c=>canSee(c.svc)).slice().reverse().map(c=>row(c)).join('')||'<p class="muted">پرونده‌ای نیست.</p>')+'</div>';
  if(t==='calls'&&canSee('call'))h+='<div class="list">'+DB.calls.map(c=>'<div class="row urow"><span>'+esc(c.title)+'، '+esc(fa(c.code))+'</span><em>'+esc(c.who)+'، مهلت '+esc(fa(c.dl))+'، '+fa(DB.cases.filter(x=>x.call===c.id&&callSubmitted(x)).length)+' متقاضی</em><button class="gh" data-a="callzip" data-i="'+esc(c.id)+'">دانلود همه (ZIP)</button></div>').join('')+'</div>'+(canEdit('call')?'<div class="card"><h3>تعریف فراخوان جدید</h3>'+formHTML('call')+'<div class="bar"><button class="cta" data-a="newcall">انتشار فراخوان</button>'+FILL_BTN+'</div></div>':'');
  if(t==='subs')h+='<div class="fld"><label for="subq">جستجوی نام یا کد شرکت</label><input id="subq" type="search" value="'+esc(S.subq||'')+'"></div><div class="list" id="sublist">'+DB.subs.map(subRow).join('')+'</div>'+(ME==='admin'?'<div class="card"><h3>ساخت کد ورود برای شرکت تابعه</h3><div class="g"><div class="fld"><label>نام شرکت</label><input id="snm" list="subl2" placeholder="از فهرست انتخاب کنید"><datalist id="subl2">'+[...new Set([...holdingNames(),...INV_MANDATORY])].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist></div><div class="fld"><label for="scd">کد</label><input id="scd" dir="ltr" maxlength="80" aria-describedby="sub-code-error"><small id="sub-code-error" class="er" aria-live="polite"></small></div><div class="fld"><label for="spw">رمز شرکت</label><input id="spw" type="password" dir="ltr" autocomplete="new-password"></div></div><div class="mandchk"><label><input type="checkbox" id="sfore"> ثبت درخواست آینده‌پژوهی برای این شرکت الزامی است</label><label><input type="checkbox" id="sinv"> ثبت درخواست سرمایه‌گذاری برای این شرکت الزامی است</label><label><input type="checkbox" id="skbp"> ثبت درخواست دانش‌بنیان برای این شرکت الزامی است</label><label><input type="checkbox" id="stax"> ثبت درخواست اعتبار مالیاتی برای این شرکت الزامی است</label></div><div class="bar"><button class="cta" data-a="newsub">ساخت</button></div></div>':'');
- if(t==='ex')h+='<div class="list">'+(DB.experts.map(x=>'<div class="row"><span>'+esc(x.name)+'</span><em>'+(x.ok?'فعال':'در انتظار')+'</em>'+credentialButton(x,'experts')+'</div>').join('')||'<p class="muted">متخصصی نیست.</p>')+'</div>'+(ME==='admin'?'<div class="card"><h3>'+FORMS.exf.t+'</h3><p class="note">نام کاربری و رمز را به متخصص بدهید. ثبت‌نام عمومی متخصص حذف شده است.</p>'+formHTML('exf')+'<div class="bar"><button class="cta" data-a="expmake">ساخت حساب</button>'+FILL_BTN+'</div></div>':'');
- if(t==='users')h+=finder('جستجوی نام یا نام کاربری')+'<div class="list" data-found>'+(DB.users.map(u=>'<div class="row urow"><span>'+esc(u.name)+'، '+ROLES[u.role]+(u.user?'، ':'')+(u.user?'<bdi>'+esc(u.user)+'</bdi>':'')+'</span><em>'+fa(u.pts||0)+' امتیاز</em><button class="gh sm" data-a="dsheet" data-u="'+u.id+'">مشخصات</button>'+credentialButton(u,'users')+'</div>').join('')||'<p class="muted">کاربری نیست.</p>')+'</div>';
- if(t==='staff'&&ME==='admin'){h+='<div class="staff"><table><tr><th>نام</th><th>نقش</th><th>دسترسی</th></tr>'+DB.staff.map(s=>'<tr><td data-label="نام">'+esc(s.name)+(s.disabled?'، غیرفعال':'')+'</td><td data-label="نقش">'+esc(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':s.kind==='support'?ROLES.support:'کارشناس')+'</td><td data-label="دسترسی">'+SVCS.map(k=>{const p=(s.perm||{})[k];return p?'<span class="lvl '+(p==='expert'?'exp':p==='manager'?'mgr':'obs')+'">'+SV[k].t+'، '+({expert:'کارشناس',manager:'مدیر',observer:'ناظر'}[p]||esc(p))+'</span> ':''}).join('')+(s.disabled?'':credentialButton(s,'staff')+(R4?
+ if(t==='ex')h+='<div class="list">'+(DB.experts.map(x=>'<div class="row">'+avHTML(x)+'<span>'+esc(x.name)+'</span><em>'+(x.ok?'فعال':'در انتظار')+'</em>'+credentialButton(x,'experts')+'</div>').join('')||'<p class="muted">متخصصی نیست.</p>')+'</div>'+(ME==='admin'?'<div class="card"><h3>'+FORMS.exf.t+'</h3><p class="note">نام کاربری و رمز را به متخصص بدهید. ثبت‌نام عمومی متخصص حذف شده است.</p>'+formHTML('exf')+'<div class="bar"><button class="cta" data-a="expmake">ساخت حساب</button>'+FILL_BTN+'</div></div>':'');
+ if(t==='users')h+=finder('جستجوی نام یا نام کاربری')+'<div class="list" data-found>'+(DB.users.map(u=>'<div class="row urow">'+avHTML(u)+'<span>'+esc(u.name)+'، '+ROLES[u.role]+(u.user?'، ':'')+(u.user?'<bdi>'+esc(u.user)+'</bdi>':'')+'</span><em>'+fa(u.pts||0)+' امتیاز</em><button class="gh sm" data-a="dsheet" data-u="'+u.id+'">مشخصات</button>'+credentialButton(u,'users')+'</div>').join('')||'<p class="muted">کاربری نیست.</p>')+'</div>';
+ if(t==='staff'&&ME==='admin'){h+='<div class="staff"><table><tr><th>نام</th><th>نقش</th><th>دسترسی</th></tr>'+DB.staff.map(s=>'<tr><td data-label="نام"><span class="av-n">'+avHTML(s)+'<span>'+esc(s.name)+(s.disabled?'، غیرفعال':'')+'</span></span></td><td data-label="نقش">'+esc(s.kind==='sup'?'ناظر اهداف':s.kind==='ceo'?'مدیرعامل':s.kind==='support'?ROLES.support:'کارشناس')+'</td><td data-label="دسترسی">'+SVCS.map(k=>{const p=(s.perm||{})[k];return p?'<span class="lvl '+(p==='expert'?'exp':p==='manager'?'mgr':'obs')+'">'+SV[k].t+'، '+({expert:'کارشناس',manager:'مدیر',observer:'ناظر'}[p]||esc(p))+'</span> ':''}).join('')+(s.disabled?'':credentialButton(s,'staff')+(R4?
    ' <button class="gh sm" data-a="staffedit" data-u="'+esc(s.id)+'">ویرایش</button>'+
    ' <button class="gh sm bad" data-a="staffremove" data-u="'+esc(s.id)+'">غیرفعال کردن</button>':''))+'</td></tr>').join('')+'</table></div>';
   const selected=R4&&DB.staff.find(s=>!s.disabled&&s.id===S.staffEdit);
@@ -2445,6 +2524,7 @@ const A={
  mobilesend:()=>{const num=en($('#mob-new')?.value||'').trim(),u=U();if(!/^09\d{9}$/.test(num))return toast('شماره همراه ۱۱ رقمی با ۰۹');if(num===en(mobileOf(u)||'')&&mobileVerified(u))return toast('این شماره همین حالا ثبت است');const code=String(10000+Math.floor(Math.random()*89999));go('mobile',{num,code,demoCodes:[code]})},
  mobilesave:()=>{const u=U();if(!u||en($('#mob-code')?.value||'').trim()!==S.code)return toast('کد تأیید درست نیست');u.reg=u.reg||{};u.reg[u.role==='fac'?'mob':'mob2']=S.num;u.vmob=S.num;for(const k of u.role==='fac'?['mob']:['mob2','liaison_mob'])repoSet(u,k,S.num,'تنظیمات حساب');save();go('account');toast('شماره همراه تأیید و ذخیره شد')},
  rmgo:e=>A[e.dataset.to]?.(e),
+ avdel:e=>{const box=e.closest('[data-avp]');if(box)avApply(box,'')},
  secgo:e=>{const f=document.getElementById('sec-regs2-'+e.dataset.i);if(f)f.scrollIntoView({behavior:R4_REDUCED?'auto':'smooth',block:'start'})},
  skytop:()=>{const t=document.querySelector('.sky[data-sky]:not([hidden])')||$('.frm');if(t)t.scrollIntoView({behavior:R4_REDUCED?'auto':'smooth',block:'start'})},
  rmtoggle:e=>{const n=e.closest('.rm'),on=n.classList.toggle('open');e.setAttribute('aria-expanded',on);e.textContent=on?'بستن گام‌ها':'دیدن همه گام‌ها'},
@@ -2585,7 +2665,7 @@ const A={
  fill:e=>{if(!TEST_MODE)return;const r=e.closest('[data-c]')||e.closest('.act')||e.closest('.card')||e.closest('section');const f=r&&r.querySelector('.frm');if(f){sample(f);bindSelFull(f);refreshCommitment()}},
  regsend:()=>{const v=check($('.frm'));if(!v)return;if(!termsAccepted())return toast('قوانین و مقررات را مطالعه و بپذیرید');if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');S.vals=v;S.termsChecked=true; const terms=termsReceipt();if(!TEST_MODE)OTP_CODES.o1=String(10000+Math.floor(Math.random()*90000));const otpSms=sendSms(null,'کد تأیید ثبت‌نام',TEST_MODE?'کد تأیید نسخه نمایشی':'کد تأیید ارسال شد',{mobile:S.role==='fac'?[v.mob]:[v.mob2].filter(Boolean)});save();go('otp',{role:S.role,vals:v,terms,otpSms:otpSms.id,cap:String(Math.floor(10000+Math.random()*89999)),subCode:S.subCode,lockKeys:S.lockKeys})},
  otpok:()=>{if(en($('#o1').value)!==(TEST_MODE?'1234':OTP_CODES.o1))return toast(TEST_MODE?'کد تأیید اشتباه است (نمایشی: ۱۲۳۴)':'کد تأیید اشتباه است');if(en($('#oc').value)!==String(S.cap))return toast('کپچا اشتباه است');
-  const v=S.vals;if(!S.terms)return go('reg',{role:S.role,vals:v,subCode:S.subCode,lockKeys:S.lockKeys});if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');if(S.subCode&&DB.subs.find(s=>s.code===S.subCode)?.used)return toast('این کد یک‌بارمصرف قبلاً استفاده شده است');const u={id:id('u'),role:S.role,name:v.name,user:v.user,pw:v.pw,reg:v,vmob:S.role==='fac'?v.mob:v.mob2,pts:0,prof:{},repo:{},terms:S.terms};DB.users.push(u);remember(u,v,'ثبت‌نام',true);setMe(u.id);pts(u,20,'ثبت‌نام');
+  const v=S.vals;if(!S.terms)return go('reg',{role:S.role,vals:v,subCode:S.subCode,lockKeys:S.lockKeys});if(DB.users.some(u=>u.user===v.user)||DB.experts.some(x=>x.user===v.user)||DB.staff.some(s=>s.user===v.user))return toast('این نام کاربری قبلاً ثبت شده');if(S.subCode&&DB.subs.find(s=>s.code===S.subCode)?.used)return toast('این کد یک‌بارمصرف قبلاً استفاده شده است');const u={id:id('u'),role:S.role,name:v.name,user:v.user,pw:v.pw,reg:v,vmob:S.role==='fac'?v.mob:v.mob2,pts:0,prof:{},repo:{},terms:S.terms};if(avDraft){u.av=avDraft;avDraft=''}DB.users.push(u);remember(u,v,'ثبت‌نام',true);setMe(u.id);pts(u,20,'ثبت‌نام');
   if(S.subCode){const s=DB.subs.find(x=>x.code===S.subCode);if(s){s.used=1;s.uid=u.id;if(s.fore||s.inv||s.kbp||s.tax)u.mand={fore:s.fore?1:0,inv:s.inv?1:0,kbp:s.kbp?1:0,tax:s.tax?1:0}}}const otpSms=DB.sms.find(m=>m.id===S.otpSms);if(otpSms){otpSms.uid=u.id;inboxFromSms(otpSms)}notify(u.id,'ثبت‌نام','حساب شما ساخته شد.',undefined,'account');save();go('dash')},
  sublogin:()=>{const s=DB.subs.find(x=>x.name===$('#sq').value.trim());if(!s)return toast(holdingNames().includes($('#sq').value.trim())?'برای این شرکت هنوز کد ورود صادر نشده؛ با کارشناس نواکو تماس بگیرید':'شرکت پیدا نشد؛ از فهرست انتخاب کنید');if(en($('#sc').value)!==s.code||en($('#sp').value)!==s.pw)return toast('کد یا رمز شرکت اشتباه است');if(s.used)return toast('این کد یک‌بارمصرف است و قبلاً استفاده شده. با نام کاربری وارد شوید.');go('reg',{role:'sub',subCode:s.code,vals:{name:s.name},lockKeys:['name']})},
  forgot:()=>go('forgot',{forgotSent:0,mockCode:''}),
@@ -2801,13 +2881,13 @@ const r4Message={
  file_too_large:'حجم فایل بیش از حد مجاز است.',
  upload_quota_exceeded:'سهمیه بارگذاری این حساب پر شده است.',
  file_required:'فایلی انتخاب نشده است.',
- empty_form:'هنوز به هیچ سؤالی پاسخ نداده‌اید.', incomplete_table_row:'یکی از ردیف‌های جدول نیمه‌کاره است. همه ستون‌های لازم آن ردیف را پر کنید.', appeal_not_eligible:'درخواست تجدید نظر فقط پس از ثبت نتیجه «عدم تایید» و یک‌بار ممکن است.', invalid_mobile:'شماره همراه ۱۱ رقمی با ۰۹ وارد کنید', same_mobile:'این شماره همین حالا ثبت است', investment_locked:'سرمایه‌گذاری بعد از تکمیل و ارسال «اعتبار مالیاتی» و «مسیر دانش‌بنیان شدن» باز می‌شود.', identity_locked:'هویت شرکت از حساب کاربری خوانده می‌شود و قابل جایگزینی نیست.', form_required:'ارسال انجام نشد. پاسخ‌های این مرحله کامل نیست و پرونده در همان مرحله مانده است.', required_form_field:'فیلدهای الزامی را تکمیل کنید', invalid_option:'گزینه انتخاب‌شده در فهرست مجاز نیست',
+ avatar_invalid:'این تصویر ذخیره نشد. تصویر دیگری انتخاب کنید.', empty_form:'هنوز به هیچ سؤالی پاسخ نداده‌اید.', incomplete_table_row:'یکی از ردیف‌های جدول نیمه‌کاره است. همه ستون‌های لازم آن ردیف را پر کنید.', appeal_not_eligible:'درخواست تجدید نظر فقط پس از ثبت نتیجه «عدم تایید» و یک‌بار ممکن است.', invalid_mobile:'شماره همراه ۱۱ رقمی با ۰۹ وارد کنید', same_mobile:'این شماره همین حالا ثبت است', investment_locked:'سرمایه‌گذاری بعد از تکمیل و ارسال «اعتبار مالیاتی» و «مسیر دانش‌بنیان شدن» باز می‌شود.', identity_locked:'هویت شرکت از حساب کاربری خوانده می‌شود و قابل جایگزینی نیست.', form_required:'ارسال انجام نشد. پاسخ‌های این مرحله کامل نیست و پرونده در همان مرحله مانده است.', required_form_field:'فیلدهای الزامی را تکمیل کنید', invalid_option:'گزینه انتخاب‌شده در فهرست مجاز نیست',
  missing_answer:'یکی از پاسخ‌های الزامی اطلاعات شرکت خالی است.', missing_conditional_answer:'پاسخ وابسته به سؤال قبلی را کامل کنید.', missing_file:'یکی از فایل‌های الزامی بارگذاری نشده است.', financial_pdf_or_zip:'فایل باید PDF یا ZIP باشد',
  service_unavailable:'این خدمت برای حساب شما در دسترس نیست', approval_required:'ثبت درخواست پس از تأیید اطلاعات اولیه شرکت توسط نواکو امکان‌پذیر است', profile_required:'ابتدا اطلاعات شرکت را تکمیل کنید'
 };
 async function r4Request(route,{method='GET',body}={}){
  const multipart=body instanceof FormData;
- const headers=method==='GET'?{}:{'X-Novaco':'1',...(multipart?{}:{'Content-Type':'application/json'})};
+ const headers=method==='GET'?{}:{'X-Novaco':'1',...(multipart||body===undefined?{}:{'Content-Type':'application/json'})};
  let response;
  busyStart();
  try {
@@ -2832,7 +2912,7 @@ function r4Changes(base,current){
   for(const row of r4Rows(current,collection)){
    const before=old.get(row.id);
    if(!before&&['plans','inbox','users','staff','experts'].includes(collection))continue;
-   const data=Object.fromEntries(Object.entries(row).filter(([key,value])=>!['version','id','pts','plog','mand','vmob','ptsBy','won','handler'].includes(key)&&!equalDB(before?.[key],value)));
+   const data=Object.fromEntries(Object.entries(row).filter(([key,value])=>!['version','id','av','faces','pts','plog','mand','vmob','ptsBy','won','handler'].includes(key)&&!equalDB(before?.[key],value)));
    if(collection==='users'&&before&&before.id!==ME) {
     for(const key of Object.keys(data))if(!['ast','fst','anote','fnote'].includes(key))delete data[key];
    }
@@ -3009,7 +3089,7 @@ async function r4SessionStart(identity,{restore=false}={}){
  if(identity&&!identity.forceChange){
   r4Stream=new EventSource(R4+'/events');
   r4Stream.addEventListener('records',event=>{
-   if(generation===r4Session)r4Refresh({silent:JSON.parse(event.data).every(item=>item.collection==='draft')});
+   if(generation===r4Session)r4Refresh({silent:JSON.parse(event.data).every(item=>item.collection==='draft'||item.collection==='accounts'&&Date.now()<avQuiet)});
   });
   r4Stream.onopen=()=>{if(generation===r4Session)r4Refresh()};
   r4Stream.onerror=()=>{if(generation===r4Session)r4Refresh()};
@@ -3108,7 +3188,10 @@ function r4WireActions(){
     role:S.role,codes:[en($('#o1').value)],captcha:en($('#oc').value),challenge:S.challenge,termsAccepted:true,
     subCode:S.role==='sub'?r4Subsidiary?.code:undefined,subPassword:S.role==='sub'?r4Subsidiary?.password:undefined}});
    r4Subsidiary=null;routeStates.clear();
+   const face=avDraft;avDraft='';
    await r4SessionStart(account);
+   // The account exists now, so a picture that did not arrive only needs another try from the profile page.
+   if(face)try{await avSave(face);render()}catch(error){toast('حساب ساخته شد، ولی تصویر ذخیره نشد. آن را از «حساب و تنظیمات» بگذارید.')}
   },
   mobilesend:async()=>{
    const num=en($('#mob-new')?.value||'').trim();

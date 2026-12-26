@@ -21,6 +21,7 @@ function publicPrep(prep){
 }
 const sms = require('./sms');
 const {staffRoutes,managerId} = require('./staff');
+const {avatarKey} = require('./avatars');
 
 const publicAccount = a => ({id:a.id,name:a.name,role:a.role});
 const findChat = (db,chatId) => db.prepare('SELECT * FROM chats WHERE id=?').get(chatId);
@@ -31,6 +32,10 @@ function repo(db,uid) {
     .map(r=>[r.key,{v:JSON.parse(r.value),from:r.source_form,at:r.updated_at}]));
 }
 function accountView(db,row,actor) {
+  const view=accountFields(db,row,actor), av=avatarKey(db,row.id);
+  return av?{...view,av}:view;
+}
+function accountFields(db,row,actor) {
   const full=actor.id===row.id||admin(actor)||supervisory(actor);
   if(!full) {
     if(user(row)) {
@@ -54,7 +59,8 @@ function accountView(db,row,actor) {
   return {...base,kind:row.role,managerId:managerId(db,row.id),disabled:row.status==='disabled'};
 }
 function viewChat(db,t) {
-  return {id:t.id,uid:browserId(getAccount(db,t.account_id)),topic:t.topic,version:t.version,
+  const faces=Object.fromEntries(db.prepare('SELECT m.id,a.key FROM chat_messages m JOIN avatars a ON a.account_id=m.account_id WHERE m.chat_id=?').raw().all(t.id));
+  return {...(Object.keys(faces).length?{faces}:{}),id:t.id,uid:browserId(getAccount(db,t.account_id)),topic:t.topic,version:t.version,
     ...(t.case_id?{caseId:t.case_id}:{}),
     messages:db.prepare('SELECT * FROM chat_messages WHERE chat_id=? ORDER BY rowid').all(t.id).map(m=>{
       const a=getAccount(db,m.account_id);
@@ -154,6 +160,7 @@ function projected(db,a) {
   const allowedFiles=db.prepare('SELECT * FROM files').all().filter(f=>downloadable(db,a,f));
   empty.blobs=Object.fromEntries(allowedFiles.map(f=>[f.id,{n:f.name,url:'/api/files/'+f.id,mime:f.mime}]));
   if(admin(a)) {
+    empty.adminAv=avatarKey(db,a.id)||'';
     empty.sms=db.prepare('SELECT data FROM sms_log').all().map(r=>decode(r.data));
     const cfg=db.prepare("SELECT * FROM settings WHERE id='sms'").get();
     empty.smsSettings={...sms.config(db),version:cfg?.version||0};

@@ -560,24 +560,12 @@ div.flow-g.on .flow-body{padding:18px 20px 22px}
 .svcs>.svc:last-child:nth-child(3n+1) .cta{width:auto;justify-self:start}
 @media(max-width:600px){
  header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini,header:has(.account-menu) nav>.nl.out{display:none}
- header nav>.nl[data-a=inbox]{font-size:0;gap:0;padding:8px 10px}
- header:not(.pub) nav{justify-content:space-between;row-gap:6px}
  .svcs>.svc:last-child:nth-child(3n+1){grid-column:auto}
 }
 /* login: soften the photo's bottom edge into the page */
 .r4-login2::after{content:'';position:absolute;z-index:1;inset:auto 0 0;height:110px;background:linear-gradient(rgba(251,252,254,0),var(--ground));pointer-events:none}
 .r4-login2>*{z-index:2}
 main:has(.r4-login2){padding-bottom:0}
-/* phone: public top bar in one tidy row */
-@media(max-width:600px){
- header.pub{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;padding:8px 10px}
- header.pub nav{display:contents}
- header.pub .brand{flex:1 1 auto;min-width:0;font-size:20px;gap:8px}
- header.pub .nl{padding:8px 9px;font-size:14px;white-space:nowrap}
- header.pub .nl.login-pill{padding:9px 16px}
- header.pub .nl.uni-btn{padding:8px}
-}
-@media(max-width:380px){header.pub .brand{font-size:18px}header.pub .nl{padding:8px 6px;font-size:13px}header.pub .nl.login-pill{padding:9px 12px}}
 @media(max-width:600px){
  .stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
  .stats span{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.5;gap:2px}
@@ -605,18 +593,6 @@ main:has(.r4-login2){padding-bottom:0}
 @media(max-width:600px){.tabs{width:100%;margin-inline:0}.tabs button{padding:10px 14px}}
 header nav>.nl.out{border:0;background:none;color:var(--ink3);padding-inline:12px}
 header nav>.nl.out:hover{background:rgba(198,235,190,.45);color:var(--ink)}
-@media(max-width:600px){
- header:not(.pub){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 4px;padding:10px 12px}
- header:not(.pub) nav{display:contents}
- header:not(.pub) .brand{order:0;flex:1 1 auto;min-width:0}
- header:not(.pub) .account-menu{order:1;flex:none}
- header:not(.pub)::after{content:'';order:2;flex-basis:100%;height:0}
- header:not(.pub) nav>:not(.account-menu){order:3}
- header:not(.pub) nav>.nl,header:not(.pub) nav>.pts{flex:none}
- header:not(.pub) .nl{padding:8px 10px;font-size:14px;white-space:nowrap}
- header:not(.pub) .pts{margin-inline-end:auto}
- .account-menu>summary{max-width:46vw;font-size:15px;padding:8px 6px}
-}
 
 /* movable dock (phone): drag anywhere, snaps to either side, can fuse with the back button */
 .dock.mv{touch-action:none}
@@ -739,8 +715,6 @@ body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb span{
 /* profile */
 .prof h2{margin-bottom:20px}
 .pcard2{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid var(--line2);border-radius:16px;padding:20px 24px;margin-bottom:24px;box-shadow:0 10px 30px -24px rgba(2,8,135,.35)}
-.pcard2 .av{width:56px;height:56px;border-radius:16px;background:var(--royal);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
-.pcard2 .pi{display:grid;gap:6px;flex:1 1 200px;min-width:0}.pcard2 .pi strong{font-size:20px;line-height:1.4}
 .pcard2 .pr{justify-self:start;font-size:13px;font-weight:700;color:var(--egypt);background:#EEF0F7;border-radius:8px;padding:3px 10px}
 .pcard2 .pu{display:grid;gap:2px;padding:8px 14px;background:#F6F8FD;border-radius:12px}.pcard2 .pu small{color:var(--ink3);font-size:13px}.pcard2 .pu bdi{font-weight:700}
 .psec{background:#fff;border:1px solid var(--line2);border-radius:16px;margin-bottom:14px;overflow:hidden}
@@ -806,9 +780,9 @@ body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb span{
 .bsw-a{animation:bswA 9s ease-in-out infinite}.bsw-b{animation:bswB 9s ease-in-out infinite;opacity:0;justify-content:flex-start}
 .bsw .ahd,.ft-brand .ahd{height:30px;width:auto;display:block}
 .ft-brand .ahd{height:34px;margin-inline-start:6px}
-@keyframes bswA{0%,42%{opacity:1;transform:none}50%,92%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
-@keyframes bswB{0%,42%{opacity:0;transform:translateY(6px)}50%,92%{opacity:1;transform:none}100%{opacity:0;transform:translateY(6px)}}
-.brand:hover .bsw-a,.brand:focus-visible .bsw-a{animation-play-state:paused}.brand:hover .bsw-b,.brand:focus-visible .bsw-b{animation-play-state:paused}
+@keyframes bswA{0%,43%{opacity:1;transform:none}46%,97%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
+@keyframes bswB{0%,46%{opacity:0;transform:translateY(6px)}49%,94%{opacity:1;transform:none}97%,100%{opacity:0;transform:translateY(6px)}}
+/* one mark leaves before the other arrives; no pause on hover, which could freeze the change half way */
 @media (prefers-reduced-motion:reduce){.bsw-a{animation:none}.bsw-b{display:none}}
 @media (max-width:520px){.bsw .ahd{height:24px}}
 
@@ -985,16 +959,9 @@ header:has(.account-menu) .who-me,header:has(.account-menu) .who-mini{display:no
 html[data-theme=dark] .tabs[aria-label] button .tc{background:rgba(168,180,255,.16);color:#C9D1FF}
 
 .tabs:not([aria-label]) button{padding:10px 16px;min-height:44px}
-/* Phone side controls sit below the header. Reserving their width on #app
-   shrinks the bar and can clip «نواکو». Keep the bar full width and leave
-   the page itself at the same width. */
+/* Phone: the slim side controls reserve no width. They only reach into the 14px page gutter and a card's own padding. */
 @media screen and (max-width:759px){
- body:is(.edge-on,.dock-on) #app{
-  padding-left:14px;
-  padding-right:14px;
- }
- /* The page lines up with the header on both sides. The slim side controls only reach into a card's own padding. */
- body:is(.edge-on,.dock-on) #app>main{padding-inline:0}
+ body:is(.edge-on,.dock-on) #app{padding-left:0;padding-right:0}
  /* Keep the phone back control as a compact arrow. The opened label made the
     side gutter wide enough to squeeze the form and cover the last fields. */
  .edge-back.peek .eb span,.eb:hover span,.eb:focus-visible span{
@@ -1006,7 +973,6 @@ html[data-theme=dark] .tabs[aria-label] button .tc{background:rgba(168,180,255,.
 .account-menu{position:relative}
 .account-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:9px;padding:5px 12px 5px 6px;border:1px solid var(--line2);border-radius:999px;background:transparent;min-height:46px;max-width:240px;font-weight:600;line-height:1.3}
 .account-menu>summary::-webkit-details-marker,.account-menu>summary::marker{display:none;content:""}
-.account-menu>summary .av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--royal),#6C7BFF);color:#fff;font-weight:700;font-size:16px}
 .account-menu>summary .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 .account-menu>summary>svg{flex:none;transition:transform .25s;color:var(--ink3)}
 .account-menu[open]>summary>svg{transform:rotate(180deg)}
@@ -1021,7 +987,7 @@ html[data-theme=dark] .account-menu>div{background:var(--card);border-color:var(
 html[data-theme=dark] .account-menu>div .nl svg{color:#A9B6FF}
 html[data-theme=dark] .account-menu>div .nl.danger,html[data-theme=dark] .account-menu>div .nl.danger svg{color:#FF8F86}
 html[data-theme=dark] .account-menu>div .nl:hover{background:#1B2457}
-@media(max-width:600px){.account-menu>summary{max-width:none;padding:4px 8px 4px 4px}.account-menu>summary .nm{display:none}.account-menu>div{position:fixed;inset-inline:12px;top:76px;min-width:0}}
+@media(max-width:600px){.account-menu>summary{max-width:none;padding:4px 8px 4px 4px}.account-menu>summary .nm{display:none}}
 .account-menu>summary::after,.account-menu>summary::before{content:none!important;display:none!important}
 html[data-theme=dark] .account-menu[open]>summary,html[data-theme=dark] .account-menu>summary:hover{background:#1B2457}
 
@@ -1604,12 +1570,12 @@ td.miss :is(input,select,textarea,.file):not(#_){border-color:var(--bad)!importa
 .tb-none{display:block;margin-block-start:8px;font-size:14.5px;line-height:1.7;color:var(--ink2)}
 
 header .nl{white-space:nowrap}
-@media(min-width:761px){.list .row.urow{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,auto) auto auto;gap:14px}.urow>em{text-align:start}}
+@media(min-width:761px){.list .row.urow{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,auto) auto auto;gap:14px}.list .row.urow:has(>.av){grid-template-columns:auto minmax(0,1fr) minmax(90px,auto) auto auto}.urow>em{text-align:start}}
 /* in a table with a problem, only the cells that need work are red */
 .fld.bad[data-ty=tb] td:not(.miss) :is(input,select,textarea):not(#_){border-color:var(--line2)!important;border-width:1.5px!important;box-shadow:none}
 .fld.bad[data-ty=tb] td.miss :is(input,select,textarea):not(#_){border-width:2px!important}
 /* phone: the section bar rests right under the header (two rows when signed in, one for guests) */
-@media(max-width:760px){.frm nav.sec-nav:not(#_){top:134px}body:has(header.pub) .frm nav.sec-nav:not(#_){top:70px}}
+@media(max-width:760px){.frm nav.sec-nav:not(#_){top:var(--head)}}
 
 /* investment card while it is locked */
 .inv-lock{margin:auto 0 14px}.inv-lock p{margin:0 0 10px;font-size:15.5px;line-height:1.8;color:var(--ink2)}
@@ -1633,7 +1599,7 @@ html[data-theme=dark] .gains dt{color:#B4BEFF}
 @media(max-width:759px){#app>main{padding-inline:14px}}
 
 /* Tablet: the header keeps its full width; only the page below makes room for the side controls. */
-@media screen and (min-width:760px) and (max-width:1100px){body:is(.edge-on,.dock-on) #app>header{margin-inline:calc(14px - var(--edge-pad))}}
+@media screen and (min-width:760px) and (max-width:1100px){body:is(.edge-on,.dock-on) #app>header{inline-size:auto;margin-inline:calc(14px - var(--edge-pad))}}
 header nav button{white-space:nowrap}
 @media screen and (min-width:700px) and (max-width:800px){header.pub nav{gap:2px}header.pub nav .nl{padding-inline:10px}header.pub .login-pill{padding-inline:14px!important}}
 
@@ -1641,9 +1607,107 @@ header nav button{white-space:nowrap}
 .frm fieldset>legend{padding-inline-end:14px;margin-block-end:6px}.frm fieldset+fieldset{padding-top:4px}.frm fieldset>legend+.note{margin-block-start:0}
 @media(max-width:760px){
  /* users and calls: name on its own line, then points and buttons */
- .list .row.urow{display:flex;flex-wrap:wrap;gap:10px}.urow>span{flex:1 0 100%}.urow>em{margin-inline-end:auto;text-align:start}
+ .list .row.urow{display:flex;flex-wrap:wrap;gap:10px}.urow>span:not(.av){flex:1 0 100%}.urow>.av+span:not(#_){flex:1 1 calc(100% - 60px)}.urow>em{margin-inline-end:auto;text-align:start}
  .inbox .muted,.dash>p.muted{padding-inline:14px}
  /* a tax request as a compact two-column card */
  .tax-table tr:has(td[data-label]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
 }
 header .brand small{white-space:nowrap}
+
+/* ---------- profile pictures ---------- */
+.av{position:relative;flex:none;inline-size:36px;block-size:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--royal);color:#fff;font-size:15px;line-height:1}
+.av b{font-weight:700;padding-block-start:.12em}
+.av img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;background:#fff}
+.av:has(img){box-shadow:0 0 0 1px var(--line2)}
+.av.lg{inline-size:52px;block-size:52px;font-size:21px}.av.xl{inline-size:84px;block-size:84px;font-size:32px}
+.avp{display:flex;align-items:center;gap:18px;margin-block:4px 24px;min-inline-size:0}
+.avp>div{min-inline-size:0;display:grid;gap:2px;justify-items:start}.avp b{font-size:16.5px}.avp small{color:var(--ink3);font-size:14px;line-height:1.7}
+.avp-b{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:8px}.avp-b label{cursor:pointer}.avp-b label:has(:focus-visible){outline:2px solid var(--royal);outline-offset:2px}
+.pcard2>.avp{flex:1 1 300px;margin:0}.pcard2 .avp strong{font-size:20px;line-height:1.5;overflow-wrap:anywhere}
+.av-n{display:flex;align-items:center;gap:10px}.av-h{display:flex;align-items:center;gap:14px;margin-block-end:14px}.av-h h2{margin:0}
+.list .row>.av+span{flex:1 1 auto;min-inline-size:0}
+.case .ch{justify-content:flex-start}
+.msg-w{display:flex;align-items:flex-end;gap:10px;max-inline-size:min(570px,96%)}.msg-w.u{align-self:flex-start}.msg-w.n{align-self:flex-end;flex-direction:row-reverse}.msg-w .av{inline-size:32px;block-size:32px;font-size:13px}.msg-w .msg{min-inline-size:0}
+.avd{border:0;border-radius:24px;padding:22px;inline-size:min(380px,calc(100vw - 28px));color:var(--ink);background:#fff;box-shadow:0 40px 90px -30px rgba(1,4,58,.6)}
+.avd::backdrop{background:rgba(1,4,58,.55)}
+.avd h2{margin:0 0 14px;font-size:21px}
+.avd-s{position:relative;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line2)}
+.avd-s canvas{display:block;inline-size:100%;block-size:auto;touch-action:none;cursor:grab}.avd-s canvas:active{cursor:grabbing}
+.avd-s canvas:focus-visible{outline:3px solid var(--royal);outline-offset:-3px}
+.avd-s::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle closest-side,transparent calc(100% - 2px),#fff calc(100% - 1.5px),#fff 100%,rgba(1,4,58,.5) calc(100% + .5px))}
+.avd-z{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;margin-block:16px 18px;font-size:15px}.avd-z input{inline-size:100%;accent-color:var(--royal);block-size:28px}
+.avd .bar{display:flex;gap:10px}.avd .bar .cta{flex:1}
+
+/* account menu: who is signed in, then the links */
+.am-me{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;inline-size:100%;padding:10px 12px 12px;margin-block-end:4px;border-block-end:1px solid var(--line);cursor:pointer}
+.am-me:focus-visible{outline:2px solid var(--royal);outline-offset:-2px;border-radius:12px}
+.am-me span:not(.av){display:grid;min-inline-size:0;line-height:1.6}.am-me span>b{font-size:16px;overflow-wrap:anywhere}.am-me small{color:var(--ink3);font-size:14px}.am-me .av b{font-size:inherit}
+.account-menu .ph{display:none}
+
+/* ---------- phone header: one bar from edge to edge ----------
+   The bar holds what is needed on every page (brand, points, messages, account). Everything else is in the account sheet. */
+@media screen and (max-width:759px){
+ :root{--head:58px}
+ #app>header:not(#_){position:sticky;top:0;margin:0;inline-size:100%;max-inline-size:none;block-size:var(--head);padding:0 14px;border:0;border-block-end:1px solid var(--line2);border-radius:0;
+  display:flex;flex-wrap:nowrap;align-items:center;gap:6px;background:#FBFCFE;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+ #app>header:not(#_) nav{display:contents}
+ #app>header:not(#_) .brand{flex:1 1 auto;min-inline-size:0;display:flex;align-items:center;gap:10px;font-size:20px;margin:0}
+ header .brand .logo{inline-size:34px;block-size:34px}header .brand .ahd{block-size:24px;inline-size:auto}
+ header .brand small{font-size:13.5px;font-weight:600;padding-inline-start:10px;border-inline-start:1px solid var(--line2);line-height:1.5}
+ #app>header:not(#_) nav>.nl:not([data-a=inbox],.login-pill,.burger,[data-a=home]){display:none!important}
+ header nav>.nl[data-a=inbox]{position:relative;inline-size:44px;block-size:44px;padding:0;justify-content:center;gap:0;border-radius:50%}
+ header nav>.nl[data-a=inbox] svg{inline-size:23px;block-size:23px}
+ header nav>.nl[data-a=inbox] .platform-badge{position:absolute;inset-block-start:2px;inset-inline-start:22px;margin:0;box-shadow:0 0 0 2px #FBFCFE}
+ #app>header:not(#_) .pts{flex:none;margin:0;min-block-size:36px;padding:0 12px;font-size:14.5px;font-weight:700;white-space:nowrap}.pts .lvn{display:none}
+ #app>header.pub:not(#_) .login-pill{flex:none;min-block-size:42px;padding:0 16px!important;font-size:14.5px;white-space:nowrap}
+ #app>header.pub:not(#_) .burger{inline-size:44px;block-size:44px;margin-inline-end:-10px}
+ .account-menu{position:static;flex:none}
+ .account-menu>summary:not(#_){inline-size:44px;block-size:44px;min-block-size:0;padding:0;border:0;display:grid;place-items:center;background:none;border-radius:50%}
+ .account-menu>summary>:is(.nm,svg){display:none}
+ .account-menu>summary .av{inline-size:38px;block-size:38px}
+ .account-menu[open]>summary .av{box-shadow:0 0 0 2px #FBFCFE,0 0 0 4px var(--royal)}
+ /* the sheet hangs from the bar; the page behind it is dimmed */
+ .account-menu>div:not(#_),#app>header.pub:not(#_) .m-menu{position:absolute;inset-inline:0;inset-block-start:100%;min-inline-size:0;max-inline-size:none;padding:10px 14px 16px;border:0;border-radius:0 0 22px 22px;background:#fff;
+  box-shadow:0 0 0 200vmax rgba(1,4,58,.42);clip-path:inset(0 -200vmax -200vmax)}
+ .account-menu>div:not(#_){display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;max-block-size:calc(100dvh - var(--head));overflow-y:auto;overscroll-behavior:contain;animation:amIn .28s var(--ease) both}
+ .account-menu:not([open])>div:not(#_){display:none}
+ .account-menu>div>:is(.am-me,hr,.danger){grid-column:1/-1}
+ .account-menu>div .nl:not(#_){display:flex;min-block-size:50px;padding:6px 8px;gap:11px;font-size:15px;font-weight:600;line-height:1.45;white-space:normal}
+ .account-menu .am-me{padding:8px 4px 14px;margin-block-end:8px}
+}
+@media screen and (max-width:350px){header .brand small{display:none}}
+@keyframes amIn{from{opacity:0;transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.account-menu>div{animation:none!important}}
+
+/* ---------- phone side controls ----------
+   Both are placed from the top with the small viewport height (svh). It does not change while the browser's address bar
+   hides or returns, so a fast scroll cannot move one without the other. The two pieces of a tab overlap by a pixel and
+   have no highlight line, so its curves always join. */
+@media screen and (max-width:900px){
+ .edge-back{bottom:auto;top:calc(100svh - var(--back-bottom) - var(--back-height))}
+ .dock.mv{--h:calc(var(--dock-h,120px)/2);top:clamp(var(--h) + 74px,var(--dock-fy,.46)*100svh,100svh - var(--h) - 8px)}
+ .dock.mv.merged{top:calc(100svh - var(--back-bottom) - var(--back-height) - var(--h) + 1px)}
+ .dk-bar:not(#_),.eb:not(#_){box-shadow:-10px 0 26px -16px rgba(2,8,135,.55)}
+ .dk-bar::before,.eb::before{bottom:calc(100% - 1px)}.dk-bar::after,.eb::after{top:calc(100% - 1px)}
+ .edge-back.merged .eb:not(#_){background:var(--dk3)}
+}
+@media screen and (max-width:759px){.eb:not(#_){--fr:14px;border-radius:14px 0 0 14px}.edge-back.merged .eb:not(#_){border-start-end-radius:0;border-top-left-radius:0}}
+/* an open header sheet covers the page, so the side controls step aside */
+@media screen and (max-width:759px){
+ body>:is(.dock,.edge-back){transition-property:transform,visibility,opacity}
+ body:has(.account-menu[open],header.mm-open)>:is(.dock,.edge-back){opacity:0;pointer-events:none}
+}
+@media screen and (max-width:759px){#app>header:not(#_) nav>.nl.out{min-block-size:42px;padding-block:0}}
+.avp h2{margin:0}
+
+/* company name search */
+.cbx{position:relative}
+.cbx-pop{position:absolute;inset-inline:0;inset-block-start:calc(100% + 8px);z-index:40;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:18px;box-shadow:0 24px 56px -18px rgba(2,8,135,.34);overflow:hidden}
+.cbx-pop ul{list-style:none;margin:0;padding:6px;max-block-size:min(318px,46vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;position:relative}
+.cbx-pop li{display:block;margin:0;padding:9px 14px;border-radius:12px;font-size:16px;line-height:1.7;cursor:pointer}
+.cbx-pop li:hover{background:color-mix(in srgb,var(--egypt) 6%,transparent)}
+.cbx-pop li.on{background:color-mix(in srgb,var(--egypt) 12%,transparent)}
+.cbx-pop li[aria-selected=true]{font-weight:700}
+.cbx-pop mark{background:none;color:var(--royal);font-weight:700}
+.cbx-pop p{margin:0;padding:8px 20px;font-size:13.5px;color:var(--ink3);border-block-start:1px solid var(--line)}
+.cbx-pop ul[hidden]+p{border:0;padding:16px 20px;font-size:15px}
