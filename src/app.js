@@ -1063,7 +1063,16 @@ function fbLegacyMakers(fid,v){return fid==='fb1'&&v&&v.fb1_21?String(v.fb1_21):
 function summ(fid,v){if(!FORMS[fid]||!v)return '';let i=0,o=[];for(const f of fields(fid)){const k=fkey(fid,i++,f),x=v[k];if(x==null||x===''||(Array.isArray(x)&&!x.length)||f[1]==='nda'||f[1]==='pw')continue;let show;if(f[1]==='f'|| (typeof x==='string'&&DB.blobs&&DB.blobs[x]))show=fileA(x);else if(f[1]==='fm')show=(x||[]).map(fileA).join(' ');else if(Array.isArray(x))show=esc(x.filter(r=>r&&r.some&&r.some(Boolean)).map(r=>r.map(c=>blobOf(c)?blobOf(c).n:c).filter(Boolean).join('، ')).join(' | '));else show=esc(x);o.push(esc(f[0])+' : '+show)}const legacy=fbLegacyMakers(fid,v);if(legacy)o.push('سازندگان اصلی خارجی و مدل محصول مرجع : '+esc(legacy));return o.join('، ')}
 function submittedSheet(fid,values,title,open){if(!FORMS[fid]||!values)return '';const body=reviewedFields(fid,values);return body?'<details class="submitted-sheet"'+(open?' open':'')+'><summary>'+esc(title)+'</summary><dl class="dsheet">'+body+'</dl></details>':''}
 function foreQuestStep(c){return (SVt(c).st||[]).find(s=>['o_epc','o_prod','o_inv'].includes(s.id)&&c.d[s.id])}
-function caseSubmittedViews(c){let h='';
+// Forms with a sheet of their own below. Every other form the applicant sent is shown by sentViews, so a new step can never stay hidden from the expert.
+const OWN_SHEET={fore:['o_epc','o_prod','o_inv'],kbp:['k4','k7'],fb:['m1a','m2a','m3a'],tax:['t13','t14'],plans:['p1']};
+const sentHere=(c,s,admin)=>s.a==='u'&&s.k==='form'&&!!c.d?.[s.id]&&s.id!==c.cur&&s.f!=='txHandoff'&&(admin||c.svc==='fore')&&!(OWN_SHEET[c.svc]||[]).includes(s.id);
+const sentForm=(c,s)=>s.f==='@call'?callInfoForm(c):s.id==='c6'&&c.d.c6.proposal_title?'proposal':s.f;
+function sentViews(c,admin){
+ const last=s=>(c.log||[]).findLastIndex(l=>l.s===s.id),rows=SVt(c).st.filter(s=>sentHere(c,s,admin)).reverse().sort((a,b)=>last(b)-last(a));
+ return rows.map((s,i)=>{const fid=sentForm(c,s),body=FORMS[fid]?reviewedFields(fid,c.d[s.id]):'',at=c.log?.[last(s)]?.at;
+  return body?'<details class="sent-sheet" data-sent="'+s.id+'"'+(i?'':' open')+'><summary>ارسالی متقاضی: '+esc(s.t)+(at?' <small>'+esc(fdt(at))+'</small>':'')+'</summary><dl class="dsheet">'+body+'</dl></details>':''}).join('');
+}
+function caseSubmittedViews(c,admin){let h=sentViews(c,admin);
  if(c.svc==='fore'){
   if(c.d.o4)h+='<section class="submitted-sheet"><h3>سند آینده‌پژوهی و نقشه راه</h3><p>'+escFileLink(submittedFile(c,'o4'),'دانلود سند آینده‌پژوهی و نقشه راه')+'</p></section>';
   const q=foreQuestStep(c);if(q)h+=submittedSheet(q.f,c.d[q.id],'پرسشنامه ارسال‌شده',true)}
@@ -1076,7 +1085,7 @@ function caseSubmittedViews(c){let h='';
  return h}
 function tlItem(c,s,st,admin){const logs=(c.log||[]).filter(l=>l.s===s.id);const hid=!admin&&s.noview&&c.d[s.id];const showRes=!hid&&s.a==='n'&&c.d[s.id]&&s.f&&(admin||!isStaffStep(s));
  const ownQuest=c.svc==='fore'&&['o_epc','o_prod','o_inv'].includes(s.id)&&c.d[s.id]&&!hid;
- return '<li class="'+st+'"><div class="th"><b>'+esc(s.t)+'</b>'+(s.a!=='-'?'<span class="who '+s.a+'">'+esc(stepActors(c,s))+'</span>':'')+'</div>'+(c.meet&&c.meet[s.id]?'<div class="mt">'+meetTxt(c.meet[s.id])+'</div>':'')+(ownQuest?'<details class="res"><summary>مشاهده پرسشنامه ارسال‌شده</summary><dl class="dsheet">'+reviewedFields(s.f,c.d[s.id])+'</dl></details>':'')+(showRes?'<div class="res">'+summ(s.f,c.d[s.id])+'</div>':'')+(hid?'<div class="res"><small>پرسشنامه ثبت شد و فقط برای کارشناسان نواکو قابل مشاهده است.</small></div>':'')+logs.map(l=>'<div class="lg"><time>'+esc(fdt(l.at))+'</time><span>'+esc(l.who)+(l.txt?' : '+esc(l.txt):'')+(l.file?'، '+fileA(l.file):'')+'</span></div>').join('')+'</li>'}
+ return '<li class="'+st+'"><div class="th"><b>'+esc(s.t)+'</b>'+(s.a!=='-'?'<span class="who '+s.a+'">'+esc(stepActors(c,s))+'</span>':'')+'</div>'+(c.meet&&c.meet[s.id]?'<div class="mt">'+meetTxt(c.meet[s.id])+'</div>':'')+(ownQuest?'<details class="res"><summary>مشاهده پرسشنامه ارسال‌شده</summary><dl class="dsheet">'+reviewedFields(s.f,c.d[s.id])+'</dl></details>':'')+(sentHere(c,s,admin)&&FORMS[sentForm(c,s)]?'<details class="res"><summary>مشاهده و دانلود موارد ارسال‌شده</summary><dl class="dsheet">'+reviewedFields(sentForm(c,s),c.d[s.id])+'</dl></details>':'')+(showRes?'<div class="res">'+summ(s.f,c.d[s.id])+'</div>':'')+(hid?'<div class="res"><small>پرسشنامه ثبت شد و فقط برای کارشناسان نواکو قابل مشاهده است.</small></div>':'')+logs.map(l=>'<div class="lg"><time>'+esc(fdt(l.at))+'</time><span>'+esc(l.who)+(l.txt?' : '+esc(l.txt):'')+(l.file?'، '+fileA(l.file):'')+'</span></div>').join('')+'</li>'}
 function fbBranchSteps(c){
  if(c.svc!=='fb')return null;
  const pick=(c.d&&c.d.f0&& (c.d.f0.fid_0||c.d.f0.fb_role||Object.values(c.d.f0)[0]))||'';
@@ -2017,7 +2026,7 @@ function reviewedFields(fid,values){
 }
 function V_case(admin){const c=currentCase();if(!c||(admin?!canSee(c.svc):!fbParticipant(c,ME)))return '<section class="box"><p>پرونده پیدا نشد.</p></section>';const u=DB.users.find(x=>x.id===c.uid);
  const back=admin?stepBackButton(c):'';
- return '<section class="case'+(admin?'':' own')+'"><div class="ch">'+(admin&&u?avHTML(u,'lg'):'')+'<div><h2>'+esc(caseTitle(c))+'</h2><small>'+(u?esc(u.name)+'، '+ROLES[u.role]+'، ':'')+'شروع '+esc(fdt(c.at))+(admin&&c.svc==='inv'&&u?'، '+fa(u.pts||0)+' امتیاز، سطح «'+lvl(u.pts||0).n+'»':'')+'</small></div></div>'+roadHTML(c,admin)+'<div class="cg"><div>'+(admin?staffAssignmentCard(c):'')+(admin&&ST()?.kind==='sup'?'<p class="note">'+esc(pubStepTitle(c))+'</p>':actionBox(c,admin))+(back?'<div class="bar sb-bar">'+back+'</div>':'')+caseSubmittedViews(c)+(admin&&c.svc==='plans'&&c.d?.p1?'<h3>اطلاعات ارسالی محصول / خدمت</h3><dl class="dsheet">'+reviewedFields('pl1',c.d.p1)+'</dl>':'')+caseDownloads(c,admin)+(admin&&c.cur!=='c9'?callCaseDownloads(c):'')+'</div><aside><h3>'+(admin?'مراحل و سوابق':'سوابق پرونده')+'</h3>'+timeline(c,!!admin)+tkForCase(c)+'</aside></div></section>'}
+ return '<section class="case'+(admin?'':' own')+'"><div class="ch">'+(admin&&u?avHTML(u,'lg'):'')+'<div><h2>'+esc(caseTitle(c))+'</h2><small>'+(u?esc(u.name)+'، '+ROLES[u.role]+'، ':'')+'شروع '+esc(fdt(c.at))+(admin&&c.svc==='inv'&&u?'، '+fa(u.pts||0)+' امتیاز، سطح «'+lvl(u.pts||0).n+'»':'')+'</small></div></div>'+roadHTML(c,admin)+'<div class="cg"><div>'+(admin?staffAssignmentCard(c):'')+(admin&&ST()?.kind==='sup'?'<p class="note">'+esc(pubStepTitle(c))+'</p>':actionBox(c,admin))+(back?'<div class="bar sb-bar">'+back+'</div>':'')+caseSubmittedViews(c,admin)+(admin&&c.svc==='plans'&&c.d?.p1?'<h3>اطلاعات ارسالی محصول / خدمت</h3><dl class="dsheet">'+reviewedFields('pl1',c.d.p1)+'</dl>':'')+caseDownloads(c,admin)+(admin&&c.cur!=='c9'?callCaseDownloads(c):'')+'</div><aside><h3>'+(admin?'مراحل و سوابق':'سوابق پرونده')+'</h3>'+timeline(c,!!admin)+tkForCase(c)+'</aside></div></section>'}
 function s2Page(second){
  const section=$('.s2pages');
  if(!section)return;
