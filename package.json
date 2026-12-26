@@ -1,1 +1,1 @@
-{"name":"novaco-portal","private":true,"scripts":{"build":"python3 tools/build.py","test":"npm run build && node tests/e2e.js"},"devDependencies":{"playwright":"*"}}
+{"name":"novaco-portal","private":true,"scripts":{"build":"python3 tools/build.py","test":"npm run build && node tests/e2e.js && node tests/form-rules.js","test:forms":"node tests/form-rules.js"},"devDependencies":{"playwright":"*"}}

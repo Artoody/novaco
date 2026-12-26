@@ -35,7 +35,7 @@ async function fixture(t) {
   app.db.prepare('INSERT INTO case_log VALUES(?,?,?,?,?,?)')
     .run('case-x',1,'t6b','worker-one',now,JSON.stringify({s:'t6b',who:'worker-one',txt:'historical review',at:now}));
   app.db.prepare('INSERT INTO chats(id,account_id,topic) VALUES(?,?,?)').run('history-chat','company-x','general');
-  app.db.prepare('INSERT INTO chat_messages VALUES(?,?,?,?,?)').run('history-note','history-chat','support','historical reply',now);
+  app.db.prepare('INSERT INTO chat_messages(id,chat_id,account_id,text,at) VALUES(?,?,?,?,?)').run('history-note','history-chat','support','historical reply',now);
   return app;
 }
 function api(app,cookie,method,url,payload) {

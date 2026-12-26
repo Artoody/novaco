@@ -5,6 +5,7 @@ const fs=require('node:fs/promises');
 const os=require('node:os');
 const path=require('node:path');
 const {chromium}=require('playwright');
+require('../auto-review');
 const {createApp}=require('../../server');
 const {passwordHash,addAccount}=require('../../server/auth');
 
@@ -89,7 +90,11 @@ test('signup for each role, then main admin and tax expert can open their desks'
  await page.fill('#sp','sub-pass-1');
  await page.locator('[data-a=sublogin]').click();
  await page.waitForSelector('[data-k=user]');
- await fill(page,{rd_name:'مدیر تحقیق',mob:'09121110006',mail:'rd-sub@example.org',liaison_name:'رابط تابعه',liaison_role:'رابط',mob2:'09121110007',liaison_mail:'sub@example.org',user:'sub-walk',pw:'walk-password-1'});
+ assert.equal(await page.inputValue('[data-k=user]'),'8801');
+ await page.locator('[data-k=sub_kb][value="بله"]').check();
+ await page.fill('[data-k=sub_kb_items]','پمپ گریز از مرکز');
+ await page.locator('[data-k=sub_act][value="تولیدی"]').check();
+ await fill(page,{rd_name:'مدیر تحقیق',mob:'09121110006',mail:'rd-sub@example.org',liaison_name:'رابط تابعه',liaison_role:'رابط',mob2:'09121110007',liaison_mail:'sub@example.org',pw:'walk-password-1'});
  await acceptTerms(page);
  await page.locator('[data-a=regsend]').click();
  await finishOtp(page);

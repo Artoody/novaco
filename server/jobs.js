@@ -3,7 +3,9 @@ const {backup,decode} = require('./db');
 const {config,enqueue,recipients} = require('./sms');
 const {displayRank} = require('./records');
 const {getAccount} = require('./auth');
+const {wakeAccounts} = require('./wake');
 
+const persian=text=>text.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 function scoreKey(date,period) {
   const format=new Intl.DateTimeFormat('en-u-ca-persian',{year:'numeric',month:'numeric',timeZone:'Asia/Tehran'});
   const parts=Object.fromEntries(format.formatToParts(date).map(part=>[part.type,part.value]));
@@ -16,7 +18,7 @@ function scores(db,date){
   for(const [{u,score},index] of displayRank(db).map((row,i)=>[row,i])) {
     const a=getAccount(db,u.id);
     enqueue(db,{uid:a.id,kind:'score',key:'score-'+period+'-'+a.id,title:'گزارش امتیاز شرکت تابعه',
-      text:'رتبه '+(index+1)+'، '+score+' امتیاز',mobiles:recipients(db,a,cfg)});
+      text:persian('رتبه '+(index+1)+'، '+score+' امتیاز'),mobiles:recipients(db,a,cfg)});
   }
 }
 function jobs(app,{db,directory,transport,clock,enabled,broadcast}) {
@@ -29,6 +31,8 @@ function jobs(app,{db,directory,transport,clock,enabled,broadcast}) {
       const date=new Date(clock()),day=date.toISOString().slice(0,10);
       db.prepare('DELETE FROM sessions WHERE idle_until<=?').run(clock());
       db.prepare('DELETE FROM otp WHERE expiry<=?').run(clock());
+      const awake=wakeAccounts(db,clock());
+      if(awake.length)broadcast(awake.map(id=>({collection:'accounts',id})));
       db.prepare('DELETE FROM login_limits WHERE since<?').run(clock()-86400000);
       if(day!==lastDay) {
         scores(db,date);

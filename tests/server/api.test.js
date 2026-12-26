@@ -170,17 +170,18 @@ test('reset is one-time, forces a change, and secrets are absent from stored dat
  }
 });
 test('support conversations, SMS policy and online SQLite backup',async()=>{
- const message={id:'reply-1',by:'ignored',text:'Question'};
- assert.equal((await patch(cookies.company,'chats','chat-case',0,{topic:'tax',messages:[message]})).statusCode,200);
+ const send=(path,body,cookie)=>write('POST','/api/tickets'+path,body,cookie);
+ assert.equal((await send('',{id:'chat-case',kind:'question',title:'Tax papers',topic:'tax',text:'Question'},cookies.company)).statusCode,200);
  const support=(await state(cookies.support)).chats['chat-case'];
  assert.equal(support.messages[0].by,'company');
  const administrator=await state(cookies.admin);
  assert.deepEqual(administrator.chats['chat-case'],support);
- assert.ok(administrator.inbox.admin.some(n=>n.threadId==='chat-case'&&!n.read));
+ assert.equal(support.unread,1);
+ assert.equal(administrator.inbox.admin.some(n=>n.threadId==='chat-case'),false); // tickets have their own badge
  assert.equal((await state(cookies.tax)).chats['chat-case'],undefined);
  assert.equal((await state(cookies.other)).chats['chat-case'],undefined);
- assert.equal((await patch(cookies.tax,'chats','chat-case',2,{messages:support.messages})).statusCode,403);
- assert.equal((await patch(cookies.support,'chats','chat-case',2,{messages:[...support.messages,{id:'reply-2',text:'Reply'}]})).statusCode,200);
+ assert.equal((await send('/chat-case/messages',{text:'x'},cookies.tax)).statusCode,404);
+ assert.equal((await send('/chat-case/messages',{text:'Reply'},cookies.support)).statusCode,200);
  assert.equal((await state(cookies.company)).chats['chat-case'].messages.length,2);
  const settings={version:0,settings:{events:{start:false},period:'quarterly'}};
  assert.equal((await write('PATCH','/api/sms/settings',settings,cookies.support)).statusCode,403);
@@ -242,7 +243,7 @@ test('rejected faculty can correct an email without a new code, and a changed mo
  const cookie=await session('v4-fac');
  const id='file-11111111-2222-3333-4444-555555555555';
  app.db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(id,'v4-fac',null,'proof.pdf','application/pdf',10,'fixture','fixture');
- const profile={postal:'1122334455',address:'test',edu:[['test']],research_counts:[['0']],fac_doc:id};
+ const profile={postal:'1122334455',address:'test',edu:[['کارشناسی','فیزیک','تهران','ایران','تهران','۱۳۹۰','','']],research_counts:Array.from({length:8},()=>['0']),fac_doc:id};
  const version=(await state(cookie)).users.find(u=>u.id==='v4-fac').version;
  const correct=(body,proof={})=>write('POST','/api/faculty/correct',{version,profile,...proof,...body},cookie);
  const emailed=await correct({reg});
@@ -256,7 +257,7 @@ test('rejected faculty must verify a changed mobile with one SMS code',async()=>
  const cookie=await session('v4-fac-mob');
  const id='file-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
  app.db.prepare('INSERT INTO files VALUES (?,?,?,?,?,?,?,?)').run(id,'v4-fac-mob',null,'proof.pdf','application/pdf',10,'fixture','fixture');
- const profile={postal:'1122334455',address:'test',edu:[['test']],research_counts:[['0']],fac_doc:id};
+ const profile={postal:'1122334455',address:'test',edu:[['کارشناسی','فیزیک','تهران','ایران','تهران','۱۳۹۰','','']],research_counts:Array.from({length:8},()=>['0']),fac_doc:id};
  const version=(await state(cookie)).users.find(u=>u.id==='v4-fac-mob').version;
  const next={...reg,mob:'09128888002'};
  const correct=proof=>write('POST','/api/faculty/correct',{version,reg:next,profile,...proof},cookie);

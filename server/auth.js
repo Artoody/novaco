@@ -3,6 +3,7 @@ const {createHash,createHmac,randomBytes,randomInt,timingSafeEqual} = require('n
 const bcrypt = require('bcryptjs');
 const {check,clean,iso,encode,decode,id,object} = require('./db');
 const {mobile,enqueue,mockDelivery,verifiedMobile} = require('./sms');
+const {wakeAccounts} = require('./wake');
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
 const FIVE_MINUTES = 5 * 60 * 1000;
@@ -60,6 +61,9 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     reply.header('set-cookie',cookie(token,TWELVE_HOURS/1000));
     return {account:identity(account)};
   }
+  const subsidiary=code=>db.prepare('SELECT * FROM sub_codes WHERE code=? COLLATE NOCASE AND archived=0').get(code);
+  // Sign-in name to account: the username, or the company code of a subsidiary.
+  const accountNamed=candidate=>db.prepare('SELECT * FROM accounts WHERE username=?').get(candidate)||getAccount(db,subsidiary(candidate)?.used_by||'');
   app.decorateRequest('account',null);
   app.decorateRequest('session',null);
   app.addHook('onRequest',(request,reply,done)=>{
@@ -98,10 +102,18 @@ function auth(app, {db,env,clock,transport,broadcast}) {
       })();
       account=getAccount(db,'admin');
     } else {
-      const match=await bcrypt.compare(password,account?.password_hash || dummy);
+      // A subsidiary signs in with its company code, also when the account was made with another username.
+      const sub=account?null:subsidiary(candidate);
+      if(sub?.used_by)account=getAccount(db,sub.used_by);
+      if(account?.status==='disabled'&&wakeAccounts(db,clock()).includes(account.id))account=getAccount(db,account.id);
+      const match=await bcrypt.compare(password,account?.password_hash || sub?.password_hash || dummy);
+      // First visit: the page goes straight on to registration with the same code.
+      check(!(match&&!account&&sub),409,'subsidiary_not_registered');
       const current=account&&getAccount(db,account.id);
-      check(match&&current&&current.status!=='disabled'&&current.password_hash===account.password_hash&&
-        current.version===account.version,401,'invalid_login');
+      check(match&&current&&current.password_hash===account.password_hash&&current.version===account.version,401,'invalid_login');
+      // Companies and experts are told that the account is off; a former employee only sees a failed login.
+      const told=['user','expert'].includes(current.kind);
+      check(current.status!=='disabled',told?403:401,told?'account_disabled':'invalid_login');
       account=current;
     }
     audit(db,{...request,ip:request.ip,account},'login');
@@ -155,7 +167,7 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     const code=String(request.body?.code||'');
     const next=request.body?.password;
     rate(db,'setup:'+request.ip+':'+candidate,clock(),60000,8);
-    const account=db.prepare('SELECT * FROM accounts WHERE username=?').get(candidate);
+    const account=accountNamed(candidate);
     const row=account&&db.prepare('SELECT * FROM otp WHERE binding=?').get(encode(['setup',account.id]));
     check(account&&account.status!=='disabled'&&row&&row.expiry>clock()&&row.attempts<5,403,'otp_invalid');
     if(!equal(row.code_hash,otpHash('setup:'+account.id,code))){
@@ -175,7 +187,7 @@ function auth(app, {db,env,clock,transport,broadcast}) {
   app.post('/api/password/forgot',async request=>{
     const candidate=username(request.body?.username);
     rate(db,'forgot:'+request.ip+':'+candidate,clock(),60000,5);
-    const account=candidate&&db.prepare('SELECT * FROM accounts WHERE username=?').get(candidate);
+    const account=candidate&&accountNamed(candidate);
     const mock=mockDelivery(env,transport);
     if(mock&&env.NOVACO_PUBLIC_SITE==='1')return {ok:true,delivery:'assisted'};
     const delivery=mock?'demo':'sms', mobileTo=verifiedMobile(account||{});
@@ -320,7 +332,8 @@ function auth(app, {db,env,clock,transport,broadcast}) {
     rate(db,'register:'+request.ip,clock(),60000,12);
     const b=request.body || {};
     const reg=clean(b.profile);
-    const user=username(b.username);
+    // A subsidiary keeps its company code as the username and only chooses a new password.
+    const user=username(b.role==='sub'?b.subCode:b.username);
     check(object(reg) && user && user!=='admin' && user.length<=100 && ['sub','kb','nkb','fac'].includes(b.role) &&
       goodText(reg.name,200) && mobile(reg.mob) && b.termsAccepted===true,400,'invalid_registration');
     validPassword(b.password);
@@ -332,11 +345,14 @@ function auth(app, {db,env,clock,transport,broadcast}) {
       sub=typeof b.subCode==='string'&&db.prepare('SELECT * FROM sub_codes WHERE code=? AND archived=0').get(b.subCode);
       check(sub&&!sub.used_by&&reg.name===sub.name&&typeof b.subPassword==='string'&&
         !bcrypt.truncates(b.subPassword)&&await bcrypt.compare(b.subPassword,sub.password_hash),403,'invalid_subsidiary');
+      check(b.password!==b.subPassword,400,'password_unchanged');
+      delete reg.user;
+      require('./policy').verifyRegistration(reg);
     }
     const newId=id('u');
     const attempt=db.transaction(()=>{
       if(!consumeCodes(b,b.role,reg))return false;
-      check(!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(user),409,'username_taken');
+      check(!db.prepare('SELECT 1 FROM accounts WHERE username=?').get(user)&&(b.role==='sub'||!subsidiary(user)),409,'username_taken');
       addAccount(db,{id:newId,kind:'user',role:b.role,username:user,passwordHash:hashed,name:reg.name,
         termsAt:iso(),termsVersion:b.role==='fac'?'v4-fac':'v4-company',status:b.role==='fac'?'pending':'active',data:{reg,vmob:b.role==='fac'?reg.mob:reg.mob2,pts:20,plog:[{n:20,why:'ثبت‌نام',at:iso()}],prof:{},...(sub&&(sub.need_fore||sub.need_inv||sub.need_kbp||sub.need_tax)?{mand:{fore:sub.need_fore?1:0,inv:sub.need_inv?1:0,kbp:sub.need_kbp?1:0,tax:sub.need_tax?1:0}}:{})}});
       if(sub)check(db.prepare('UPDATE sub_codes SET used_by=?,version=version+1 WHERE code=? AND used_by IS NULL AND archived=0 AND version=?').run(newId,sub.code,sub.version).changes,409,'code_used');
@@ -364,4 +380,4 @@ function required(request,allowChange=false) {
   check(allowChange||!request.account.force_change,403,'password_change_required');
   return request.account;
 }
-module.exports = {auth,required,browserId,getAccount,addAccount,accountForSession,identity,passwordHash,username,audit,goodText};
+module.exports = {auth,required,browserId,getAccount,addAccount,accountForSession,identity,passwordHash,username,audit,goodText,rate};

@@ -5,14 +5,16 @@ const {FORMS,cleanS2}=require('../../server/policy');
 
 const sentence='حتما در دو هفته آتی در اولین جلسه هییت مدیره شرکت محترم، آیین نامه تصویب گردد. در غیر این صورت، مراتب به هلدینگ اهداف بازتاب داده میشود.';
 
-test('choosing خیر for the board regulation shows the exact client sentence and does not require a reason',()=>{
+test('choosing خیر for the board regulation shows the exact client sentence and asks for the reason',()=>{
  const fields=FORMS.regs2.s.flatMap(section=>section[2]);
  const note=fields.find(field=>field[4]==='eco_reg_note');
  assert.ok(note);
  assert.equal(note[0],sentence);
  assert.equal(note[1],'h');
  assert.equal(note[5],'eco_reg=خیر');
- assert.equal(fields.some(field=>field[4]==='eco_reg_why'),false);
+ const why=fields.find(field=>field[4]==='eco_reg_why');
+ assert.match(why[3],/\*/);
+ assert.equal(why[5],'eco_reg=خیر');
 });
 
 test('saved company answers keep an earlier regulation reason without requiring it',()=>{

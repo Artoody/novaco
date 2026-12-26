@@ -98,7 +98,7 @@ function staffRoutes(app, {db, broadcast, projected}) {
       const body = request.body;
       const name = typeof body.name === 'string' ? body.name.trim() : '';
       const userName = username(body.username);
-      check(Object.keys(body).every(key => ['name', 'username', 'role', 'perm', 'managerId', 'version'].includes(key)) &&
+      check(Object.keys(body).every(key => ['name', 'username', 'role', 'perm', 'managerId', 'desk', 'version'].includes(key)) &&
         goodText(name, 200) && userName && userName !== 'admin' && userName.length <= 100, 400, 'invalid_account');
       check(['unit', 'ceo', 'sup', 'support'].includes(body.role), 400, 'invalid_role');
       const perm = staffPermissions(body.perm);
@@ -107,8 +107,11 @@ function staffRoutes(app, {db, broadcast, projected}) {
 
       const kind = body.role === 'support' ? 'support' : 'staff';
       const data = decode(current.data);
+      const {desk: deskBefore, ...rest} = data;
+      // Experts with the ticket desk answer every ticket and send tickets to other experts.
+      const deskNow = body.role === 'unit' && (body.desk === undefined ? deskBefore === 1 : body.desk === true);
       db.prepare(`UPDATE accounts SET name=?,username=?,kind=?,role=?,data=?,version=version+1 WHERE id=?`)
-        .run(name, userName, kind, body.role, encode({...data, perm}), current.id);
+        .run(name, userName, kind, body.role, encode({...rest, perm, ...(deskNow ? {desk: 1} : {})}), current.id);
       const target = getAccount(db, current.id);
       setManager(db, target, body.managerId);
       audit(db, request, 'staff.edit '+target.id);
@@ -129,6 +132,8 @@ function staffRoutes(app, {db, broadcast, projected}) {
       const current = staffTarget(db, request);
       const previousManager = managerId(db,current.id);
       db.prepare("UPDATE accounts SET status='disabled',version=version+1 WHERE id=?").run(current.id);
+      // Open tickets of this person go back to the desk.
+      db.prepare("UPDATE chats SET assignee=NULL,version=version+1 WHERE assignee=? AND status<>'done'").run(current.id);
       db.prepare('DELETE FROM sessions WHERE account_id=?').run(current.id);
       const target = getAccount(db, current.id);
       setManager(db, target, null);
