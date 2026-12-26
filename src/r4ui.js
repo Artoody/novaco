@@ -621,3 +621,37 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Enter'&&CB.el&&CB.on>=0){e.preventDefault();cbPick(CB.on)}
  else if(e.key==='Escape'&&CB.el){e.preventDefault();e.stopPropagation();cbHide()}
 },true);
+
+/* ---------- home: services as a short list with one panel. On a phone the same markup is an accordion ---------- */
+const SVX_GROUPS=[['مجوز و حمایت',['kbp','tax']],['پروژه و بازار',['call','fb','plans']],['راهبرد و سرمایه',['need','fore','inv']]];
+// result, explanation, what the company itself does, where the path ends
+const SVX={
+ kbp:['مجوز دانش‌بنیان بگیرید','نواکو مدارک را در سامانه معاونت علمی ثبت می‌کند و تا نتیجه پیگیر است. رد در جلسه اول مانع درخواست بعدی نیست.',['فرم محصول یا خدمت','فرم مشخصات شرکت'],'اعلام نتیجه'],
+ tax:['هزینه تحقیق را به اعتبار مالیاتی تبدیل کنید','نواکو در تعریف پروژه، ثبت در سامانه و ارزیابی تا صدور گواهی همراه شماست.',['فرم غربالگری','تعهدنامه با امضای مدیرعامل','معرفی پروژه','ثبت هزینه‌ها و اسناد'],'صدور گواهی'],
+ call:['پروژه صنعتی بگیرید','نواکو پروژه را اعلام می‌کند. شما پروپوزال می‌فرستید و در صورت پذیرش قرارداد می‌بندید.',['اعلام آمادگی','ارسال پروپوزال','تکمیل قرارداد'],'شروع پروژه'],
+ fb:['شریک تولید بار اول را پیدا کنید','نواکو کارفرما و پیمانکار را برای محصولی که بار اول در کشور تولید می‌شود به هم وصل می‌کند.',['انتخاب نقش شما','اعلام نیاز یا معرفی محصول','فرم ارزیابی فنی و مالی'],'مجوز و قرارداد'],
+ plans:['محصولتان را به خریدار صنعتی نشان دهید','محصول یا خدمت پس از تأیید نواکو در فروشگاه دیده می‌شود و بعداً قابل ویرایش است.',['معرفی محصول یا خدمت'],'نمایش در فروشگاه'],
+ need:['نیاز فناورانه شرکت را دقیق مشخص کنید','متخصصان از شرکت بازدید می‌کنند، نیازها را فهرست می‌کنند و RFP آماده می‌شود.',['ثبت درخواست','بررسی RFP اولیه'],'نسخه نهایی RFP'],
+ fore:['نقشه راه فناوری شرکت را بسازید','سند آینده‌پژوهی متناسب با نوع شرکت شما تدوین می‌شود: EPC، تولیدی یا سرمایه‌گذاری.',['انتخاب نوع شرکت','تکمیل پرسشنامه'],'سند و نقشه راه'],
+ inv:['طرح خود را به سرمایه‌گذار برسانید','سرمایه‌گذاری اهداف طرح را بررسی می‌کند. این درخواست با ۸۰ امتیاز باز می‌شود.',['پرسشنامه معرفی طرح'],'نتیجه بررسی']};
+const svxWide=matchMedia('(min-width:861px)');
+let svxOpen='';
+function homeServices(){
+ const now=svxOpen||(svxWide.matches?'kbp':'');
+ const item=k=>{const [title,text,mine,goal]=SVX[k],who=Object.keys(ACCESS).filter(r=>ACCESS[r].includes(k)).map(r=>ROLES[r]);
+  return '<details class="r4-svc" name="svx" data-k="'+k+'"'+(k===now?' open':'')+'><summary>'+mimg(SVC_IMG[k],'','')+'<b>'+SV[k].t.replace(/ \(.*\)$/,'')+'</b><i class="chev" aria-hidden="true"></i></summary>'+
+   '<div class="sb">'+mimg(SVC_IMG[k],'sb-i','')+'<h3>'+title+'</h3><p>'+text+'</p><p class="sb-w"><b>مناسب برای:</b> '+who.join('، ')+'</p>'+
+   '<h4>کارهایی که با شماست</h4><ol class="sb-r">'+mine.map((t,i)=>'<li><i aria-hidden="true">'+fa(i+1)+'</i><span>'+t+'</span></li>').join('')+'<li class="goal"><i aria-hidden="true">'+STAR+'</i><span>'+goal+'</span></li></ol>'+
+   '<div class="sb-a"><button class="cta" data-a="svc" data-s="'+k+'">'+(ME?'شروع این خدمت':'ورود و شروع این خدمت')+'</button><small>بقیه مراحل را نواکو پیش می‌برد.</small></div></div></details>'};
+ return '<div id="services"><div class="r4-sec-h"><h2>خدمات نواکو</h2></div><div class="svx">'+SVX_GROUPS.map(([t,ks])=>'<div class="svx-g"><h3>'+t+'</h3>'+ks.map(item).join('')+'</div>').join('')+'</div></div>';
+}
+// Beside the list there is always one open service, so a second click does not empty the panel.
+document.addEventListener('click',e=>{const row=e.target.closest?.('.svx summary'),d=row?.parentNode;if(!d)return;if(svxWide.matches){if(d.open)e.preventDefault();return}
+ // Phone: the section above closes at the same moment, so keep the pressed row where the finger is.
+ const y=row.getBoundingClientRect().top;requestAnimationFrame(()=>{const m=row.getBoundingClientRect().top-y;if(Math.abs(m)>1)scrollBy({top:m,behavior:'instant'})})});
+document.addEventListener('toggle',e=>{
+ const d=e.target;if(!d.matches?.('.svx details'))return;
+ if(d.open){svxOpen=d.dataset.k;document.querySelectorAll('.svx details[open]').forEach(x=>{if(x!==d)x.open=false})}
+ else if(svxOpen===d.dataset.k)svxOpen='';
+},true);
+svxWide.addEventListener('change',()=>{const box=document.querySelector('.svx');if(box&&svxWide.matches&&!box.querySelector('details[open]'))box.querySelector('details').open=true});

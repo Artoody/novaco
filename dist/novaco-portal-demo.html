@@ -572,8 +572,6 @@ button.flow-sum{background:#fff}div.flow-g.on button.flow-sum{background:var(--g
 .roles b{font-size:20px;margin-top:0}
 .roles .arr{top:20px;border-color:var(--line2);color:var(--royal);background:rgba(255,255,255,.7)}
 .roles button:hover .arr{background:var(--royal);color:#fff;border-color:var(--royal)}
-.r4-svc-list img{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(2,8,135,.12))}
-.r4-svc-list b{display:block;font-size:17px}.r4-svc-list span{display:block;font-size:15px;color:var(--ink3);line-height:1.7}
 .r4-band{border-radius:32px;padding:34px 36px;color:#fff;position:relative;overflow:hidden;
  background:radial-gradient(60% 90% at 18% 30%,#38369A 0%,#020887 55%,#01043a 100%);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
 .r4-band canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1127,50 +1125,6 @@ body.dock-on:has(> .dock.mv:not(.open,.drag,.l)) > .edge-back .eb span{
 @media(max-width:640px){.pact>*{flex:1 1 100%;justify-content:center}}
 
 /* landing: expandable services */
-.r4-svc-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-@media(max-width:760px){.r4-svc-list{grid-template-columns:1fr}}
-.r4-svc-list .r4-svc{display:block;padding:0;background:#fff;border:1px solid var(--line2);border-radius:18px;overflow:hidden;transition:box-shadow .25s,border-color .25s}
-.r4-svc:hover{border-color:var(--egypt);box-shadow:0 14px 34px -22px rgba(2,8,135,.4)}
-.r4-svc[open]{border-color:var(--royal);box-shadow:0 18px 40px -24px rgba(2,8,135,.45)}
-.r4-svc>summary{display:grid;grid-template-columns:64px minmax(0,1fr) 20px;gap:16px;align-items:center;padding:18px 20px;cursor:pointer;list-style:none;min-height:112px}
-.r4-svc>summary:focus-visible{outline:2px solid var(--royal);outline-offset:-4px;border-radius:17px}
-.r4-svc>summary::-webkit-details-marker{display:none}
-.r4-svc .sm b{font-size:18px;margin-bottom:4px;line-height:1.6;overflow-wrap:anywhere}
-.r4-svc .sm>span{font-size:14.5px;line-height:1.75;overflow-wrap:anywhere}
-.r4-svc .chev{width:9px;height:9px;border:solid var(--ink3);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}
-.r4-svc[open] .chev{transform:rotate(-135deg)}
-.r4-svc .sb{display:grid;gap:8px;padding:4px 20px 22px;border-top:1px solid var(--line2);overflow-wrap:anywhere}
-/* Keep the summary in its grid cell and animate only the native disclosure body. */
-@supports (interpolate-size:allow-keywords) and selector(details::details-content){
- .r4-svc::details-content{
-  interpolate-size:allow-keywords;
-  block-size:0;
-  overflow:clip;
-  opacity:0;
-  transition:block-size 220ms ease,opacity 160ms ease,content-visibility 220ms allow-discrete;
- }
- .r4-svc[open]::details-content{block-size:auto;opacity:1}
-}
-@media(prefers-reduced-motion:reduce){
- .r4-svc-list .r4-svc,.r4-svc .chev{transition:none}
- .r4-svc::details-content{transition:none}
-}
-.r4-svc small{display:block;font-size:13px;font-weight:700;color:var(--ink3);margin:16px 0 8px}
-.r4-svc .chip{display:inline-block;font-size:13.5px;font-weight:700;background:#EEF0F7;color:var(--egypt);border-radius:8px;padding:4px 12px;margin:0 0 6px 6px}
-.r4-svc ol{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
-.r4-svc ol li{display:flex;gap:10px;align-items:baseline;font-size:15px;line-height:1.7;color:var(--ink)}
-.r4-svc .al{flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:#EEF0F7;color:var(--ink2)}
-.r4-svc .al.u{background:#DDF3E4;color:#0F6B3A}.r4-svc .al.n{background:#E7E9FB;color:var(--royal)}.r4-svc .al.x{background:#FFF3D6;color:#8A5A00}
-.r4-svc .more{color:var(--ink3)}
-.r4-svc .cta{justify-self:start}
-@media(max-width:640px){.r4-svc>summary{grid-template-columns:52px minmax(0,1fr) 16px;gap:12px;padding:14px}.r4-svc>summary img{width:52px;height:52px}.r4-svc .cta{justify-self:stretch;justify-content:center}}
-.r4-svc-list .r4-svc .sb span.chip,.r4-svc-list .r4-svc .sb span.al{display:inline-block;font-size:13.5px;color:inherit}
-.r4-svc-list .r4-svc .sb span.chip{color:var(--egypt)}
-.r4-svc-list .r4-svc .sb span.al{font-size:12px;line-height:1.6}
-.r4-svc-list .r4-svc .sb li{display:flex}
-.r4-svc-list .r4-svc .sb li span{color:inherit;font-size:inherit}
-.r4-svc-list .r4-svc .sb span.al.u{color:#0F6B3A}.r4-svc-list .r4-svc .sb span.al.n{color:var(--royal)}.r4-svc-list .r4-svc .sb span.al.x{color:#8A5A00}
-.r4-svc-list .r4-svc .cta{white-space:normal;margin-top:8px}
 
 /* brand switcher: Novaco <-> Ahdaf, CSS only */
 .bsw{display:inline-grid;align-items:center;vertical-align:middle}
@@ -1259,8 +1213,6 @@ html[data-theme=dark]{--placeholder:#909CC1}
 html[data-theme=dark] .ff .eye:hover{background:#1B2457;color:#fff}
 html[data-theme=dark] .tabs button.on{background:#1B2457;color:#fff}
 html[data-theme=dark] .gh{color:var(--ink);border-color:var(--line2)}
-html[data-theme=dark] .r4-svc .chip,html[data-theme=dark] .r4-svc .al,html[data-theme=dark] .bdg.wt{background:#1B2457;color:#C9D1FF}
-html[data-theme=dark] .r4-svc .al.u{background:#12362A;color:#8FE3B5}html[data-theme=dark] .r4-svc .al.n{background:#232C6B;color:#C9D1FF}html[data-theme=dark] .r4-svc .al.x{background:#3A2E10;color:#F3C969}
 html[data-theme=dark] .bdg.act,html[data-theme=dark] .apv>summary .cnt,html[data-theme=dark] .apv-i .st{background:#3A2E10;color:#F3C969}
 html[data-theme=dark] .gate{background:#2A2410;color:var(--ink)}
 html[data-theme=dark] .pt-ladder small,html[data-theme=dark] .pt-log small{color:var(--ink3)}
@@ -1295,7 +1247,6 @@ html[data-theme=dark] .opt span,html[data-theme=dark] .opt b,html[data-theme=dar
 html[data-theme=dark] .gh{border-color:var(--line2)}
 html[data-theme=dark] .cta:hover{filter:brightness(1.08)}
 html[data-theme=dark] [class*="r4-hero"] .gh{color:#fff}
-html[data-theme=dark] .r4-svc-list .r4-svc .sb span.al.u{color:#8FE3B5}html[data-theme=dark] .r4-svc-list .r4-svc .sb span.al.n{color:#C9D1FF}html[data-theme=dark] .r4-svc-list .r4-svc .sb span.al.x{color:#F3C969}
 html[data-theme=dark] .bar2{background:rgba(168,180,255,.2)}
 html[data-theme=dark] .bar2 i{background:linear-gradient(90deg,#6C7BFF,var(--tea))}
 
@@ -2346,6 +2297,48 @@ body:has(.tk-t) #toasts{inset-block:calc(var(--head,76px) + 16px) auto}
 @media(max-width:640px){.chks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.chks legend{grid-column:1/-1}.chks .opt{margin:0}}
 .sub-ph{display:flex;flex-wrap:wrap;gap:2px 22px;margin:6px 0 0;font-size:14.5px;color:var(--ink2)}.sub-ph em{font-style:normal;color:var(--ink3)}
 input[data-edit][readonly]{background:var(--bg2)!important;color:var(--ink2);cursor:default}
+
+/* ===== home: services list and panel ===== */
+.svx{position:relative;text-align:start}.svx-g>h3{margin:0 0 6px;padding-inline:14px;font-size:14.5px;font-weight:600;line-height:1.7;color:var(--ink3)}.svx-g+.svx-g{margin-block-start:18px}
+.r4-svc>summary{display:flex;align-items:center;gap:14px;min-block-size:60px;padding:8px 14px;border-radius:16px;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent;transition:background-color .16s,transform .16s cubic-bezier(.23,1,.32,1)}
+.r4-svc>summary::-webkit-details-marker{display:none}.r4-svc>summary::marker{content:''}
+.r4-svc>summary img{inline-size:42px;block-size:42px;object-fit:contain;flex:none}.r4-svc>summary b{flex:1;min-inline-size:0;font-size:17px;font-weight:600;line-height:1.6;color:var(--ink)}
+.r4-svc>summary:active{transform:scale(.98)}.r4-svc>summary:focus-visible{outline:3px solid var(--royal);outline-offset:-3px}
+.r4-svc .chev{flex:none;inline-size:9px;block-size:9px;border:solid var(--ink3);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.sb>h3{margin:0;font-size:clamp(22px,2.5vw,30px);font-weight:700;line-height:1.5;color:var(--royal);text-wrap:balance}
+.sb>p{margin:10px 0 0;max-inline-size:56ch;font-size:16.5px;line-height:1.95;color:var(--ink)}.sb>.sb-w{margin-block-start:8px;font-size:15px;color:var(--ink2)}.sb-w b{font-weight:600}
+.sb>h4{margin:26px 0 14px;font-size:15px;font-weight:600;color:var(--ink2)}
+.sb-r{list-style:none;margin:0;padding:0;display:grid}.sb-r li{position:relative;font-size:15px;line-height:1.65;color:var(--ink)}
+.sb-r i{position:relative;z-index:1;display:grid;place-items:center;inline-size:34px;block-size:34px;border-radius:50%;background:var(--royal);color:#fff;font:600 15px/1 inherit;font-family:inherit;font-style:normal}
+.sb-r .goal i{background:none;color:var(--royal)}.sb-r .goal svg{inline-size:34px;block-size:34px;fill:currentColor}.sb-r .goal{font-weight:700;color:var(--royal)}
+.sb-a{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.sb-a small{font-size:14.5px;color:var(--ink2)}
+@keyframes svxIn{from{opacity:0;transform:translateY(8px)}}
+@media(min-width:861px){
+ .svx{min-block-size:608px;padding-inline-end:calc(100% - 320px)}
+ .svx .sb{position:absolute;inset-block:0;inset-inline:348px 0;display:flex;flex-direction:column;padding:clamp(28px,3.4vw,44px);border-radius:28px;background:linear-gradient(160deg,#fff 30%,#EAF0FC 78%,#E6F5E6);border:1px solid var(--line2)}
+ .sb>.sb-i{position:absolute;inset-block-start:28px;inset-inline-end:clamp(20px,2.6vw,36px);inline-size:clamp(84px,12vw,168px);block-size:clamp(84px,12vw,168px);object-fit:contain}
+ .sb>h3{min-block-size:3em;padding-inline-end:clamp(120px,15vw,200px)}.sb>p{padding-inline-end:clamp(60px,9vw,130px)}
+ .r4-svc[open]>summary{background:var(--royal)}.r4-svc[open]>summary b{color:#fff}
+ .r4-svc .chev{transform:rotate(135deg);opacity:.55}.r4-svc[open] .chev{border-color:#fff;opacity:1}
+ .sb-r{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.sb-r li{padding-inline-end:16px}.sb-r span{display:block;margin-block-start:10px}
+ .sb-r li:not(:last-child)::before{content:'';position:absolute;inset-block-start:16px;inset-inline:40px 6px;border-block-start:2px dashed #A9B1E0}
+ .sb-a{margin-block-start:auto;padding-block-start:22px}
+}
+@media(max-width:860px){
+ .r4-svc{border-block-end:1px solid var(--line2)}.svx-g>h3,.r4-svc>summary{padding-inline:4px}.r4-svc[open] .chev{transform:rotate(-135deg)}
+ .sb{padding:4px 4px 24px}.sb>.sb-i{display:none}.sb>h4{margin-block-start:18px}
+ .sb-r li{display:flex;align-items:center;gap:14px;min-block-size:52px}.sb-r li:not(:last-child)::before{content:'';position:absolute;inset-block:43px -9px;inset-inline-start:16px;border-inline-start:2px dashed #A9B1E0}
+ .sb-a{margin-block-start:16px}.sb-a .cta{inline-size:100%;justify-content:center}
+}
+@media(prefers-reduced-motion:no-preference){.r4-svc[open] .sb>*{animation:svxIn .22s cubic-bezier(.23,1,.32,1)}}
+@media(prefers-reduced-motion:reduce){.r4-svc>summary,.r4-svc .chev{transition:none}.r4-svc>summary:active{transform:none}}
+@media(hover:hover) and (pointer:fine){.r4-svc:not([open])>summary:hover{background:#E9EDF9}}
+/* touch: a tap leaves no hover state behind on the role cards */
+.roles button:active{transform:scale(.98)}
+@media(hover:none){.roles button:not(:active):hover{transform:none;border-color:var(--glass-edge)}.roles button:hover .arr{background:rgba(255,255,255,.7);color:var(--royal);border-color:var(--line2)}}
+/* ranking on the home page: the same night sky as the ranking page, with the gains section between it and the galaxy band */
+html .rk-home{padding:32px 34px 34px;border-radius:28px;text-align:start}.rk-home .rk-h p{max-inline-size:60ch}
+@media(max-width:760px){html .rk-home{padding:22px 18px}}
 
 </style></head><body><div id="app"><div class="skl-p" role="status" aria-label="در حال بارگذاری"><div class="skl-w"><div><span class="skl" style="inline-size:120px;block-size:14px"></span><span class="skl" style="inline-size:min(320px,60vw);block-size:38px"></span><span class="skl" style="inline-size:240px;block-size:16px"></span></div></div><div class="skl-n"></div></div></div><div id="toasts"></div>
 <script>
@@ -3786,6 +3779,40 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Enter'&&CB.el&&CB.on>=0){e.preventDefault();cbPick(CB.on)}
  else if(e.key==='Escape'&&CB.el){e.preventDefault();e.stopPropagation();cbHide()}
 },true);
+
+/* ---------- home: services as a short list with one panel. On a phone the same markup is an accordion ---------- */
+const SVX_GROUPS=[['مجوز و حمایت',['kbp','tax']],['پروژه و بازار',['call','fb','plans']],['راهبرد و سرمایه',['need','fore','inv']]];
+// result, explanation, what the company itself does, where the path ends
+const SVX={
+ kbp:['مجوز دانش‌بنیان بگیرید','نواکو مدارک را در سامانه معاونت علمی ثبت می‌کند و تا نتیجه پیگیر است. رد در جلسه اول مانع درخواست بعدی نیست.',['فرم محصول یا خدمت','فرم مشخصات شرکت'],'اعلام نتیجه'],
+ tax:['هزینه تحقیق را به اعتبار مالیاتی تبدیل کنید','نواکو در تعریف پروژه، ثبت در سامانه و ارزیابی تا صدور گواهی همراه شماست.',['فرم غربالگری','تعهدنامه با امضای مدیرعامل','معرفی پروژه','ثبت هزینه‌ها و اسناد'],'صدور گواهی'],
+ call:['پروژه صنعتی بگیرید','نواکو پروژه را اعلام می‌کند. شما پروپوزال می‌فرستید و در صورت پذیرش قرارداد می‌بندید.',['اعلام آمادگی','ارسال پروپوزال','تکمیل قرارداد'],'شروع پروژه'],
+ fb:['شریک تولید بار اول را پیدا کنید','نواکو کارفرما و پیمانکار را برای محصولی که بار اول در کشور تولید می‌شود به هم وصل می‌کند.',['انتخاب نقش شما','اعلام نیاز یا معرفی محصول','فرم ارزیابی فنی و مالی'],'مجوز و قرارداد'],
+ plans:['محصولتان را به خریدار صنعتی نشان دهید','محصول یا خدمت پس از تأیید نواکو در فروشگاه دیده می‌شود و بعداً قابل ویرایش است.',['معرفی محصول یا خدمت'],'نمایش در فروشگاه'],
+ need:['نیاز فناورانه شرکت را دقیق مشخص کنید','متخصصان از شرکت بازدید می‌کنند، نیازها را فهرست می‌کنند و RFP آماده می‌شود.',['ثبت درخواست','بررسی RFP اولیه'],'نسخه نهایی RFP'],
+ fore:['نقشه راه فناوری شرکت را بسازید','سند آینده‌پژوهی متناسب با نوع شرکت شما تدوین می‌شود: EPC، تولیدی یا سرمایه‌گذاری.',['انتخاب نوع شرکت','تکمیل پرسشنامه'],'سند و نقشه راه'],
+ inv:['طرح خود را به سرمایه‌گذار برسانید','سرمایه‌گذاری اهداف طرح را بررسی می‌کند. این درخواست با ۸۰ امتیاز باز می‌شود.',['پرسشنامه معرفی طرح'],'نتیجه بررسی']};
+const svxWide=matchMedia('(min-width:861px)');
+let svxOpen='';
+function homeServices(){
+ const now=svxOpen||(svxWide.matches?'kbp':'');
+ const item=k=>{const [title,text,mine,goal]=SVX[k],who=Object.keys(ACCESS).filter(r=>ACCESS[r].includes(k)).map(r=>ROLES[r]);
+  return '<details class="r4-svc" name="svx" data-k="'+k+'"'+(k===now?' open':'')+'><summary>'+mimg(SVC_IMG[k],'','')+'<b>'+SV[k].t.replace(/ \(.*\)$/,'')+'</b><i class="chev" aria-hidden="true"></i></summary>'+
+   '<div class="sb">'+mimg(SVC_IMG[k],'sb-i','')+'<h3>'+title+'</h3><p>'+text+'</p><p class="sb-w"><b>مناسب برای:</b> '+who.join('، ')+'</p>'+
+   '<h4>کارهایی که با شماست</h4><ol class="sb-r">'+mine.map((t,i)=>'<li><i aria-hidden="true">'+fa(i+1)+'</i><span>'+t+'</span></li>').join('')+'<li class="goal"><i aria-hidden="true">'+STAR+'</i><span>'+goal+'</span></li></ol>'+
+   '<div class="sb-a"><button class="cta" data-a="svc" data-s="'+k+'">'+(ME?'شروع این خدمت':'ورود و شروع این خدمت')+'</button><small>بقیه مراحل را نواکو پیش می‌برد.</small></div></div></details>'};
+ return '<div id="services"><div class="r4-sec-h"><h2>خدمات نواکو</h2></div><div class="svx">'+SVX_GROUPS.map(([t,ks])=>'<div class="svx-g"><h3>'+t+'</h3>'+ks.map(item).join('')+'</div>').join('')+'</div></div>';
+}
+// Beside the list there is always one open service, so a second click does not empty the panel.
+document.addEventListener('click',e=>{const row=e.target.closest?.('.svx summary'),d=row?.parentNode;if(!d)return;if(svxWide.matches){if(d.open)e.preventDefault();return}
+ // Phone: the section above closes at the same moment, so keep the pressed row where the finger is.
+ const y=row.getBoundingClientRect().top;requestAnimationFrame(()=>{const m=row.getBoundingClientRect().top-y;if(Math.abs(m)>1)scrollBy({top:m,behavior:'instant'})})});
+document.addEventListener('toggle',e=>{
+ const d=e.target;if(!d.matches?.('.svx details'))return;
+ if(d.open){svxOpen=d.dataset.k;document.querySelectorAll('.svx details[open]').forEach(x=>{if(x!==d)x.open=false})}
+ else if(svxOpen===d.dataset.k)svxOpen='';
+},true);
+svxWide.addEventListener('change',()=>{const box=document.querySelector('.svx');if(box&&svxWide.matches&&!box.querySelector('details[open]'))box.querySelector('details').open=true});
 
 /* Holding structure transcribed from the Ahdaf chart (مدیریت امور مجامع، ۱۴۰۴/۰۵/۲۱).
    [name, ownership, status, children]  a=active  s=shell  i=inactive  g=group */
@@ -6428,21 +6455,14 @@ function header0(){
 }
 function ring(p,a,b){const C=326.7;return '<div class="ring"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle class="rf" cx="60" cy="60" r="52" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-p/100)).toFixed(1)+'"/></svg><div><b>'+fa(p)+'٪</b><small>'+a+'</small>'+(b?'<em>'+b+'</em>':'')+'</div></div>'}
 function V_home(){const R=[['sub','شرکت تابعه اهداف','ورود با کد و رمز اختصاصی نواکو'],['kb','شرکت دانش‌بنیان','فراخوان‌ها، تولید بار اول، اعتبار مالیاتی'],['nkb','شرکت غیر دانش‌بنیان','مسیر دانش‌بنیان شدن و اعتبار مالیاتی'],['fac','عضو هیئت علمی','شرکت در فراخوان‌های پژوهشی']];
- const svcWho=k=>Object.keys(ACCESS).filter(r=>ACCESS[r].includes(k)).map(r=>ROLES[r]);
- const svcSteps=k=>SV[k].st.filter(x=>!isStaffStep(x)&&x.k!=='end'&&x.a!=='-').filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i);
- const AL={u:['شما','u'],n:['نواکو','n'],x:['متخصصین','x']};
- const svc=SVCS.filter(k=>SV[k]).map(k=>{const st=svcSteps(k),mine=st.filter(x=>x.a==='u').length;return '<details class="r4-svc"><summary>'+mimg(SVC_IMG[k]||'svc-knowledge','','')+'<span class="sm"><b>'+SV[k].t+'</b><span>'+(SV[k].d||'')+'</span></span><i class="chev" aria-hidden="true"></i></summary>'+
-  '<div class="sb"><div class="sw"><small>مناسب برای</small>'+svcWho(k).map(r=>'<span class="chip">'+r+'</span>').join('')+'</div>'+
-  '<div class="ss"><small>'+(k==='fb'?'مراحل کار؛ بسته به نقش شما (کارفرما، پیمانکار یا هر دو) فقط بخشی از مسیر برای شما نمایش داده می‌شود':'مراحل کار ('+fa(st.length)+' گام، '+fa(mine)+' گام با شما)')+'</small><ol>'+st.slice(0,k==='fb'?3:8).map(x=>'<li><span class="al '+x.a+'">'+((AL[x.a]||[''])[0])+'</span><span class="tt">'+esc(x.t)+'</span></li>').join('')+(k!=='fb'&&st.length>8?'<li class="more">و '+fa(st.length-8)+' گام دیگر…</li>':'')+'</ol></div>'+
-  '<button class="cta sm" data-a="svc" data-s="'+k+'">'+(ME?'شروع این خدمت':'ورود و شروع این خدمت')+'</button></div></details>'}).join('');
  return '<section class="land r4-home">'+(ME?intentNote():'')+
   heroHTML()+
-  '<div id="roles"><div class="r4-sec-h"><h2 tabindex="-1">ثبت‌نام بر اساس نقش شما</h2><span>نقش خود را انتخاب کنید</span></div><div class="roles">'+R.map((r,i)=>'<button data-a="pick" data-r="'+r[0]+'">'+mimg(ROLE_IMG[r[0]],'rimg','')+'<span class="num">'+fa('0'+(i+1))+'</span><b>'+r[1]+'</b><span>'+r[2]+'</span><i class="arr" aria-hidden="true">←</i></button>').join('')+'</div></div>'+
-  homeGains()+
+  '<div id="roles"><div class="r4-sec-h"><h2 tabindex="-1">ثبت‌نام بر اساس نقش شما</h2></div><div class="roles">'+R.map((r,i)=>'<button data-a="pick" data-r="'+r[0]+'">'+mimg(ROLE_IMG[r[0]],'rimg','')+'<span class="num">'+fa('0'+(i+1))+'</span><b>'+r[1]+'</b><span>'+r[2]+'</span><i class="arr" aria-hidden="true">←</i></button>').join('')+'</div></div>'+
+  homeServices()+
   '<div class="r4-band"><canvas data-stars aria-hidden="true"></canvas><div><h2>جهان نواکو: <b>همه‌ی شرکت‌ها و پیوندهایشان</b></h2><p>ساختار گروه سرمایه‌گذاری اهداف را مثل یک کهکشان ببینید: هر ستاره یک شرکت است و خط‌ها، رابطه‌ی مالکیت.</p>'+
   '<div class="stats"><span><b>'+fa(139)+'</b>شرکت در ساختار گروه</span><span><b>'+fa(7)+'</b>سطح مالکیت</span><span><b>'+fa(SVCS.length)+'</b>خدمت نواکو</span></div></div><button class="cta" data-a="uni">'+ic('planet',20)+'دیدن جهان نواکو</button></div>'+
+  homeGains()+
   homeRank()+
-  '<div><div class="r4-sec-h"><h2>خدمات نواکو</h2><span>'+fa(SVCS.length)+' خدمت</span></div><div class="r4-svc-list">'+svc+'</div></div>'+
   '</section>'+homeFooter()}
 // R4 footer: quiet brand, plain text links in two groups, the sound switch and the year. No pills.
 function homeFooter(){const d=new Date(),jy=g2j(d.getFullYear(),d.getMonth()+1,d.getDate())[0];
