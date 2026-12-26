@@ -250,6 +250,7 @@ function cleanS2(db, a, d) {
     const common=new Set(form.s.slice(0,5).flatMap(s=>s[2]).map((f,i)=>fieldKey('regs2',f,i)));
     const filtered=Object.fromEntries(Object.entries(out).filter(([k])=>common.has(k)));
     verifyNumericAnswers('regs2',filtered);
+    startedRowError(fields.find(f=>f[4]==='ind_places'),filtered.ind_places);
     return filtered;
   }
   const val = k => (Array.isArray(out[k]) ? out[k].length : String(out[k] ?? '').trim());
@@ -279,12 +280,30 @@ function cleanS2(db, a, d) {
     check(['application/pdf','application/zip'].includes(f.mime),415,'financial_pdf_or_zip');
   }
   if (out.cbs_wbs) fileOwned(db, a, out.cbs_wbs);
+  for (const key of ['ind_places','rd_projects']) startedRowError(fields.find(f=>f[4]===key), out[key]);
+  for (const row of Array.isArray(out.rd_projects) ? out.rd_projects : [])
+    for (const cell of Array.isArray(row) ? row.slice(3) : []) if (cell) fileOwned(db, a, cell);
   if (out.eco_reg === 'بله') {
     check(val('eco_reg_file'),400,'missing_file');
     const f = fileOwned(db, a, out.eco_reg_file);
     check(['application/pdf','image/jpeg','image/png','image/webp'].includes(f.mime),415,'bylaws_pdf_or_image');
   } else delete out.eco_reg_file;
   return out;
+}
+// First step of a subsidiary: the answers that the page asks for must really be there.
+function verifyRegistration(reg) {
+  for (const f of FORMS.regsub.s.flatMap(s=>s[2])) {
+    const [label,type,options,flags,key,condition]=f;
+    if(['user','pw'].includes(key))continue;
+    const value=typeof reg[key]==='string'?reg[key].trim():'';
+    if(condition){
+      const [parent,want]=condition.split('=');
+      if(!want.split('|').includes(reg[parent])){delete reg[key];continue}
+    }
+    check(value||!String(flags).includes('*'),400,'required_form_field');
+    check(value.length<=3000,400,'invalid_registration');
+    if(['y','r'].includes(type))check(String(options).split('|').includes(value),400,'invalid_form_value');
+  }
 }
 function supplementaryDone(d) {
   if (!d || typeof d !== 'object') return 0;
@@ -299,5 +318,5 @@ function supplementaryDone(d) {
     return Array.isArray(value) ? value.flat(Infinity).some(Boolean)&&(f[1]!=='tb'||!tableGap(tableRule(f[4],f[2]),value)) : !!String(value ?? '').trim();
   }) ? 1 : 0;
 }
-module.exports = {splitCols,startedRowError,POINTS,rankBoard,ranked,invShort,cleanS2,supplementaryDone,REGS2_INITIAL,REGS2_INITIAL_TITLES,verifyNumericAnswers,applicableKbAccountAnswers,SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,stepOf,canonicalStep,user,admin,specialist,support,supervisory,canSeeService,canEditService,permission,caseAssignment,canWorkCase,
+module.exports = {verifyRegistration,splitCols,startedRowError,POINTS,rankBoard,ranked,invShort,cleanS2,supplementaryDone,REGS2_INITIAL,REGS2_INITIAL_TITLES,verifyNumericAnswers,applicableKbAccountAnswers,SV,ACCESS,FORMS,TAX_CATALOG,CALL_REJECTION,CALL_CONDITIONAL,CALL_RESERVE,stepOf,canonicalStep,user,admin,specialist,support,supervisory,canSeeService,canEditService,permission,caseAssignment,canWorkCase,
   canRead,canPerform,canStart,startBlock,validId,verifyForm,defaultTarget,privateStep,lockTx7Identity,applyCbsTotals,taxProcessOnly,taxProductCardRequired};

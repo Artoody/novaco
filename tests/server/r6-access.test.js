@@ -74,7 +74,7 @@ test('unlimited service requests except one active kbp, reminder flags, foresigh
   tech_need:'خیر',ind4:'خیر',act_model:['سایر'],act_portfolio:[['محصول','مشتری','چرخه','سایت']],
   ...extra
  });
- const bad=await patch(app,saver,'users','sub2',me.version,{s2:1,s2d:firstEight({eco_reg:'خیر',fin_y1:jpg.json().id,fin_y2:pdf.json().id})});
+ const bad=await patch(app,saver,'users','sub2',me.version,{s2:1,s2d:firstEight({eco_reg:'خیر',eco_reg_why:'دلیل',fin_y1:jpg.json().id,fin_y2:pdf.json().id})});
  assert.equal(bad.statusCode,415);
  assert.equal(bad.json().error,'financial_pdf_or_zip');
  const missing=await patch(app,saver,'users','sub2',me.version,{s2:1,s2d:firstEight({fin_y1:pdf.json().id,fin_y2:pdf.json().id})});
@@ -127,7 +127,7 @@ test('subsidiary codes store knowledge-based and tax reminder flags',async t=>{
  assert.equal(listed.kbp,true);
  assert.equal(listed.tax,true);
  assert.equal(listed.inv,true);
- const profile={name:'شرکت پرچم',rd_name:'مدیر',mob:'09121111111',mail:'rd@example.org',liaison_name:'رابط',liaison_role:'رابط',mob2:'09121111112',liaison_mail:'l@example.org'};
+ const profile={name:'شرکت پرچم',rd_name:'مدیر',mob:'09121111111',mail:'rd@example.org',liaison_name:'رابط',liaison_role:'رابط',mob2:'09121111112',liaison_mail:'l@example.org',sub_kb:'خیر',sub_act:'EPC'};
  const otp=await write(app,'POST','/api/otp',{role:'sub',contacts:profile});
  assert.equal(otp.statusCode,200,otp.body);
  const challenge=otp.json();

@@ -1,5 +1,6 @@
 'use strict';
 const {chromium}=require('playwright');
+require('./auto-review');
 const fs=require('fs');
 const path=require('path');
 const root=path.join(__dirname,'..');

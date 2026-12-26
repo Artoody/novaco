@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {chromium}=require('playwright');
+require('../auto-review');
 const {createApp}=require('../../server'),{addAccount,passwordHash}=require('../../server/auth'),{rankBoard,ranked}=require('../../server/policy');
 const NOW=Date.parse('2026-02-10T12:00:00+03:30'),ago=n=>new Date(NOW-n*864e5).toISOString();
 test('a season is one Jalali quarter; equal scores share a place; hidden names stay hidden',()=>{

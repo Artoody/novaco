@@ -3,6 +3,7 @@ const {backup,decode} = require('./db');
 const {config,enqueue,recipients} = require('./sms');
 const {displayRank} = require('./records');
 const {getAccount} = require('./auth');
+const {wakeAccounts} = require('./wake');
 
 const persian=text=>text.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
 function scoreKey(date,period) {
@@ -30,6 +31,8 @@ function jobs(app,{db,directory,transport,clock,enabled,broadcast}) {
       const date=new Date(clock()),day=date.toISOString().slice(0,10);
       db.prepare('DELETE FROM sessions WHERE idle_until<=?').run(clock());
       db.prepare('DELETE FROM otp WHERE expiry<=?').run(clock());
+      const awake=wakeAccounts(db,clock());
+      if(awake.length)broadcast(awake.map(id=>({collection:'accounts',id})));
       db.prepare('DELETE FROM login_limits WHERE since<?').run(clock()-86400000);
       if(day!==lastDay) {
         scores(db,date);

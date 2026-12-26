@@ -5,6 +5,7 @@ const fs=require('node:fs/promises');
 const os=require('node:os');
 const path=require('node:path');
 const {chromium}=require('playwright');
+require('../auto-review');
 const {createApp}=require('../../server');
 const {passwordHash,addAccount}=require('../../server/auth');
 
@@ -105,7 +106,8 @@ test('showcase roles can sign up, approve, start, review and return work',async 
  await page.fill('#sp','sub-pass-1');
  await page.locator('[data-a=sublogin]').click();
  await page.waitForSelector('[data-k=user]');
- await fill(page,{rd_name:'مدیر تحقیق',mob:'09121111006',mail:'sub@example.org',liaison_name:'رابط',liaison_role:'رابط',mob2:'09121111007',liaison_mail:'sub2@example.org',user:'sub-show',pw:password});
+ await page.locator('[data-k=sub_kb][value="خیر"]').check();await page.locator('[data-k=sub_act][value="تولیدی"]').check();
+ await fill(page,{rd_name:'مدیر تحقیق',mob:'09121111006',mail:'sub@example.org',liaison_name:'رابط',liaison_role:'رابط',mob2:'09121111007',liaison_mail:'sub2@example.org',pw:password});
  await terms(page);
  await page.locator('[data-a=regsend]').click();
  await otp(page);

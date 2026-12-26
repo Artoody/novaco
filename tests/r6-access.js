@@ -4,7 +4,7 @@ module.exports=async function runR6Access(H){
  const toast=async()=>p.evaluate(()=>[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' | '));
 
  if(await p.$('[data-a=out]'))await out();
- await loginUser('sub1');
+ await loginUser('1001');
  if(await p.evaluate(()=>S.v)!=='dash')crash('r6 sub dash');
  // Investment stays locked below 80 points; Novaco's mandatory flag opens it.
  const lock=await p.evaluate(()=>{const u=U(),mand=u.mand,cases=DB.cases,pts=u.pts;u.mand=null;u.pts=79;DB.cases=cases.filter(c=>c.uid!==u.id);A.start({dataset:{s:'inv'}});const r={view:S.v,n:DB.cases.filter(c=>c.uid===u.id).length,text:invGate(u).text};u.pts=80;r.open=invGate(u).ok;u.pts=pts;DB.cases=cases;u.mand={...(mand||{}),inv:1};save();go('dash');return r});
@@ -68,7 +68,7 @@ module.exports=async function runR6Access(H){
  await p.fill('#sc','1903');await p.fill('#sp','1234');
  await A('[data-a=sublogin]');
  if(await p.evaluate(()=>S.v)!=='reg')crash('r6 sublogin '+(await p.evaluate(()=>[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' | '))));
- await A('[data-a=fill]');await p.fill('[data-k=user]','subr6');await A('[data-a=regsend]');await otp(false);
+ await A('[data-a=fill]');await A('[data-a=regsend]');await otp(false);
  if(await p.evaluate(()=>S.v)!=='s2gate')crash('r6 sub s2 gate');
  await A('[data-a=fill]');
  if(await p.locator('[data-a=s2next]:visible').count())await p.click('[data-a=s2next]');

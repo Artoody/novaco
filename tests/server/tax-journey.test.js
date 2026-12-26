@@ -7,6 +7,7 @@ const os=require('node:os');
 const path=require('node:path');
 const zlib=require('node:zlib');
 const {chromium}=require('playwright');
+require('../auto-review');
 const {createApp}=require('../../server');
 const {addAccount,passwordHash}=require('../../server/auth');
 

@@ -44,7 +44,7 @@ async function createApp(options={}) {
     done(null,payload);
   });
   auth(app,{db,env,clock,transport,broadcast});
-  records(app,{db,broadcast,taxAssetsDir:env.TAX_ASSETS_DIR||path.join(__dirname,'..','assets')});
+  records(app,{db,directory,clock,broadcast,taxAssetsDir:env.TAX_ASSETS_DIR||path.join(__dirname,'..','assets')});
   await files(app,{db,directory,clock});
   avatars(app,{db,clock,broadcast});
   app.get('/api/events',(request,reply)=>{

@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+require('./auto-review');
 const {checkFlows}=require('./flows-check');
 const runRound5=require('./round5');
 const runRound6=require('./round6');
@@ -278,7 +279,7 @@ try{
  await p.fill('#sc','1001');await p.fill('#sp','1234');
  await A('[data-a=sublogin]');
  await A('[data-a=fill]');
- await p.fill('[data-k=user]','sub1');
+ if(!await p.evaluate(()=>{const i=document.querySelector('[data-k=user]');return i.readOnly&&i.value==='1001'}))crash('the company code is not the username');
  const nameLocked=await p.evaluate(()=>{const i=document.querySelector('[data-k=name]');return i&&(i.disabled||i.readOnly)&&i.value.includes('پتروشیمی')});
  if(!nameLocked)crash('subsidiary name not locked');
  await A('[data-a=regsend]');
@@ -318,7 +319,7 @@ try{
  if(!once.includes('یک‌بار'))crash('single-use code: '+(once||''));
  res.gates.singleUse=1;
  await A('[data-a=home]');
- await loginUser('sub1');
+ await loginUser('1001');
  if(await p.evaluate(()=>S.v)!=='dash')crash('sub username login');
  await p.setViewportSize({width:390,height:800});
  const phone=await p.evaluate(()=>{
@@ -449,7 +450,7 @@ try{
  res.persist.u1=1;
 
  // widgets on need form (tr) + calendar already on s2; money checked below via evaluate path
- await out();await loginUser('sub1');
+ await out();await loginUser('1001');
  const wid=await newCase(ids.sub,'need');
  await p.evaluate(c=>go('case',{c}),wid);
  if(!(await p.$('.tr')))crash('tr widget');
@@ -485,7 +486,7 @@ try{
   if(c&&!['xok','xrej'].includes(c.cur)){c.cur='xok';if(!c.vis.includes('xok'))c.vis.push('xok');save()}
  },kbpReview);
  const foreCid=await runSvc('fore',ids.sub,'fore');
- await out();await loginUser('sub1');
+ await out();await loginUser('1001');
  await p.evaluate(c=>go('case',{c}),foreCid);
  const foreOwn=await p.evaluate(()=>({
   quest:document.body.innerText.includes('پرسشنامه ارسال‌شده'),
@@ -505,7 +506,7 @@ try{
  if(services['tax-t4']!=='t4')crash('tax auto t4 '+services['tax-t4']);
  await runSvc('need',ids.sub,'need');
  // inv unlock after need user form
- await out();await loginUser('sub1');
+ await out();await loginUser('1001');
  if(await p.$('.svc.lock'))crash('inv still locked after a user form');
  res.gates.invUnlock=1;
  const dl=await p.evaluate(()=>DB.cases.some(c=>c.uid&&(c.log||[]).some(l=>l.file)));
@@ -524,7 +525,7 @@ try{
  },invCid);
  if(invHide.repoLeak)crash('invx repo leak '+invHide.repoLeak);
  if(!invHide.staffHas)crash('staff cannot see invx '+JSON.stringify(invHide));
- await out();await loginUser('sub1');
+ await out();await loginUser('1001');
  await p.evaluate(c=>go('case',{c}),invCid);
  const applicant=await p.evaluate(mark=>{
   const main=document.querySelector('main')||document.body;
@@ -547,7 +548,7 @@ try{
  await jump(rej,'k2b');
  await p.evaluate(c=>go('acase',{c}),rej);
  await A('[data-a=adec][data-i="1"]');
- await out();await loginUser('sub1');
+ await out();await loginUser('1001');
  if(!(await p.$('[data-a=start][data-s=kbp]')))crash('E1 start hidden after rejection');
  res.gates.e1=1;
 
@@ -566,7 +567,7 @@ try{
  // republish one plan for the subsidiary shop
  await out();await adminIn();
  await runSvc('plans2',ids.kb,'plans');
- await out();await loginUser('sub1');
+ await out();await loginUser('1001');
  await A('[data-a=plist]');
  await A('.pcard [data-a=pdp]');
  if(!(await p.$('.cta.ok')))crash('request cta');

@@ -182,6 +182,9 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   await menu(page,'accountedit');
   await page.fill('#edit-co_name','شرکت آزمون به‌روز');
   await page.fill('#edit-address','نشانی تازه');
+  // Companies registered before these questions existed answer them with the next change.
+  await page.check('[data-fk=sub_kb] input[value="خیر"]');
+  await page.check('[data-fk=sub_act] input[value="تولیدی"]');
   await click(page,'accountsave');
   await view(page,'account');
   assert.match(await page.locator('main').innerText(),/نشانی تازه/);
@@ -211,20 +214,21 @@ module.exports = async function runPlatform(browser, url, res, errors) {
   passed.A8='ok';
 
   await nav(page,'support');
-  await page.selectOption('#support-topic','need');
-  await page.fill('#support-message','پیگیری نیازسنجی');
-  await click(page,'supportsend');
+  await click(page,'tknew');
+  await page.locator('.tk-kind label',{hasText:'سؤال دارم'}).click();
+  await page.fill('#tk-title','نیازسنجی');
+  await page.fill('#tk-text','پیگیری نیازسنجی');
+  await click(page,'tkcreate');
+  await page.waitForSelector('.tk-t');
   await menu(peer,'out');
   await login(peer,'r3-help');
   await view(peer,'support');
   assert.equal(await peer.locator('[data-a=atab]').count(),0);
-  await click(peer,'supportthread');
-  assert.match(await peer.locator('.chat').innerText(),/پیگیری نیازسنجی/);
+  await peer.locator('.tk-r').first().click();
+  assert.match(await peer.locator('.tk-t').innerText(),/پیگیری نیازسنجی/);
   await peer.fill('#support-message','پاسخ پشتیبان');
-  await click(peer,'supportsend');
-  await page.locator('.chat').getByText('پاسخ پشتیبان',{exact:false}).waitFor();
-  await nav(page,'inbox');
-  assert.match(await page.locator('main').innerText(),/پاسخ پشتیبان/);
+  await peer.click('.tk-send');
+  await page.locator('.tk-t').getByText('پاسخ پشتیبان',{exact:false}).first().waitFor();
   await page.setViewportSize({width:390,height:800});
   await overflow(page);
   await page.setViewportSize({width:1280,height:900});

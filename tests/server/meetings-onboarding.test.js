@@ -29,11 +29,11 @@ function firstEight(files,extra={}){
  return {
   nat_id:'10101234567',reg_no:'123',eco_code:'411',legal_type:'سهامی خاص',capital:'1000',reg_date:'1400/01/01',
   reg_province:'تهران',reg_city:'تهران',hq_province:'تهران',hq_city:'تهران',address:'نشانی',postal:'1234567890',phone:'02188776655',
-  website:'https://example.test',ind_place:'کارگاه تهران',settle_type:'مالک',
+  website:'https://example.test',ind_places:[['کارگاه','تهران، جاده مخصوص','','']],settle_type:'مالک',
   ceo:[['مدیر','0012345678','1400/01/01','کارشناسی','09121234567','a@co.ir']],
   board:[['عضو','0012345678','عضو','کارشناسی','09121234567'],['','','','','']],
   rd_staff:[['نیرو','0012345678','برق','کارشناسی','کارشناس','09121234567']],
-  eco_reg:'خیر',tech_need:'خیر',ind4:'خیر',
+  eco_reg:'خیر',eco_reg_why:'در دستور جلسه بعد است',tech_need:'خیر',ind4:'خیر',
   fin_y1:files.pdf,fin_y2:files.pdf,
   act_model:['سایر'],
   act_portfolio:[['محصول','مشتری','چرخه','سایت'],['','','','']],
@@ -52,7 +52,7 @@ test('regs2 keeps the first eight section titles and optional later sections',()
  assert.equal(fields.find(field=>field[4]==='act_portfolio')[2].requiredCells.join(','),'0,1,2,3');
  assert.equal(fields.find(field=>field[4]==='board')[2].requiredCells.join(','),'0,1,2,3,4');
  assert.equal(fields.find(field=>field[4]==='eco_reg_file')[5],'eco_reg=بله');
- assert.ok(fields.some(field=>field[4]==='ind_place'));
+ assert.ok(fields.some(field=>field[4]==='ind_places'&&!field[3].includes('*')));
  assert.equal(fields.some(field=>field[0]==='شرح محصول و کاربرد'),false);
 });
 

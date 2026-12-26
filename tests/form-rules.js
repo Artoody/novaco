@@ -25,7 +25,7 @@ module.exports=async()=>{
    const seen=new Set();
    for(const variant of variants){
     const tag=Object.entries(variant).map(([k,v])=>k+'='+v.slice(0,30)).join()||'-';
-    const fill=()=>{box=mount();for(const [k,v] of Object.entries(variant))setCtl(k,v);sample(box);for(const [k,v] of Object.entries(variant))setCtl(k,v);sample(box);const x=fld('ext_xlsx')?.querySelector('input');if(x){const b=putBlob('پرسشنامه.xlsx',DEMO_URL);x.dataset.bid=b;x.dataset.fn='پرسشنامه.xlsx'}};
+    const fill=()=>{box=mount();for(const [k,v] of Object.entries(variant))setCtl(k,v);sample(box);for(const [k,v] of Object.entries(variant))setCtl(k,v);sample(box);box.querySelectorAll('table[data-cards]').forEach(t=>{if(t.rows.length<2)addTableRow(t);delete t.closest('.fld').dataset.done});sample(box);const x=fld('ext_xlsx')?.querySelector('input');if(x){const b=putBlob('پرسشنامه.xlsx',DEMO_URL);x.dataset.bid=b;x.dataset.fn='پرسشنامه.xlsx'}};
     const run=(what,expect,change)=>{fill();if(change&&change()===false)return;showIf(box);const v=check(box);out.push({fid,tag,what,expect,ok:!!v,values:plain(readF(box)),errors:v?[]:errors(box)})};
     const reqs=()=>[...box.querySelectorAll('.fld[data-req]')].filter(d=>!d.hidden);
     fill();const vis=[...box.querySelectorAll('.fld')].filter(d=>!d.hidden&&!['h'].includes(d.dataset.ty)).map(d=>({k:d.dataset.fk,ty:d.dataset.ty,later:fid==='regs2'&&Number(d.closest('fieldset')?.dataset.sec)>=S2_INITIAL,req:!!d.dataset.req})).filter(f=>!f.later&&!seen.has(f.k+f.req));vis.forEach(f=>seen.add(f.k+f.req));
@@ -40,7 +40,7 @@ module.exports=async()=>{
      if(f.ty!=='tb')continue;
      fill();const t=fld(f.k)?.querySelector('table');if(!t)continue;const rule=JSON.parse(t.dataset.rule),cols=t.rows[0].querySelectorAll('th[data-spec]').length,rows=t.rows.length-1;
      const cell=(r,c)=>fld(f.k).querySelector('[data-r="'+r+'"][data-c="'+c+'"]');
-     if(!rule.col&&(rule.need.length>1||rule.any.length))run('one column '+f.k,false,()=>{for(let c=1;c<cols;c++){const x=cell(0,c);if(x)wipe(x.parentNode)}});
+     if(!rule.col&&(rule.need.length>1||rule.any.length))run('one column '+f.k,false,()=>{if(!cell(0,0))return false;for(let c=1;c<cols;c++){const x=cell(0,c);if(x)wipe(x.parentNode)}});
      for(const c of rule.col?[0]:rule.need)run('no column '+c+' '+f.k,rule.need.length===1&&cols===1&&!rule.all?!f.req:false,()=>{const x=cell(0,c);if(!x||x.dataset.derived)return false;wipe(x.parentNode)});
      for(let c=0;c<cols;c++)if(!rule.need.includes(c)&&!rule.any.includes(c)&&!['tx_wbs','tx_cbs'].includes(f.k))run('optional column '+c+' '+f.k,true,()=>{const x=cell(0,c);if(!x)return false;wipe(x.parentNode)});
      if(rows>1&&!rule.all&&!rule.col&&rule.need.length>1)run('second row '+f.k,false,()=>{const x=cell(1,rule.need[0]);if(!x)return false;if(x.tagName==='SELECT')x.selectedIndex=1;else x.value='۱'});

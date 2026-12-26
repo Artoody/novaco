@@ -262,7 +262,10 @@ module.exports=async function runRound6(H){
   await p.fill('[data-k=liaison_role]','کارشناس هماهنگی');
   await p.fill('[data-k=mob2]','09124445566');
   await p.fill('[data-k=liaison_mail]','leila@mine.co.ir');
-  await p.fill('[data-k=user]','sub3hand');
+  await p.check('[data-fk=sub_kb] input[value="بله"]');
+  await p.fill('[data-k=sub_kb_items]','پمپ فرایندی');
+  await p.check('[data-fk=sub_act] input[value="سایر"]');
+  await p.fill('[data-k=sub_act_d]','بازرگانی مواد معدنی');
   await p.fill('[data-k=pw]','demo1234');
   await A('[data-a=regsend]');
   await otp(false);
@@ -464,7 +467,7 @@ module.exports=async function runRound6(H){
   await p.setViewportSize({width:390,height:800});
   await out();
   // registration fragment: login existing hand user
-  await loginUser('sub3hand');
+  await loginUser('1003');
   if((await ox())>8)crash('phone dash overflow');
   // table form: need n1 or open pfac-like — use need case
   const nid=await newCase(ids.sub3,'need');

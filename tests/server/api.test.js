@@ -170,17 +170,18 @@ test('reset is one-time, forces a change, and secrets are absent from stored dat
  }
 });
 test('support conversations, SMS policy and online SQLite backup',async()=>{
- const message={id:'reply-1',by:'ignored',text:'Question'};
- assert.equal((await patch(cookies.company,'chats','chat-case',0,{topic:'tax',messages:[message]})).statusCode,200);
+ const send=(path,body,cookie)=>write('POST','/api/tickets'+path,body,cookie);
+ assert.equal((await send('',{id:'chat-case',kind:'question',title:'Tax papers',topic:'tax',text:'Question'},cookies.company)).statusCode,200);
  const support=(await state(cookies.support)).chats['chat-case'];
  assert.equal(support.messages[0].by,'company');
  const administrator=await state(cookies.admin);
  assert.deepEqual(administrator.chats['chat-case'],support);
- assert.ok(administrator.inbox.admin.some(n=>n.threadId==='chat-case'&&!n.read));
+ assert.equal(support.unread,1);
+ assert.equal(administrator.inbox.admin.some(n=>n.threadId==='chat-case'),false); // tickets have their own badge
  assert.equal((await state(cookies.tax)).chats['chat-case'],undefined);
  assert.equal((await state(cookies.other)).chats['chat-case'],undefined);
- assert.equal((await patch(cookies.tax,'chats','chat-case',2,{messages:support.messages})).statusCode,403);
- assert.equal((await patch(cookies.support,'chats','chat-case',2,{messages:[...support.messages,{id:'reply-2',text:'Reply'}]})).statusCode,200);
+ assert.equal((await send('/chat-case/messages',{text:'x'},cookies.tax)).statusCode,404);
+ assert.equal((await send('/chat-case/messages',{text:'Reply'},cookies.support)).statusCode,200);
  assert.equal((await state(cookies.company)).chats['chat-case'].messages.length,2);
  const settings={version:0,settings:{events:{start:false},period:'quarterly'}};
  assert.equal((await write('PATCH','/api/sms/settings',settings,cookies.support)).statusCode,403);

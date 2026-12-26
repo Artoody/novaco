@@ -20,7 +20,6 @@ module.exports=async function runRound5(H){
  await p.fill('#sc','1002');await p.fill('#sp','1234');
  await A('[data-a=sublogin]');
  await A('[data-a=fill]');
- await p.fill('[data-k=user]','sub2');
  await p.fill('[data-k=rd_name]','مدیر تحقیق فولاد'); // hand
  await p.fill('[data-k=liaison_name]','رابط فولاد'); // hand
  await A('[data-a=regsend]');
@@ -140,12 +139,12 @@ module.exports=async function runRound5(H){
  // --- 5) Reload persistence after multi-service state ---
  const snap=await p.evaluate(()=>({
   users:DB.users.length,experts:DB.experts.filter(x=>x.ok).length,cases:DB.cases.length,plans:DB.plans.length,calls:DB.calls.length,
-  pts:(DB.users.find(u=>u.user==='sub1')||{}).pts|0,blobs:Object.keys(DB.blobs||{}).length
+  pts:(DB.users.find(u=>u.user==='1001')||{}).pts|0,blobs:Object.keys(DB.blobs||{}).length
  }));
  await p.reload();
  const snap2=await p.evaluate(()=>({
   users:DB.users.length,experts:DB.experts.filter(x=>x.ok).length,cases:DB.cases.length,plans:DB.plans.length,calls:DB.calls.length,
-  pts:(DB.users.find(u=>u.user==='sub1')||{}).pts|0,blobs:Object.keys(DB.blobs||{}).length
+  pts:(DB.users.find(u=>u.user==='1001')||{}).pts|0,blobs:Object.keys(DB.blobs||{}).length
  }));
  if(JSON.stringify(snap)!==JSON.stringify(snap2))crash('global persist '+JSON.stringify({snap,snap2}));
  mark('localStorage persist after reload','users/experts/cases/plans/calls/points/blobs','ok');
@@ -153,7 +152,7 @@ module.exports=async function runRound5(H){
  // widget values kept on case after reload
  const wCid=await newCase(ids.sub,'need');
  await jump(wCid,'n1');
- await out();await loginUser('sub1');
+ await out();await loginUser('1001');
  await p.evaluate(c=>go('case',{c}),wCid);
  await A('.act [data-a=fill]');
  await p.evaluate(()=>{
@@ -177,7 +176,7 @@ module.exports=async function runRound5(H){
 
  // --- 6) Phone viewport: registration-ish + one service ---
  await p.setViewportSize({width:390,height:800});
- await out();await loginUser('sub2');
+ await out();await loginUser('1002');
  const phoneDash=await p.evaluate(()=>{
   const m=document.querySelector('.who-mini');
   return {v:S.v,mini:!!document.querySelector('header .account-menu summary')?.textContent.trim(),ox:document.documentElement.scrollWidth-document.documentElement.clientWidth};

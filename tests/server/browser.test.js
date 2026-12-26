@@ -5,6 +5,7 @@ const fs=require('node:fs/promises');
 const os=require('node:os');
 const path=require('node:path');
 const {chromium}=require('playwright');
+require('../auto-review');
 const {createApp}=require('../../server');
 
 test('the admin panel lists and answers company tickets even without a separate support account',async t=>{
@@ -14,7 +15,7 @@ test('the admin panel lists and answers company tickets even without a separate 
  t.after(async()=>{await app.close();await fs.rm(directory,{recursive:true,force:true})});
  app.db.prepare("UPDATE accounts SET status='disabled' WHERE kind='support'").run();
  app.db.prepare("INSERT INTO chats(id,account_id,topic) VALUES ('old-ticket','u-demo-sub','general')").run();
- app.db.prepare("INSERT INTO chat_messages VALUES ('old-message','old-ticket','u-demo-sub','پیام قدیمی',?)").run(new Date().toISOString());
+ app.db.prepare("INSERT INTO chat_messages(id,chat_id,account_id,text,at) VALUES ('old-message','old-ticket','u-demo-sub','پیام قدیمی',?)").run(new Date().toISOString());
  const admin=await app.inject({method:'POST',url:'/api/login',headers:{'x-novaco':'1'},payload:{username:'admin',password:'admin-password-1',setupToken}});
  assert.equal(admin.statusCode,200,admin.body);
  const url=await app.listen({host:'127.0.0.1',port:0});
@@ -27,7 +28,7 @@ test('the admin panel lists and answers company tickets even without a separate 
   await desk.goto(url);
   await desk.locator('[data-a=atab][data-t=support]').click();
   await desk.locator('[data-a=supportthread][data-i=old-ticket]').click();
-  await desk.locator('.chat').getByText('پیام قدیمی',{exact:false}).waitFor();
+  await desk.locator('.tk-log').getByText('پیام قدیمی',{exact:false}).waitFor();
   await company.goto(url);
   await company.locator('header [data-a=login]').first().click();
   await company.locator('#lu').fill('demo-company');
@@ -36,20 +37,23 @@ test('the admin panel lists and answers company tickets even without a separate 
   await company.waitForFunction(()=>r4Identity?.id==='u-demo-sub');
   await company.locator('.account-menu summary').click();
   await company.locator('.account-menu [data-a=support]').click();
-  await company.locator('#support-topic').selectOption('fore');
-  await company.locator('#support-message').fill('درخواست آزمایشی اصلاح پرونده');
-  await company.locator('[data-a=supportsend]').click();
+  await company.locator('[data-a=tknew]').first().click();
+  await company.locator('.tk-kind label').filter({hasText:'سؤال دارم'}).click();
+  await company.locator('#tk-title').fill('اصلاح پرونده آینده‌پژوهی');
+  await company.locator('#tk-text').fill('درخواست آزمایشی اصلاح پرونده');
+  await company.locator('[data-a=tkcreate]').click();
   const thread=desk.locator('[data-a=supportthread]').filter({hasText:'آینده‌پژوهی'});
-  await thread.getByText('۱ خوانده‌نشده',{exact:true}).waitFor();
+  await thread.locator('.tk-n').waitFor();
   await thread.click();
   await desk.getByText('درخواست آزمایشی اصلاح پرونده',{exact:false}).last().waitFor();
   await desk.locator('#support-message').fill('پاسخ آزمایشی ادمین');
-  await desk.locator('[data-a=supportsend]').click();
-  await company.locator('.chat .msg.n').filter({hasText:'پاسخ آزمایشی ادمین'}).waitFor();
+  await desk.locator('.tk-send').click();
+  await company.locator('.tk-b:not(.me)').filter({hasText:'پاسخ آزمایشی ادمین'}).waitFor();
   await desk.reload();
+  await desk.locator('[data-a=tktab][data-t=wt]').click();
   await desk.locator('[data-a=supportthread]').filter({hasText:'آینده‌پژوهی'}).click();
-  await desk.locator('.chat .msg.n').filter({hasText:'پاسخ آزمایشی ادمین'}).waitFor();
-  assert.equal(app.db.prepare("SELECT COUNT(*) FROM inbox WHERE account_id='u-demo-sub' AND json_extract(data,'$.threadId') IS NOT NULL").pluck().get(),1);
+  await desk.locator('.tk-b.me').filter({hasText:'پاسخ آزمایشی ادمین'}).waitFor();
+  assert.equal(app.db.prepare("SELECT COUNT(*) FROM inbox WHERE account_id='u-demo-sub' AND json_extract(data,'$.threadId') IS NOT NULL").pluck().get(),0);
  } finally {await browser.close()}
 });
 

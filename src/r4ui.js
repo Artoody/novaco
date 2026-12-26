@@ -51,10 +51,11 @@ function r4After(){
  document.querySelectorAll('[data-sea]').forEach(seaMount);
  document.querySelectorAll('[data-iran]').forEach(iranMap);
  document.querySelectorAll('canvas[data-pd]').forEach(cv=>photoDots(cv,{interval:+cv.dataset.interval||0,melt:cv.dataset.melt?+cv.dataset.melt:null,
-  onChange:i=>{const m=cv.closest('[data-pd-box]')?.querySelector('[data-iran]');if(m&&m.set)m.set(i)}}));
+  onChange:i=>{const m=cv.closest('[data-pd-box]')?.querySelector('[data-iran]');if(m&&m.set)m.set(i);if(cv.closest('.hero'))heroTick()}}));
+ heroMount();
  if(v==='home'||v==='login')idleThree();
  document.querySelectorAll('[data-stars]').forEach(starsMount);
- skyMount();viewTitle();
+ skyMount();viewTitle();tkAfter();
  document.querySelectorAll('#app nav.tabs').forEach(n=>{const on=n.querySelector('.on');if(on&&n.scrollWidth>n.clientWidth+4){const a=on.getBoundingClientRect(),b=n.getBoundingClientRect();n.scrollLeft+=a.left+a.width/2-b.left-b.width/2}});
  if(v==='login')loginMount();
  edgeUpdate();
@@ -323,8 +324,58 @@ function photoDots(cv,o){
  const box=cv.closest('[data-pd-box]');
  if(box)box.querySelectorAll('[data-pd]').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.pd;
   if(a==='next')goTo(cur+1);else if(a==='prev')goTo(cur-1);else if(a==='pause'){paused=!paused;b.setAttribute('aria-pressed',paused);b.innerHTML=ic(paused?'play':'pause',18);b.setAttribute('aria-label',paused?'پخش':'توقف')}schedule()}));
- cv.pdGo=i=>{goTo(i);schedule()};
+ cv.pdGo=i=>{goTo(i);schedule()};cv.pdNext=()=>{goTo(cur+1);schedule()};cv.pdPause=v=>{paused=v;schedule()};
 }
+
+/* ---------- home hero: one slide for each service, in step with the photos ----------
+   The photo change moves the slide on. It waits while the pointer or the keyboard is on it, has its own pause button,
+   and with reduced motion it moves only when someone chooses a slide. */
+const HERO=[
+ ['','نوآوری صنعت، <b>در یک مسیر روشن</b>','همه خدمات نوآوری هلدینگ اهداف در یک پلتفرم. درخواست بدهید و هر گام را تا نتیجه ببینید.','معرفی'],
+ ['tax','هزینه تحقیق را <b>به اعتبار مالیاتی تبدیل کنید</b>','پروژه را تعریف کنید؛ از ثبت در سامانه تا ارزیابی و صدور گواهی کنار شما هستیم.','اعتبار مالیاتی'],
+ ['kbp','از محصول فنی <b>تا مجوز دانش‌بنیان</b>','دو فرم را پر کنید. ثبت در سامانه معاونت علمی و پیگیری تا نتیجه با نواکو است.','دانش‌بنیان شدن'],
+ ['call','مسئله از صنعت، <b>راه‌حل از شما</b>','فراخوان‌ها را ببینید، پروپوزال بفرستید و در صورت پذیرش قرارداد ببندید.','فراخوان‌ها'],
+ ['fb','بار اول است؟ <b>در ایران بسازید</b>','کارفرما و سازنده را برای محصولی که بار اول در کشور تولید می‌شود کنار هم می‌آوریم.','تولید بار اول'],
+ ['fore','برای صنعت فردا <b>از امروز برنامه بریزید</b>','سند آینده‌پژوهی و نقشه راه فناوری شرکت خود را با نواکو تدوین کنید.','آینده‌پژوهی'],
+ ['need','اول نیاز را <b>دقیق بشناسید</b>','متخصصان از شرکت بازدید می‌کنند، نیازها را فهرست می‌کنند و RFP آماده می‌شود.','نیازسنجی'],
+ ['inv','طرح آماده رشد، <b>روی میز سرمایه‌گذار</b>','شرکت‌های تابعه با ۸۰ امتیاز طرح خود را برای بررسی سرمایه‌گذاری اهداف می‌فرستند.','سرمایه‌گذاری'],
+ ['plans','محصول شما، <b>روبه‌روی خریدار صنعتی</b>','محصول یا خدمت خود را معرفی کنید تا پس از تأیید در فروشگاه نواکو دیده شود.','فروشگاه']];
+const HS={i:0,skip:true,hold:false,stop:false};
+function heroHTML(){
+ HS.skip=true;
+ return '<div class="r4-hero hero" data-pd-box role="region" aria-roledescription="اسلاید" aria-label="خدمات نواکو"><canvas data-pd data-interval="7500" role="img" aria-label="عکس‌هایی از سراسر ایران"></canvas><figcaption class="pd-cap"></figcaption>'+
+  '<div class="hs">'+HERO.map(([k,h,p,t],n)=>'<section class="hs-i'+(n===HS.i?' on':'')+'"'+(n===HS.i?'':' inert')+' aria-label="'+t+'">'+(k?'<p class="hs-k">'+mimg(SVC_IMG[k],'','')+'<span>'+SV[k].t.replace(/ \(.*\)$/,'')+'</span></p>':'')+(n?'<h2>'+h+'</h2>':'<h1>'+h+'</h1>')+'<p class="hs-p">'+p+'</p>'+
+   '<div class="hs-a">'+(k?'<button class="hc-main" data-a="svc" data-s="'+k+'"><span>'+(ME?'شروع این خدمت':'ورود و شروع')+'</span><i>'+ic('arrow-left',20)+'</i></button>':ME?'<button class="hc-main" data-a="dash"><span>میز کار</span><i>'+ic('arrow-left',20)+'</i></button>':'<button class="hc-main" data-a="login"><span>ورود به پلتفرم</span><i>'+ic('arrow-left',20)+'</i></button><button class="hc-alt" data-a="roles"><span>ثبت‌نام</span></button>')+'</div></section>').join('')+'</div>'+
+  '<div class="hs-n"><button type="button" class="hs-p2" data-hs="stop" aria-pressed="'+HS.stop+'" aria-label="'+(HS.stop?'پخش اسلایدها':'توقف اسلایدها')+'">'+ic(HS.stop?'play':'pause',18)+'</button><div class="hs-t">'+HERO.map((x,n)=>'<button type="button" data-hs="'+n+'"'+(n===HS.i?' class="on" aria-current="true"':'')+'><span>'+x[3]+'</span><i aria-hidden="true"></i></button>').join('')+'</div></div></div>';
+}
+function heroShow(n){
+ HS.i=(n+HERO.length)%HERO.length;const box=document.querySelector('.hero');if(!box)return;
+ box.querySelectorAll('.hs-i').forEach((s,i)=>{s.classList.toggle('on',i===HS.i);s.inert=i!==HS.i});
+ box.querySelectorAll('.hs-t button').forEach((b,i)=>{b.classList.toggle('on',i===HS.i);i===HS.i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current');
+  if(i===HS.i){const t=b.parentNode;if(t.scrollWidth>t.clientWidth)t.scrollTo({left:b.offsetLeft-(t.clientWidth-b.offsetWidth)/2,behavior:R4_REDUCED?'auto':'smooth'})}});
+}
+function heroTick(){if(HS.skip){HS.skip=false;return}heroShow(HS.i+1)}
+function heroMount(){
+ const box=document.querySelector('.hero');if(!box||box.dataset.on)return;box.dataset.on=1;
+ const cv=box.querySelector('canvas'),sync=()=>{const still=HS.hold||HS.stop;box.classList.toggle('still',still||R4_REDUCED);cv.pdPause?.(still)};
+ HS.hold=false;sync();
+ const area=[box.querySelector('.hs'),box.querySelector('.hs-n')];
+ area.forEach(a=>{
+  a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){HS.hold=true;sync()}});a.addEventListener('pointerleave',()=>{HS.hold=false;sync()});
+  a.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')){HS.hold=true;sync()}});a.addEventListener('focusout',()=>{HS.hold=false;sync()});
+ });
+ box.addEventListener('click',e=>{
+  const b=e.target.closest('[data-hs]');if(!b)return;
+  if(b.dataset.hs==='stop'){HS.stop=!HS.stop;b.setAttribute('aria-pressed',HS.stop);b.setAttribute('aria-label',HS.stop?'پخش اسلایدها':'توقف اسلایدها');b.innerHTML=ic(HS.stop?'play':'pause',18);sync();return}
+  heroPick(+b.dataset.hs);
+ });
+ // On a phone the slides also follow a sideways swipe.
+ let x0=null,y0=0;
+ box.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&!e.target.closest('.hs-n')){x0=e.clientX;y0=e.clientY}});
+ box.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4)heroPick(HS.i+(dx>0?1:-1))});
+ box.addEventListener('pointercancel',()=>{x0=null});
+}
+function heroPick(n){const cv=document.querySelector('.hero canvas');HS.skip=true;heroShow(n);const before=PD.i;cv?.pdNext?.();if(PD.i===before&&!R4_REDUCED)setTimeout(()=>{HS.skip=false},1700)}
 
 /* ---------- Iran drawn in the same dot language, with a pin for every photo ---------- */
 function iranMap(box){

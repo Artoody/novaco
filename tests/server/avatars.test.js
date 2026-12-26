@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {chromium}=require('playwright');
+require('../auto-review');
 const {createApp}=require('../../server'),{addAccount,passwordHash}=require('../../server/auth');
 
 const seg=(mark,body)=>{const b=Buffer.alloc(4);b[0]=0xff;b[1]=mark;b.writeUInt16BE(body.length+2,2);return Buffer.concat([b,body])};
